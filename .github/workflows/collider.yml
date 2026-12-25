@@ -28,6 +28,6 @@ jobs:
         run: |
           git config user.name "Frankenstein-Bot"
           git config user.email "frankenstein-bot@https://github.com"
-          git add DISCOVERIES.md experiments/
-          git commit -m "⚡ In-silico experiment logged" || exit 0
+          git add -A
+          git diff --cached --quiet || git commit -m "⚡ In-silico experiment logged"
           git push
