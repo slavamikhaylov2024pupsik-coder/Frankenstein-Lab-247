@@ -15,13 +15,14 @@ POLLINATIONS_URL = "".join(map(chr, [104,116,116,112,115,58,47,47,116,101,120,11
 TG_BASE = "".join(map(chr, [104,116,116,112,115,58,47,47,97,112,105,46,116,101,108,101,103,114,97,109,46,111,114,103,47,98,111,116]))
 
 SOURCES = [
-    ("arxiv", "quant-ph", "arXiv: Quantum Physics & Photonics"),
-    ("arxiv", "physics.chem-ph", "arXiv: Chemical Physics"),
-    ("epmc", "catalysis OR organic synthesis OR polymer degradation", "PubMed/EuropePMC: Chemistry & Catalysis"),
-    ("epmc", "neuroplasticity OR mitochondria OR ion channel", "PubMed/EuropePMC: Neurobiology & Bioenergetics"),
-    ("openalex", "supramolecular chemistry self-assembly", "OpenAlex: Supramolecular Chemistry"),
-    ("archive", "subject:(chemistry) AND mediatype:(texts) AND year:[1920 TO 1985]", "Internet Archive: Classic Chemistry Books (1920-1985)"),
-    ("archive", "subject:(physics) AND mediatype:(texts) AND year:[1910 TO 1980]", "Internet Archive: Classic Physics Textbooks (1910-1980)"),
+    ("arxiv", "cond-mat.mtrl-sci", "Smart Materials & Metamaterials"),
+    ("arxiv", "physics.app-ph", "Applied Physics & Energy Harvesting"),
+    ("arxiv", "cs.RO", "Soft Robotics & Swarm Drones"),
+    ("epmc", "microplastic degradation OR enzyme engineering OR PFAS remediation", "Eco-Biotech & Plastic/Toxin Breakdown"),
+    ("epmc", "brain computer interface OR EMG prosthetic OR bionic sensor", "Neuro-Interfaces & Bionics"),
+    ("openalex", "atmospheric water harvesting hydrogel thermoelectric", "Clean Water & Off-Grid Energy Tech"),
+    ("archive", "subject:(chemistry) AND mediatype:(texts) AND year:[1920 TO 1985]", "Classic Industrial Chemistry Books"),
+    ("archive", "subject:(engineering) AND mediatype:(texts) AND year:[1920 TO 1985]", "Classic Mechanical & Electrical Engineering"),
 ]
 
 def fetch_source(kind: str, query: str) -> list:
@@ -40,7 +41,7 @@ def fetch_source(kind: str, query: str) -> list:
         elif kind == "openalex":
             data = requests.get(f"{OPENALEX_API}{urllib.parse.quote(query)}&per-page=5&sort=publication_date:desc", timeout=20).json()
             for w in data.get("results", list()):
-                items.append({"title": w.get("title", ""), "summary": f"Year: {w.get('publication_year')} | Concepts: {', '.join([c.get('display_name','') for c in w.get('concepts', list())[:5]])}", "link": w.get("doi") or w.get("id", "")})
+                items.append({"title": w.get("title", ""), "summary": f"Year: {w.get('publication_year')} | Tags: {', '.join([c.get('display_name','') for c in w.get('concepts', list())[:5]])}", "link": w.get("doi") or w.get("id", "")})
         elif kind == "archive":
             data = requests.get(f"{ARCHIVE_API}{urllib.parse.quote(query)}&fl[]=identifier,title,description,year&rows=5&page=1&output=json", timeout=20).json()
             for d in data.get("response", dict()).get("docs", list()):
@@ -50,7 +51,7 @@ def fetch_source(kind: str, query: str) -> list:
         print(f"Fetch {kind} skip: {e}")
     return [x for x in items if x.get("title")]
 
-def ask_free_ai(prompt: str, temp: float = 0.7) -> str:
+def ask_free_ai(prompt: str, temp: float = 0.75) -> str:
     if GH_TOKEN:
         for model in ("Meta-Llama-3.3-70B-Instruct", "gpt-4o-mini"):
             try:
@@ -74,12 +75,19 @@ def run_collision():
     if not items_a or not items_b: return
 
     report_ru = ask_free_ai(
-        f"Dr. Frankenstein of Cross-Domain Science.\nSOURCE A ({src_a[2]}):\n{json.dumps(items_a, indent=2, ensure_ascii=False)}\n\nSOURCE B ({src_b[2]}):\n{json.dumps(items_b, indent=2, ensure_ascii=False)}\n\n"
-        "Find ONE non-obvious chemical, physical, or mathematical isomorphism where a mechanism in Source A solves a bottleneck in Source B. Write a concise Russian report (max 1900 chars) with exact source links, mechanism, and testable numerical prediction."
+        f"You are a radical hardware, materials & biotech inventor (NO abstract pure math!).\n"
+        f"TECH A ({src_a[2]}):\n{json.dumps(items_a, indent=2, ensure_ascii=False)}\n\n"
+        f"TECH B ({src_b[2]}):\n{json.dumps(items_b, indent=2, ensure_ascii=False)}\n\n"
+        "Combine a real physical/chemical mechanism from A with B to invent a TANGIBLE, BUILDABLE device, smart material, or bio-protocol solving a global problem (clean water, energy, plastic/toxins, bionics, robotics).\n"
+        "Write a crisp report in Russian (max 1900 chars) with:\n"
+        "1. 🛠️ ПРОТОТИП / МАТЕРИАЛ: what it is and how it works physically\n"
+        "2. 🌍 ГЛОБАЛЬНАЯ ВЫГОДА: exact real-world problem it crushes\n"
+        "3. 🔧 КАК СОБРАТЬ / ПРОВЕРИТЬ: concrete physical parameters & components\n"
+        "4. 🔗 ИСТОЧНИКИ: exact links"
     )
     if not report_ru: return
 
-    raw_code = ask_free_ai(f"Write a short self-contained Python script (ONLY stdlib, numpy, scipy) that quantitatively tests this hypothesis and prints concrete numbers:\n\n{report_ru}\n\nOutput ONLY code inside ```python ... ```.", temp=0.2)
+    raw_code = ask_free_ai(f"Write a short Python engineering simulation (ONLY stdlib, numpy, scipy) calculating real physical parameters (efficiency, power output, yield, or reaction rate) of this prototype and printing concrete numbers:\n\n{report_ru}\n\nOutput ONLY code inside ```python ... ```.", temp=0.2)
     m = re.search(r"```(?:python)?\s*([\s\S]*?)```", raw_code)
     sim_code = (m.group(1) if m else raw_code).strip()
 
@@ -95,19 +103,19 @@ def run_collision():
     except Exception as e:
         sim_out = f"Error: {e}"
 
-    judge_txt = ask_free_ai(f"Richard Feynman strict referee. Score 1.0..10.0 (>= 8.5 ONLY if simulation succeeded and numerically confirms a real physical/chemical/biological effect).\nHYPOTHESIS:\n{report_ru}\nSIM OK: {sim_ok}\nOUT:\n{sim_out}\nStart reply with `SCORE: X.X` + 2 Russian sentences.", temp=0.2)
+    judge_txt = ask_free_ai(f"Chief Hardware & Biotech Engineer referee. Score 1.0..10.0 (>= 8.5 ONLY if physically realistic, buildable, high global impact, and engineering simulation prints solid real-world numbers).\nINVENTION:\n{report_ru}\nSIM OK: {sim_ok}\nOUT:\n{sim_out}\nStart reply with `SCORE: X.X` + 2 Russian sentences.", temp=0.2)
     sm = re.search(r"SCORE:\s*(\d+(?:\.\d+)?)", judge_txt)
     score = float(sm.group(1)) if (sm and sim_ok) else (5.5 if sim_ok else 2.5)
-    verdict_ru = judge_txt.strip() or "Симуляция не подтвердила гипотезу."
+    verdict_ru = judge_txt.strip() or "Расчёт не подтвердил параметры прототипа."
 
     ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
-    entry_md = f"\n---\n### ⚡ [{ts}] {src_a[2]} × {src_b[2]} | Score: **{score}/10**\n\n{report_ru}\n\n**⚖️ Судья Фейнмана:** {verdict_ru}\n**📊 Симуляция (`{sim_file}`):**\n```text\n{sim_out}\n```\n"
+    entry_md = f"\n---\n### 🛠️ [{ts}] {src_a[2]} × {src_b[2]} | Score: **{score}/10**\n\n{report_ru}\n\n**⚖️ Инженерный аудит:** {verdict_ru}\n**📊 Расчёт параметров (`{sim_file}`):**\n```text\n{sim_out}\n```\n"
     if not os.path.exists("DISCOVERIES.md"):
-        with open("DISCOVERIES.md", "w", encoding="utf-8") as f: f.write("# ⚡ Frankenstein-Lab-247 — Multi-Library Verified Discoveries\n")
+        with open("DISCOVERIES.md", "w", encoding="utf-8") as f: f.write("# 🛠️ Frankenstein-Lab-247 — Tangible Hardware & Biotech Blueprints\n")
     with open("DISCOVERIES.md", "a", encoding="utf-8") as f: f.write(entry_md)
 
     if score >= 8.5 and TG_TOKEN and TG_CHAT_ID:
-        alert = f"🚨 ПРОРЫВ ({score}/10)\n📚 {src_a[2]} × {src_b[2]}\n\n{report_ru}\n\n⚖️ {verdict_ru}\n📊 ЦИФРЫ:\n{sim_out[:550]}\n📁 {sim_file}"
+        alert = f"🚨 ПРОРЫВНОЙ ПРОТОТИП ({score}/10)\n🛠️ {src_a[2]} × {src_b[2]}\n\n{report_ru}\n\n⚖️ {verdict_ru}\n📊 РАСЧЁТ:\n{sim_out[:550]}\n📁 {sim_file}"
         requests.post(f"{TG_BASE}{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT_ID, "text": alert[:4000]}, timeout=20)
     else:
         print(f"Archived silently ({score}/10).")
