@@ -1,4 +1,4 @@
-import os, json, time, random, urllib.request, xml.etree.ElementTree as ET
+import os, re, json, time, random, subprocess, urllib.request, xml.etree.ElementTree as ET
 import requests
 
 GH_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -24,7 +24,7 @@ def fetch_arxiv(cat: str, limit: int = 5) -> list:
     req = urllib.request.urlopen(url, timeout=25)
     root = ET.fromstring(req.read())
     ns = {"a": ATOM_NS}
-    papers = []
+    papers = list()
     for entry in root.findall("a:entry", ns):
         title = " ".join(entry.find("a:title", ns).text.split())
         summary = " ".join(entry.find("a:summary", ns).text.split())[:650]
@@ -32,42 +32,46 @@ def fetch_arxiv(cat: str, limit: int = 5) -> list:
         papers.append({"title": title, "summary": summary, "link": link})
     return papers
 
-def ask_free_ai(prompt: str) -> str:
+def ask_free_ai(prompt: str, temp: float = 0.7) -> str:
     if GH_TOKEN:
         for model in ("Meta-Llama-3.3-70B-Instruct", "gpt-4o-mini", "DeepSeek-R1"):
             try:
                 r = requests.post(
                     GH_MODELS_URL,
                     headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json"},
-                    json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.75, "max_tokens": 2048},
-                    timeout=45
+                    json={"model": model, "messages": list((dict(role="user", content=prompt),)), "temperature": temp, "max_tokens": 2500},
+                    timeout=50
                 ).json()
                 choices = r.get("choices", list())
                 if choices:
                     txt = choices.pop(0).get("message", dict()).get("content", "").strip()
                     if txt:
-                        print(f"Success with GitHub Models ({model})")
                         return txt
-            except Exception as e:
-                print(f"GH model {model} skip: {e}")
-
+            except Exception:
+                continue
     try:
         r = requests.post(
             POLLINATIONS_URL,
             headers={"Content-Type": "application/json"},
-            json={"model": "openai", "messages": [{"role": "user", "content": prompt}], "temperature": 0.75},
+            json={"model": "openai", "messages": list((dict(role="user", content=prompt),)), "temperature": temp},
             timeout=50
         ).json()
         choices = r.get("choices", list())
         if choices:
-            txt = choices.pop(0).get("message", dict()).get("content", "").strip()
-            if txt:
-                print("Success with Pollinations Free")
-                return txt
-    except Exception as e:
-        print(f"Pollinations skip: {e}")
-
+            return choices.pop(0).get("message", dict()).get("content", "").strip()
+    except Exception:
+        pass
     return ""
+
+def clean_json(txt: str) -> dict:
+    txt = txt.strip()
+    if txt.startswith("```"):
+        txt = re.sub(r"^```[a-zA-Z]*\s*", "", txt)
+        txt = re.sub(r"\s*```\$", "", txt)
+    try:
+        return json.loads(txt.strip())
+    except Exception:
+        return dict()
 
 def run_collision():
     cat_a, cat_b, name_a, name_b = random.choice(PAIRS)
@@ -75,44 +79,82 @@ def run_collision():
     papers_a = fetch_arxiv(cat_a, 5)
     papers_b = fetch_arxiv(cat_b, 5)
     if not papers_a or not papers_b:
-        print("Empty arXiv response.")
         return
 
-    prompt = (
-        "You are Dr. Frankenstein of Cross-Domain Science (combining Richard Feynman's strict physical rigor with radical lateral thinking).\n"
+    # 1. Генерация гипотезы + готового проверочного кода на NumPy/SciPy
+    gen_prompt = (
+        "You are Dr. Frankenstein of Cross-Domain Science.\n"
         f"DOMAIN A ({name_a}):\n{json.dumps(papers_a, indent=2)}\n\n"
         f"DOMAIN B ({name_b}):\n{json.dumps(papers_b, indent=2)}\n\n"
-        "TASK:\n"
-        "1. Find ONE non-obvious mathematical or physical isomorphism where a mechanism/method from a paper in Domain A directly solves an unsolved bottleneck in a paper from Domain B.\n"
-        "2. Ruthlessly filter out sci-fi fluff. Keep only a physically/biologically testable hypothesis.\n"
-        "3. Output a sharp report in Russian (max 2500 chars) with:\n"
-        "   - ⚡ СШИВКА ФРАНКЕНШТЕЙНА: [Paper A Title] x [Paper B Title]\n"
-        "   - 🧬 ГИПОТЕЗА ПРОРЫВА: (concrete mechanism)\n"
-        "   - 🔬 ПЛАН ПРОВЕРКИ IN SILICO / В ЛАБОРАТОРИИ: (how to test it)\n"
-        "   - 🔗 ИСТОЧНИКИ ARXIV: (both exact arXiv links)"
+        "Find ONE non-obvious mathematical/physical isomorphism where a mechanism in Domain A solves a bottleneck in Domain B.\n"
+        "Also write a self-contained Python simulation script (using ONLY standard library, numpy, scipy) that quantitatively tests this mathematical/physical prediction and prints concrete numerical results.\n"
+        'Return ONLY valid JSON: {"title": "Short breakthrough title", "report_ru": "Sharp Russian report with arXiv links", "sim_code": "import numpy as np\\n..."}'
     )
-
-    discovery = ask_free_ai(prompt)
-    if not discovery:
-        print("No AI response this cycle.")
+    spec = clean_json(ask_free_ai(gen_prompt, temp=0.75))
+    report_ru = spec.get("report_ru", "")
+    sim_code = spec.get("sim_code", "")
+    if not report_ru or not sim_code:
+        print("Failed to parse synthesis JSON.")
         return
 
-    ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
-    entry_md = f"\n---\n### ⚡ Experiment [{ts}] — {name_a} × {name_b}\n\n{discovery}\n"
+    # 2. Автоматический запуск симуляции In Silico в облаке
+    os.makedirs("experiments", exist_ok=True)
+    ts_id = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
+    sim_file = f"experiments/sim_{ts_id}.py"
+    with open(sim_file, "w", encoding="utf-8") as sf:
+        sf.write(sim_code)
 
+    sim_ok = False
+    sim_out = ""
+    try:
+        proc = subprocess.run(["python", sim_file], capture_output=True, text=True, timeout=30)
+        sim_ok = (proc.returncode == 0 and len(proc.stdout.strip()) > 0)
+        sim_out = (proc.stdout if sim_ok else proc.stderr).strip()[:1500]
+    except Exception as e:
+        sim_out = f"Timeout/Error: {e}"
+
+    print(f"Simulation OK={sim_ok} | Output: {sim_out[:120]}")
+
+    # 3. Беспощадный Судья Фейнмана (оценка 1..10 на основе реальных цифр симуляции)
+    judge_prompt = (
+        "You are Richard Feynman acting as a ruthless scientific referee.\n"
+        f"HYPOTHESIS:\n{report_ru}\n\n"
+        f"IN SILICO SIMULATION CODE:\n{sim_code}\n\n"
+        f"SIMULATION EXECUTED OK: {sim_ok}\nACTUAL NUMERICAL OUTPUT:\n{sim_out}\n\n"
+        "Score this breakthrough from 1.0 to 10.0. Penalize heavily if simulation failed, output is trivial/tautological, or physics/biology is hand-wavy. Give >= 8.5 ONLY if the cross-domain isomorphism is genuinely novel, mathematically sound, and numerically confirmed.\n"
+        'Return ONLY JSON: {"score": 7.2, "verdict_ru": "2 sentences explaining why it passed or failed"}'
+    )
+    verdict = clean_json(ask_free_ai(judge_prompt, temp=0.2))
+    score = float(verdict.get("score", 5.0)) if sim_ok else 2.0
+    verdict_ru = verdict.get("verdict_ru", "Симуляция не подтвердила гипотезу.")
+
+    # 4. Сохраняем полный архив в репозиторий (для независимой проверки)
+    ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    entry_md = (
+        f"\n---\n### ⚡ [{ts}] {spec.get('title', 'Experiment')} | Score: **{score}/10** ({name_a} × {name_b})\n\n"
+        f"{report_ru}\n\n"
+        f"**⚖️ Судья Фейнмана ({score}/10):** {verdict_ru}\n"
+        f"**📊 Вывод симуляции (`{sim_file}`):**\n```text\n{sim_out}\n```\n"
+    )
     if not os.path.exists("DISCOVERIES.md"):
         with open("DISCOVERIES.md", "w", encoding="utf-8") as f:
-            f.write("# ⚡ Frankenstein-Lab-247 — Autonomous Cross-Domain Discoveries\n")
+            f.write("# ⚡ Frankenstein-Lab-247 — Verified In-Silico Discoveries\n")
     with open("DISCOVERIES.md", "a", encoding="utf-8") as f:
         f.write(entry_md)
 
-    if TG_TOKEN and TG_CHAT_ID:
-        requests.post(
-            f"{TG_BASE}{TG_TOKEN}/sendMessage",
-            data={"chat_id": TG_CHAT_ID, "text": f"⚡ FRANKENSTEIN LAB ({name_a} × {name_b}):\n\n{discovery}"[:4000]},
-            timeout=20
+    # 5. Тревожим в Telegram ТОЛЬКО при реальном прорыве (>= 8.5/10)!
+    if score >= 8.5 and TG_TOKEN and TG_CHAT_ID:
+        alert = (
+            f"🚨 ПРОРЫВ ПОДТВЕРЖДЁН ({score}/10) — {name_a} × {name_b}\n\n"
+            f"{report_ru}\n\n"
+            f"⚖️ ВЕРДИКТ СУДЬИ: {verdict_ru}\n"
+            f"📊 ЦИФРЫ СИМУЛЯЦИИ:\n{sim_out[:600]}\n\n"
+            f"📁 Код расчёта сохранён в репозитории: {sim_file}"
         )
-    print("Collision complete and logged!")
+        requests.post(f"{TG_BASE}{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT_ID, "text": alert[:4000]}, timeout=20)
+        print("🚨 BREAKTHROUGH ALERT SENT TO TELEGRAM!")
+    else:
+        print(f"Logged silently to archive (score {score} < 8.5). No spam sent.")
 
 if __name__ == "__main__":
     run_collision()
