@@ -1,61 +1,70 @@
-import os, re, json, time, random, subprocess, urllib.parse, requests
+import os, re, json, time, random, subprocess, requests
 import sources
 
-GH_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
+RAW_KEYS = [k.strip() for k in os.environ.get("MY_AI_KEY", "").split(",") if len(k.strip()) > 15]
+GROQ_KEYS = [k for k in RAW_KEYS if k.startswith("gsk_")]
+GEM_KEYS = [k for k in RAW_KEYS if k.startswith("AIza")]
+
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 
 u = lambda c: "".join(map(chr, c))
-GH_URL = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,103,105,116,104,117,98,46,97,105,47,105,110,102,101,114,101,110,99,101,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
-POLL_URL = u([104,116,116,112,115,58,47,47,116,101,120,116,46,112,111,108,108,105,110,97,116,105,111,110,115,46,97,105,47])
+GROQ_URL = u([104,116,116,112,115,58,47,47,97,112,105,46,103,114,111,113,46,99,111,109,47,111,112,101,110,97,105,47,118,49,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
+GEM_BASE = u([104,116,116,112,115,58,47,47,103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109,47,118,49,98,101,116,97,47,109,111,100,101,108,115,47])
 TG_BASE = u([104,116,116,112,115,58,47,47,97,112,105,46,116,101,108,101,103,114,97,109,46,111,114,103,47,98,111,116])
+
+GOOGLE_MODELS = (
+    "gemma-4-31b-it",
+    "gemma-4-26b-it",
+    "gemini-3.1-flash-lite-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash-lite",
+)
 
 def strip_cjk(text: str) -> str:
     return re.sub(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+", "", text)
 
 def ask_ai(prompt: str, temp: float = 0.65) -> str:
-    if GH_TOKEN:
-        for model in ("openai/gpt-4o-mini", "meta/Meta-Llama-3.3-70B-Instruct", "deepseek/DeepSeek-R1"):
-            try:
-                resp = requests.post(
-                    GH_URL,
-                    headers={"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
-                    json={"model": model, "messages": list((dict(role="user", content=prompt),)), "temperature": temp, "max_tokens": 2800},
-                    timeout=45
-                )
-                if resp.status_code == 200 and resp.text.strip():
-                    ch = resp.json().get("choices", list())
-                    if ch:
-                        txt = ch.pop(0).get("message", dict()).get("content", "").strip()
-                        if txt:
-                            print(f"   AI OK: GitHub ({model})", flush=True)
-                            return strip_cjk(txt)
-                else:
-                    print(f"   GH {model} -> HTTP {resp.status_code} ({resp.text[:70]})", flush=True)
-            except Exception as e:
-                print(f"   GH {model} err: {str(e)[:60]}", flush=True)
-
-    for p_mod in ("openai", "mistral", "llama"):
+    random.shuffle(GROQ_KEYS)
+    for k in GROQ_KEYS:
         try:
             resp = requests.post(
-                POLL_URL,
-                headers={"Content-Type": "application/json"},
-                json={"messages": list((dict(role="user", content=prompt),)), "model": p_mod, "seed": random.randint(1, 99999)},
-                timeout=55
+                GROQ_URL,
+                headers={"Authorization": f"Bearer {k}", "Content-Type": "application/json"},
+                json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": prompt}], "temperature": temp, "max_tokens": 3000},
+                timeout=40
             )
-            if resp.status_code == 200 and len(resp.text.strip()) > 20:
-                raw_t = resp.text.strip()
-                if raw_t.startswith("{"):
-                    ch = resp.json().get("choices", list())
-                    if ch: raw_t = ch.pop(0).get("message", dict()).get("content", "").strip()
-                if raw_t:
-                    print(f"   AI OK: Pollinations ({p_mod})", flush=True)
-                    return strip_cjk(raw_t)
-            else:
-                print(f"   Poll {p_mod} -> HTTP {resp.status_code}", flush=True)
-        except Exception as e:
-            print(f"   Poll {p_mod} err: {str(e)[:60]}", flush=True)
-        time.sleep(2)
+            if resp.status_code == 200:
+                ch = resp.json().get("choices", [])
+                if ch:
+                    txt = ch[0].get("message", {}).get("content", "").strip()
+                    if txt:
+                        print("   AI OK: Groq LPU", flush=True)
+                        return strip_cjk(txt)
+        except Exception:
+            continue
+
+    random.shuffle(GEM_KEYS)
+    for k in GEM_KEYS[:6]:
+        for model in GOOGLE_MODELS:
+            try:
+                resp = requests.post(
+                    f"{GEM_BASE}{model}:generateContent?key={k}",
+                    json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": temp}},
+                    timeout=45
+                )
+                if resp.status_code == 200:
+                    cands = resp.json().get("candidates", [])
+                    if cands:
+                        parts = cands[0].get("content", {}).get("parts", [])
+                        if parts:
+                            txt = parts[0].get("text", "").strip()
+                            if txt:
+                                print(f"   AI OK: {model}", flush=True)
+                                return strip_cjk(txt)
+            except Exception:
+                continue
     return ""
 
 def extract_tag(text: str, tag: str) -> str:
@@ -94,18 +103,17 @@ def single_collision(idx: int):
         items_a, items_b = sources.grab(src_a[0], src_a[1]), sources.grab(src_b[0], src_b[1])
         if items_a and items_b: break
     else:
-        print(f"[{idx}/4] Sources empty", flush=True)
         return
 
     real_links = [str(x.get("link") or "") for x in (items_a[:2] + items_b[:2]) if str(x.get("link") or "").startswith("http")]
     links_md = "\n".join([f"- {lnk}" for lnk in real_links])
 
-    print(f"[{idx}/4] Colliding [{src_a[2]}] x [{src_b[2]}]...", flush=True)
+    print(f"[{idx}/5] Colliding [{src_a[2]}] x [{src_b[2]}]...", flush=True)
     combo_prompt = (
-        f"You are a senior R&D materials & biotech engineer.\n"
+        f"You are a senior R&D materials, hardware & biotech engineer.\n"
         f"SOURCE A ({src_a[2]}):\n{json.dumps(items_a[:3], indent=2, ensure_ascii=False)}\n\n"
         f"SOURCE B ({src_b[2]}):\n{json.dumps(items_b[:3], indent=2, ensure_ascii=False)}\n\n"
-        "Combine a real mechanism from A with B to design a TANGIBLE, BUILDABLE device, smart material, or bio-protocol.\n"
+        "Combine a real physical/chemical mechanism from A with B to design a TANGIBLE, BUILDABLE device, smart material, or bio-protocol.\n"
         "STRICT RULE: Write ONLY in clean Russian (English ONLY for chemical formulas). NO Chinese/Korean characters. NO invented URLs.\n"
         "Output TWO exact blocks:\n"
         "<REPORT>\n1. 🛠️ ПРОТОТИП / МАТЕРИАЛ\n2. 🌍 ГЛОБАЛЬНАЯ ВЫГОДА И ПРИМЕНЕНИЕ\n3. 🔧 КАК СОБРАТЬ / ПРОВЕРИТЬ\n</REPORT>\n"
@@ -113,7 +121,6 @@ def single_collision(idx: int):
     )
     raw = ask_ai(combo_prompt, temp=0.65)
     if not raw:
-        print(f"[{idx}/4] Empty AI response", flush=True)
         return
 
     report_ru = extract_tag(raw, "REPORT") or raw.split("<CODE>")[0].strip()
@@ -125,7 +132,6 @@ def single_collision(idx: int):
         sim_file = f"experiments/sim_{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}_{idx}.py"
         sim_ok, sim_out = run_sim_3x_heal(sim_code, sim_file)
 
-    time.sleep(2)
     judge_txt = ask_ai(
         "Strict Physics & Engineering Referee. Score 1.0..10.0. Give >= 7.0 ONLY if simulation executed with zero errors, obeys conservation laws (no 100% efficiency hallucinations), and models a realistic prototype.\n"
         f"INVENTION:\n{report_ru}\nSIM OK: {sim_ok}\nOUT:\n{sim_out}\n"
@@ -157,11 +163,12 @@ def single_collision(idx: int):
         print(f"   -> Archived to ARCHIVE_LOG.md ({score}/10)", flush=True)
 
     if score >= 8.0 and sim_ok and TG_TOKEN and TG_CHAT_ID:
-        alert = f"🏆 ПРОВЕРЕННЫЙ ПРОРЫВ ({score}/10)\n🛠️ {src_a[2]} × {src_b[2]}\n\n{report_ru}\n\n🔗 ИСТОЧНИКИ:\n{links_md}\n\n⚖️ {verdict_ru}\n📊 РАСЧЁТ:\n{sim_out[:500]}"
+        alert = f"🏆 ПРОВЕРЕННЫЙ ПРОРЫВ ({score}/10)\n🛠️ {src_a[2]} × {src_b[2]}\n\n{report_ru}\n\n🔗 ИСТОЧНИКИ:\n{links_md}\n\n⚖️ {verdict_ru}\n📊 РАСЧЁТ:\n{sim_out[:550]}"
         requests.post(f"{TG_BASE}{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT_ID, "text": alert[:4000]}, timeout=20)
 
 if __name__ == "__main__":
-    for i in range(1, 5):
+    print(f"Loaded {len(GROQ_KEYS)} Groq keys + {len(GEM_KEYS)} Google keys.", flush=True)
+    for i in range(1, 6):
         try:
             single_collision(i)
             time.sleep(2)
