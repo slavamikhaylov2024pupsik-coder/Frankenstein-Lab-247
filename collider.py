@@ -34,7 +34,7 @@ def fetch_arxiv(cat: str, limit: int = 5) -> list:
 
 def ask_free_ai(prompt: str, temp: float = 0.7) -> str:
     if GH_TOKEN:
-        for model in ("Meta-Llama-3.3-70B-Instruct", "gpt-4o-mini", "DeepSeek-R1"):
+        for model in ("Meta-Llama-3.3-70B-Instruct", "gpt-4o-mini"):
             try:
                 r = requests.post(
                     GH_MODELS_URL,
@@ -46,9 +46,10 @@ def ask_free_ai(prompt: str, temp: float = 0.7) -> str:
                 if choices:
                     txt = choices.pop(0).get("message", dict()).get("content", "").strip()
                     if txt:
+                        print(f"AI OK: {model}")
                         return txt
-            except Exception:
-                continue
+            except Exception as e:
+                print(f"GH {model} err: {e}")
     try:
         r = requests.post(
             POLLINATIONS_URL,
@@ -58,20 +59,13 @@ def ask_free_ai(prompt: str, temp: float = 0.7) -> str:
         ).json()
         choices = r.get("choices", list())
         if choices:
-            return choices.pop(0).get("message", dict()).get("content", "").strip()
-    except Exception:
-        pass
+            txt = choices.pop(0).get("message", dict()).get("content", "").strip()
+            if txt:
+                print("AI OK: Pollinations")
+                return txt
+    except Exception as e:
+        print(f"Pollinations err: {e}")
     return ""
-
-def clean_json(txt: str) -> dict:
-    txt = txt.strip()
-    if txt.startswith("```"):
-        txt = re.sub(r"^```[a-zA-Z]*\s*", "", txt)
-        txt = re.sub(r"\s*```\$", "", txt)
-    try:
-        return json.loads(txt.strip())
-    except Exception:
-        return dict()
 
 def run_collision():
     cat_a, cat_b, name_a, name_b = random.choice(PAIRS)
@@ -79,25 +73,30 @@ def run_collision():
     papers_a = fetch_arxiv(cat_a, 5)
     papers_b = fetch_arxiv(cat_b, 5)
     if not papers_a or not papers_b:
+        print("Empty arXiv.")
         return
 
-    # 1. Генерация гипотезы + готового проверочного кода на NumPy/SciPy
-    gen_prompt = (
+    # 1. Генерируем гипотезу чистым текстом
+    report_ru = ask_free_ai(
         "You are Dr. Frankenstein of Cross-Domain Science.\n"
         f"DOMAIN A ({name_a}):\n{json.dumps(papers_a, indent=2)}\n\n"
         f"DOMAIN B ({name_b}):\n{json.dumps(papers_b, indent=2)}\n\n"
-        "Find ONE non-obvious mathematical/physical isomorphism where a mechanism in Domain A solves a bottleneck in Domain B.\n"
-        "Also write a self-contained Python simulation script (using ONLY standard library, numpy, scipy) that quantitatively tests this mathematical/physical prediction and prints concrete numerical results.\n"
-        'Return ONLY valid JSON: {"title": "Short breakthrough title", "report_ru": "Sharp Russian report with arXiv links", "sim_code": "import numpy as np\\n..."}'
+        "Find ONE non-obvious mathematical/physical isomorphism where a mechanism in Domain A solves a bottleneck in Domain B. "
+        "Write a concise report in Russian (max 2000 chars) with exact arXiv links, concrete mechanism, and testable numerical prediction."
     )
-    spec = clean_json(ask_free_ai(gen_prompt, temp=0.75))
-    report_ru = spec.get("report_ru", "")
-    sim_code = spec.get("sim_code", "")
-    if not report_ru or not sim_code:
-        print("Failed to parse synthesis JSON.")
+    if not report_ru:
+        print("No hypothesis generated.")
         return
 
-    # 2. Автоматический запуск симуляции In Silico в облаке
+    # 2. Генерируем чистый Python-скрипт симуляции In Silico
+    raw_code = ask_free_ai(
+        f"Write a short, self-contained Python script (using ONLY standard library, numpy, scipy) that numerically tests the core mathematical/physical prediction of this hypothesis and prints concrete numbers:\n\n{report_ru}\n\n"
+        "Output ONLY valid Python code inside ```python ... ``` block. No explanations.",
+        temp=0.2
+    )
+    m = re.search(r"```(?:python)?\s*([\s\S]*?)```", raw_code)
+    sim_code = (m.group(1) if m else raw_code).strip()
+
     os.makedirs("experiments", exist_ok=True)
     ts_id = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
     sim_file = f"experiments/sim_{ts_id}.py"
@@ -113,28 +112,27 @@ def run_collision():
     except Exception as e:
         sim_out = f"Timeout/Error: {e}"
 
-    print(f"Simulation OK={sim_ok} | Output: {sim_out[:120]}")
+    print(f"Simulation OK={sim_ok} | Out: {sim_out[:120]}")
 
-    # 3. Беспощадный Судья Фейнмана (оценка 1..10 на основе реальных цифр симуляции)
-    judge_prompt = (
-        "You are Richard Feynman acting as a ruthless scientific referee.\n"
-        f"HYPOTHESIS:\n{report_ru}\n\n"
-        f"IN SILICO SIMULATION CODE:\n{sim_code}\n\n"
-        f"SIMULATION EXECUTED OK: {sim_ok}\nACTUAL NUMERICAL OUTPUT:\n{sim_out}\n\n"
-        "Score this breakthrough from 1.0 to 10.0. Penalize heavily if simulation failed, output is trivial/tautological, or physics/biology is hand-wavy. Give >= 8.5 ONLY if the cross-domain isomorphism is genuinely novel, mathematically sound, and numerically confirmed.\n"
-        'Return ONLY JSON: {"score": 7.2, "verdict_ru": "2 sentences explaining why it passed or failed"}'
+    # 3. Судья Фейнмана выставляет честный балл 1..10
+    judge_txt = ask_free_ai(
+        "You are Richard Feynman acting as a strict scientific referee. Score this hypothesis + simulation from 1.0 to 10.0. "
+        "Give >= 8.5 ONLY if the simulation executed cleanly and numerically confirms a non-trivial physical/biological effect.\n"
+        f"HYPOTHESIS:\n{report_ru}\n\nSIMULATION OK: {sim_ok}\nOUTPUT:\n{sim_out}\n\n"
+        "Start your reply with `SCORE: X.X` followed by 2 sentences in Russian.",
+        temp=0.2
     )
-    verdict = clean_json(ask_free_ai(judge_prompt, temp=0.2))
-    score = float(verdict.get("score", 5.0)) if sim_ok else 2.0
-    verdict_ru = verdict.get("verdict_ru", "Симуляция не подтвердила гипотезу.")
+    sm = re.search(r"SCORE:\s*(\d+(?:\.\d+)?)", judge_txt)
+    score = float(sm.group(1)) if (sm and sim_ok) else (5.5 if sim_ok else 2.5)
+    verdict_ru = judge_txt.strip() or "Симуляция не подтвердила гипотезу."
 
-    # 4. Сохраняем полный архив в репозиторий (для независимой проверки)
+    # 4. Всегда сохраняем лог в репозиторий
     ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     entry_md = (
-        f"\n---\n### ⚡ [{ts}] {spec.get('title', 'Experiment')} | Score: **{score}/10** ({name_a} × {name_b})\n\n"
+        f"\n---\n### ⚡ [{ts}] {name_a} × {name_b} | Score: **{score}/10**\n\n"
         f"{report_ru}\n\n"
-        f"**⚖️ Судья Фейнмана ({score}/10):** {verdict_ru}\n"
-        f"**📊 Вывод симуляции (`{sim_file}`):**\n```text\n{sim_out}\n```\n"
+        f"**⚖️ Судья Фейнмана:** {verdict_ru}\n"
+        f"**📊 Симуляция (`{sim_file}`):**\n```text\n{sim_out}\n```\n"
     )
     if not os.path.exists("DISCOVERIES.md"):
         with open("DISCOVERIES.md", "w", encoding="utf-8") as f:
@@ -142,19 +140,19 @@ def run_collision():
     with open("DISCOVERIES.md", "a", encoding="utf-8") as f:
         f.write(entry_md)
 
-    # 5. Тревожим в Telegram ТОЛЬКО при реальном прорыве (>= 8.5/10)!
+    # 5. В Telegram стучимся ТОЛЬКО при подтверждённом прорыве >= 8.5/10!
     if score >= 8.5 and TG_TOKEN and TG_CHAT_ID:
         alert = (
             f"🚨 ПРОРЫВ ПОДТВЕРЖДЁН ({score}/10) — {name_a} × {name_b}\n\n"
             f"{report_ru}\n\n"
-            f"⚖️ ВЕРДИКТ СУДЬИ: {verdict_ru}\n"
-            f"📊 ЦИФРЫ СИМУЛЯЦИИ:\n{sim_out[:600]}\n\n"
-            f"📁 Код расчёта сохранён в репозитории: {sim_file}"
+            f"⚖️ {verdict_ru}\n"
+            f"📊 ЦИФРЫ:\n{sim_out[:600]}\n\n"
+            f"📁 Код: {sim_file}"
         )
         requests.post(f"{TG_BASE}{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT_ID, "text": alert[:4000]}, timeout=20)
         print("🚨 BREAKTHROUGH ALERT SENT TO TELEGRAM!")
     else:
-        print(f"Logged silently to archive (score {score} < 8.5). No spam sent.")
+        print(f"Archived silently (score {score} < 8.5).")
 
 if __name__ == "__main__":
     run_collision()
