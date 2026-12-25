@@ -6,49 +6,51 @@ TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 
 u = lambda c: "".join(map(chr, c))
-GH_MODELS = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,105,110,102,101,114,101,110,99,101,46,97,105,46,97,122,117,114,101,46,99,111,109,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
+GH_URL_1 = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,103,105,116,104,117,98,46,97,105,47,105,110,102,101,114,101,110,99,101,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
+GH_URL_2 = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,105,110,102,101,114,101,110,99,101,46,97,105,46,97,122,117,114,101,46,99,111,109,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
 POLLINATIONS = u([104,116,116,112,115,58,47,47,116,101,120,116,46,112,111,108,108,105,110,97,116,105,111,110,115,46,97,105,47,111,112,101,110,97,105])
 TG_BASE = u([104,116,116,112,115,58,47,47,97,112,105,46,116,101,108,101,103,114,97,109,46,111,114,103,47,98,111,116])
 
 def ask_ai(prompt: str, temp: float = 0.7) -> str:
     if GH_TOKEN:
-        for model in ("Meta-Llama-3.3-70B-Instruct", "gpt-4o-mini"):
-            try:
-                r = requests.post(GH_MODELS, headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json"}, json={"model": model, "messages": list((dict(role="user", content=prompt),)), "temperature": temp, "max_tokens": 3000}, timeout=55).json()
-                ch = r.get("choices", list())
-                if ch:
-                    txt = ch.pop(0).get("message", dict()).get("content", "").strip()
-                    if txt:
-                        print(f"AI OK: {model}", flush=True)
-                        return txt
-            except Exception as e:
-                print(f"GH {model} skip: {e}", flush=True)
-    for _ in range(3):
+        for url in (GH_URL_1, GH_URL_2):
+            for model in ("openai/gpt-4o-mini", "meta/Meta-Llama-3.3-70B-Instruct", "Meta-Llama-3.3-70B-Instruct", "gpt-4o-mini"):
+                try:
+                    r = requests.post(url, headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json"}, json={"model": model, "messages": list((dict(role="user", content=prompt),)), "temperature": temp, "max_tokens": 3000}, timeout=45).json()
+                    ch = r.get("choices", list())
+                    if ch:
+                        txt = ch.pop(0).get("message", dict()).get("content", "").strip()
+                        if txt:
+                            print(f"AI OK: {model}", flush=True)
+                            return txt
+                except Exception:
+                    continue
+    for p_mod in ("openai", "llama", "mistral", "deepseek"):
         try:
-            r = requests.post(POLLINATIONS, headers={"Content-Type": "application/json"}, json={"model": "openai", "messages": list((dict(role="user", content=prompt),)), "temperature": temp}, timeout=60).json()
+            r = requests.post(POLLINATIONS, headers={"Content-Type": "application/json"}, json={"model": p_mod, "messages": list((dict(role="user", content=prompt),)), "temperature": temp}, timeout=55).json()
             ch = r.get("choices", list())
             if ch:
                 txt = ch.pop(0).get("message", dict()).get("content", "").strip()
                 if txt:
-                    print("AI OK: Pollinations", flush=True)
+                    print(f"AI OK: Pollinations ({p_mod})", flush=True)
                     return txt
         except Exception as e:
-            print(f"Pollinations retry: {e}", flush=True)
-        time.sleep(5)
+            print(f"Pollinations {p_mod} skip: {e}", flush=True)
+        time.sleep(3)
     return ""
 
 def run_collision():
-    for attempt in range(5):
+    for attempt in range(8):
         src_a, src_b = random.sample(sources.ALL_SOURCES, 2)
         print(f"Attempt {attempt+1}: [{src_a[2]}] x [{src_b[2]}]...", flush=True)
         items_a, items_b = sources.grab(src_a[0], src_a[1]), sources.grab(src_b[0], src_b[1])
         if items_a and items_b:
+            print(f"Fetched {len(items_a)} + {len(items_b)} items!", flush=True)
             break
     else:
         print("All source attempts empty.", flush=True)
         return
 
-    # 1. Один запрос сразу на гипотезу + код симуляции (никаких лишних обращений к API!)
     combo_prompt = (
         f"You are a radical hardware, materials, biomimicry & biotech inventor.\n"
         f"SOURCE A ({src_a[2]}):\n{json.dumps(items_a, indent=2, ensure_ascii=False)}\n\n"
@@ -68,7 +70,7 @@ def run_collision():
     )
     raw = ask_ai(combo_prompt, temp=0.7)
     if not raw:
-        print("Empty AI response.", flush=True)
+        print("Empty AI response after all fallbacks.", flush=True)
         return
 
     rep_m = re.search(r"<REPORT>([\s\(\S\)]*?)</REPORT>", raw)
@@ -91,7 +93,7 @@ def run_collision():
         except Exception as e:
             sim_out = f"Error: {e}"
 
-    time.sleep(5)
+    time.sleep(4)
     judge_txt = ask_ai(f"Chief Hardware & Biotech Engineer referee. Score 1.0..10.0 (>= 8.5 ONLY if physically realistic, buildable, high global impact, and simulation prints solid numbers).\nINVENTION:\n{report_ru}\nSIM OK: {sim_ok}\nOUT:\n{sim_out}\nStart reply with `SCORE: X.X` + 2 Russian sentences.", temp=0.2)
     sm = re.search(r"SCORE:\s*(\d+(?:\.\d+)?)", judge_txt)
     score = float(sm.group(1)) if (sm and sim_ok) else (5.5 if sim_ok else 3.0)
