@@ -18,24 +18,36 @@ def ask_ai(prompt: str, temp: float = 0.75) -> str:
                 ch = r.get("choices", list())
                 if ch:
                     txt = ch.pop(0).get("message", dict()).get("content", "").strip()
-                    if txt: return txt
-            except Exception: continue
-    try:
-        r = requests.post(POLLINATIONS, headers={"Content-Type": "application/json"}, json={"model": "openai", "messages": list((dict(role="user", content=prompt),)), "temperature": temp}, timeout=50).json()
-        ch = r.get("choices", list())
-        if ch: return ch.pop(0).get("message", dict()).get("content", "").strip()
-    except Exception: pass
+                    if txt:
+                        print(f"AI OK: {model}", flush=True)
+                        return txt
+            except Exception as e:
+                print(f"GH {model} skip: {e}", flush=True)
+    for _ in range(2):
+        try:
+            r = requests.post(POLLINATIONS, headers={"Content-Type": "application/json"}, json={"model": "openai", "messages": list((dict(role="user", content=prompt),)), "temperature": temp}, timeout=55).json()
+            ch = r.get("choices", list())
+            if ch:
+                txt = ch.pop(0).get("message", dict()).get("content", "").strip()
+                if txt:
+                    print("AI OK: Pollinations", flush=True)
+                    return txt
+        except Exception as e:
+            print(f"Pollinations retry: {e}", flush=True)
+            time.sleep(3)
     return ""
 
 def run_collision():
-    for _ in range(4):
+    for attempt in range(5):
         src_a, src_b = random.sample(sources.ALL_SOURCES, 2)
+        print(f"Attempt {attempt+1}: [{src_a[2]}] x [{src_b[2]}]...", flush=True)
         items_a, items_b = sources.grab(src_a[0], src_a[1]), sources.grab(src_b[0], src_b[1])
-        if items_a and items_b: break
+        if items_a and items_b:
+            break
     else:
-        print("No items fetched."); return
+        print("All source attempts empty.", flush=True)
+        return
 
-    print(f"Colliding [{src_a[2]}] x [{src_b[2]}]...")
     report_ru = ask_ai(
         f"You are a radical hardware, materials, biomimicry & biotech inventor.\n"
         f"SOURCE A ({src_a[2]}):\n{json.dumps(items_a, indent=2, ensure_ascii=False)}\n\n"
@@ -47,40 +59,46 @@ def run_collision():
         "3. 🔧 КАК СОБРАТЬ / ПРОВЕРИТЬ: concrete parameters & components\n"
         "4. 🔗 ИСТОЧНИКИ: exact links"
     )
-    if not report_ru: return
+    if not report_ru:
+        print("No hypothesis generated.", flush=True)
+        return
 
-    raw_code = ask_ai(f"Write a short Python engineering simulation (ONLY stdlib, numpy, scipy) calculating real physical/chemical parameters of this invention and printing concrete numbers:\n\n{report_ru}\n\nOutput ONLY code inside ```python ... ```.", temp=0.2)
+    raw_code = ask_ai(f"Write a short Python engineering simulation (ONLY stdlib, numpy, scipy) calculating real physical/chemical parameters of this invention and printing concrete numbers:\n\n{report_ru}\n\nOutput ONLY valid Python code inside ```python ... ```.", temp=0.2)
     m = re.search(r"```(?:python)?\s*([\s\S]*?)```", raw_code)
     sim_code = (m.group(1) if m else raw_code).strip()
 
-    os.makedirs("experiments", exist_ok=True)
-    sim_file = f"experiments/sim_{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}.py"
-    with open(sim_file, "w", encoding="utf-8") as sf: sf.write(sim_code)
-
-    sim_ok, sim_out = False, ""
-    try:
-        proc = subprocess.run(["python", sim_file], capture_output=True, text=True, timeout=30)
-        sim_ok = (proc.returncode == 0 and len(proc.stdout.strip()) > 0)
-        sim_out = (proc.stdout if sim_ok else proc.stderr).strip()[:1400]
-    except Exception as e:
-        sim_out = f"Error: {e}"
+    sim_file = "none"
+    sim_ok, sim_out = False, "Код симуляции не сгенерирован"
+    if len(sim_code) > 30:
+        os.makedirs("experiments", exist_ok=True)
+        sim_file = f"experiments/sim_{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}.py"
+        with open(sim_file, "w", encoding="utf-8") as sf:
+            sf.write(sim_code)
+        try:
+            proc = subprocess.run(["python", sim_file], capture_output=True, text=True, timeout=30)
+            sim_ok = (proc.returncode == 0 and len(proc.stdout.strip()) > 0)
+            sim_out = (proc.stdout if sim_ok else proc.stderr).strip()[:1400]
+        except Exception as e:
+            sim_out = f"Error: {e}"
 
     judge_txt = ask_ai(f"Chief Hardware, Biomimicry & Biotech Engineer referee. Score 1.0..10.0 (>= 8.5 ONLY if physically realistic, buildable, high global impact, and simulation prints solid numbers).\nINVENTION:\n{report_ru}\nSIM OK: {sim_ok}\nOUT:\n{sim_out}\nStart reply with `SCORE: X.X` + 2 Russian sentences.", temp=0.2)
     sm = re.search(r"SCORE:\s*(\d+(?:\.\d+)?)", judge_txt)
-    score = float(sm.group(1)) if (sm and sim_ok) else (5.5 if sim_ok else 2.5)
+    score = float(sm.group(1)) if (sm and sim_ok) else (5.5 if sim_ok else 3.0)
     verdict_ru = judge_txt.strip() or "Расчёт не подтвердил параметры прототипа."
 
     ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     entry_md = f"\n---\n### 🛠️ [{ts}] {src_a[2]} × {src_b[2]} | Score: **{score}/10**\n\n{report_ru}\n\n**⚖️ Инженерный аудит:** {verdict_ru}\n**📊 Расчёт (`{sim_file}`):**\n```text\n{sim_out}\n```\n"
     if not os.path.exists("DISCOVERIES.md"):
-        with open("DISCOVERIES.md", "w", encoding="utf-8") as f: f.write("# 🛠️ Frankenstein-Lab-247 — 10-Archive Hardware & Biomimicry Blueprints\n")
-    with open("DISCOVERIES.md", "a", encoding="utf-8") as f: f.write(entry_md)
+        with open("DISCOVERIES.md", "w", encoding="utf-8") as f:
+            f.write("# 🛠️ Frankenstein-Lab-247 — 10-Archive Hardware & Biomimicry Blueprints\n")
+    with open("DISCOVERIES.md", "a", encoding="utf-8") as f:
+        f.write(entry_md)
+    print(f"Saved to DISCOVERIES.md ({score}/10)", flush=True)
 
     if score >= 8.5 and TG_TOKEN and TG_CHAT_ID:
         alert = f"🚨 ПРОРЫВНОЙ ПРОТОТИП ({score}/10)\n🛠️ {src_a[2]} × {src_b[2]}\n\n{report_ru}\n\n⚖️ {verdict_ru}\n📊 РАСЧЁТ:\n{sim_out[:550]}\n📁 {sim_file}"
         requests.post(f"{TG_BASE}{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT_ID, "text": alert[:4000]}, timeout=20)
-    else:
-        print(f"Archived silently ({score}/10).")
+        print("🚨 BREAKTHROUGH ALERT SENT!", flush=True)
 
 if __name__ == "__main__":
     run_collision()
