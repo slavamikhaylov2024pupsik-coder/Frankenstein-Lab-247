@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  models: read
 
 jobs:
   collide:
@@ -20,7 +19,7 @@ jobs:
       - run: pip install requests numpy scipy
       - name: Run Turbo 5x Collider + Self-Healing Simulator
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MY_AI_KEY: ${{ secrets.MY_AI_KEY }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: python collider.py
