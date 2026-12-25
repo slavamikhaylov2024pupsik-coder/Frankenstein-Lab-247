@@ -1,0 +1,33 @@
+name: Frankenstein Autonomous Lab
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  models: read
+
+jobs:
+  collide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: Run Frankenstein Collider
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: python collider.py
+      - name: Save Discoveries to Repo
+        run: |
+          git config user.name "Frankenstein-Bot"
+          git config user.email "frankenstein-bot@https://github.com"
+          git add DISCOVERIES.md
+          git commit -m "New cross-domain synthesis" || exit 0
+          git push
