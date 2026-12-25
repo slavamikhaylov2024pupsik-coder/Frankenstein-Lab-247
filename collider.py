@@ -1,4 +1,4 @@
-import os, re, json, time, random, subprocess, requests
+import os, re, json, time, random, subprocess, urllib.parse, requests
 import sources
 
 GH_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -6,9 +6,9 @@ TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 
 u = lambda c: "".join(map(chr, c))
-GH_URL_1 = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,103,105,116,104,117,98,46,97,105,47,105,110,102,101,114,101,110,99,101,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
-GH_URL_2 = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,105,110,102,101,114,101,110,99,101,46,97,105,46,97,122,117,114,101,46,99,111,109,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
-POLLINATIONS = u([104,116,116,112,115,58,47,47,116,101,120,116,46,112,111,108,108,105,110,97,116,105,111,110,115,46,97,105,47,111,112,101,110,97,105])
+GH_URL_1 = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,105,110,102,101,114,101,110,99,101,46,97,105,46,97,122,117,114,101,46,99,111,109,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
+GH_URL_2 = u([104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,103,105,116,104,117,98,46,97,105,47,105,110,102,101,114,101,110,99,101,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115])
+POLL_POST = u([104,116,116,112,115,58,47,47,116,101,120,116,46,112,111,108,108,105,110,97,116,105,111,110,115,46,97,105,47])
 TG_BASE = u([104,116,116,112,115,58,47,47,97,112,105,46,116,101,108,101,103,114,97,109,46,111,114,103,47,98,111,116])
 
 def strip_cjk(text: str) -> str:
@@ -16,24 +16,42 @@ def strip_cjk(text: str) -> str:
 
 def ask_ai(prompt: str, temp: float = 0.65) -> str:
     if GH_TOKEN:
-        for url in (GH_URL_1, GH_URL_2):
-            for model in ("openai/gpt-4o-mini", "gpt-4o-mini", "meta/Meta-Llama-3.3-70B-Instruct", "Meta-Llama-3.3-70B-Instruct"):
+        for url, mods in ((GH_URL_1, ("gpt-4o-mini", "Meta-Llama-3.3-70B-Instruct")), (GH_URL_2, ("openai/gpt-4o-mini", "meta/Meta-Llama-3.3-70B-Instruct"))):
+            for model in mods:
                 try:
-                    r = requests.post(url, headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json"}, json={"model": model, "messages": list((dict(role="user", content=prompt),)), "temperature": temp, "max_tokens": 3000}, timeout=45).json()
-                    ch = r.get("choices", list())
-                    if ch:
-                        txt = ch.pop(0).get("message", dict()).get("content", "").strip()
-                        if txt: return strip_cjk(txt)
-                except Exception: continue
-    for p_mod in ("openai", "mistral"):
+                    resp = requests.post(url, headers={"Authorization": f"Bearer {GH_TOKEN}", "Content-Type": "application/json"}, json={"model": model, "messages": list((dict(role="user", content=prompt),)), "temperature": temp, "max_tokens": 3000}, timeout=45)
+                    if resp.status_code == 200:
+                        ch = resp.json().get("choices", list())
+                        if ch:
+                            txt = ch.pop(0).get("message", dict()).get("content", "").strip()
+                            if txt:
+                                print(f"   AI OK: {model}", flush=True)
+                                return strip_cjk(txt)
+                    else:
+                        print(f"   GH {model} HTTP {resp.status_code}: {resp.text[:80]}", flush=True)
+                except Exception as e:
+                    print(f"   GH {model} err: {str(e)[:60]}", flush=True)
+
+    for p_mod in ("openai", "mistral", "llama"):
         try:
-            r = requests.post(POLLINATIONS, headers={"Content-Type": "application/json"}, json={"model": p_mod, "messages": list((dict(role="user", content=prompt),)), "temperature": temp}, timeout=50).json()
-            ch = r.get("choices", list())
-            if ch:
-                txt = ch.pop(0).get("message", dict()).get("content", "").strip()
-                if txt: return strip_cjk(txt)
-        except Exception: pass
+            resp = requests.post(POLL_POST, headers={"Content-Type": "application/json"}, json={"messages": list((dict(role="user", content=prompt),)), "model": p_mod, "seed": random.randint(1, 99999)}, timeout=55)
+            if resp.status_code == 200 and len(resp.text.strip()) > 20:
+                raw_t = resp.text.strip()
+                if raw_t.startswith("{"):
+                    ch = resp.json().get("choices", list())
+                    if ch: raw_t = ch.pop(0).get("message", dict()).get("content", "").strip()
+                if raw_t:
+                    print(f"   AI OK: Pollinations ({p_mod})", flush=True)
+                    return strip_cjk(raw_t)
+        except Exception as e:
+            print(f"   Poll {p_mod} err: {str(e)[:60]}", flush=True)
         time.sleep(2)
+    return ""
+
+def extract_tag(text: str, tag: str) -> str:
+    open_t, close_t = f"<{tag}>", f"</{tag}>"
+    if open_t in text and close_t in text:
+        return text.split(open_t, 1)[1].split(close_t, 1)[0].strip()
     return ""
 
 def run_sim_3x_heal(sim_code: str, sim_file: str) -> tuple:
@@ -51,11 +69,11 @@ def run_sim_3x_heal(sim_code: str, sim_file: str) -> tuple:
         if attempt < 2:
             print(f"   -> Self-healing sim (try {attempt+2}/3)...", flush=True)
             fix = ask_ai(
-                f"Fix this Python 3 simulation error. Ensure valid Python syntax (no spaces in function names), safe array indexing, realistic physical bounds (efficiency < 100%), and print concrete numerical metrics.\n"
-                f"ERROR:\n{err}\n\nBROKEN CODE:\n{sim_code}\n\nOutput ONLY valid raw Python code without markdown backticks.",
+                f"Fix this Python 3 simulation error. Ensure valid syntax, safe indexing, realistic physical bounds (efficiency < 95%), and print concrete numbers.\n"
+                f"ERROR:\n{err}\n\nCODE:\n{sim_code}\n\nOutput ONLY raw Python code without backticks.",
                 temp=0.1
             )
-            fix = re.sub(r"^```[a-zA-Z]*\s*|\s*```\$", "", fix).strip()
+            fix = fix.replace("```python", "").replace("```", "").strip()
             if len(fix) > 30:
                 sim_code = fix
     return False, err
@@ -65,7 +83,9 @@ def single_collision(idx: int):
         src_a, src_b = random.sample(sources.ALL_SOURCES, 2)
         items_a, items_b = sources.grab(src_a[0], src_a[1]), sources.grab(src_b[0], src_b[1])
         if items_a and items_b: break
-    else: return
+    else:
+        print(f"[{idx}/4] Sources empty", flush=True)
+        return
 
     real_links = [x["link"] for x in (items_a[:2] + items_b[:2]) if x.get("link", "").startswith("http")]
     links_md = "\n".join([f"- {lnk}" for lnk in real_links])
@@ -75,19 +95,19 @@ def single_collision(idx: int):
         f"You are a senior R&D materials & biotech engineer.\n"
         f"SOURCE A ({src_a[2]}):\n{json.dumps(items_a[:3], indent=2, ensure_ascii=False)}\n\n"
         f"SOURCE B ({src_b[2]}):\n{json.dumps(items_b[:3], indent=2, ensure_ascii=False)}\n\n"
-        "Combine a real physical/chemical mechanism from A with B to design a TANGIBLE, BUILDABLE device, smart material, or bio-protocol.\n"
-        "STRICT LANGUAGE RULE: Write ONLY in clean Russian (English allowed ONLY for standard chemical formulas or scientific acronyms). NEVER use Chinese, Korean, or Japanese characters. Do NOT invent URLs.\n"
-        "Output TWO exact XML blocks:\n"
+        "Combine a real mechanism from A with B to design a TANGIBLE, BUILDABLE device, smart material, or bio-protocol.\n"
+        "STRICT RULE: Write ONLY in clean Russian (English ONLY for chemical formulas). NO Chinese/Korean characters. NO invented URLs.\n"
+        "Output TWO exact blocks:\n"
         "<REPORT>\n1. 🛠️ ПРОТОТИП / МАТЕРИАЛ\n2. 🌍 ГЛОБАЛЬНАЯ ВЫГОДА И ПРИМЕНЕНИЕ\n3. 🔧 КАК СОБРАТЬ / ПРОВЕРИТЬ\n</REPORT>\n"
-        "<CODE>\nClean Python 3 script (ONLY stdlib, numpy, scipy) simulating realistic physical parameters (efficiency strictly < 95%, conserved energy) and printing concrete numbers. NO markdown backticks.\n</CODE>"
+        "<CODE>\nClean Python 3 script (ONLY stdlib, numpy, scipy) simulating realistic physical parameters (efficiency < 95%) and printing concrete numbers. NO backticks.\n</CODE>"
     )
     raw = ask_ai(combo_prompt, temp=0.65)
-    if not raw: return
+    if not raw:
+        print(f"[{idx}/4] Empty AI response", flush=True)
+        return
 
-    rep_m = re.search(r"<REPORT>([\s\(\S\)]*?)</REPORT>", raw)
-    code_m = re.search(r"<CODE>([\s\(\S\)]*?)</CODE>", raw)
-    report_ru = strip_cjk((rep_m.group(1) if rep_m else raw.split("<CODE>")[0]).strip())
-    sim_code = re.sub(r"^```[a-zA-Z]*\s*|\s*```\$", "", (code_m.group(1) if code_m else "")).strip()
+    report_ru = extract_tag(raw, "REPORT") or raw.split("<CODE>")[0].strip()
+    sim_code = extract_tag(raw, "CODE").replace("```python", "").replace("```", "").strip()
 
     sim_file, sim_ok, sim_out = "none", False, "Код не сгенерирован"
     if len(sim_code) > 30:
@@ -97,14 +117,14 @@ def single_collision(idx: int):
 
     time.sleep(2)
     judge_txt = ask_ai(
-        "Strict Physics & Engineering Referee. Score 1.0..10.0. Give >= 7.0 ONLY if simulation executed with zero errors, obeys conservation laws (no 100% efficiency hallucinations), and models a realistic buildable prototype.\n"
+        "Strict Physics & Engineering Referee. Score 1.0..10.0. Give >= 7.0 ONLY if simulation executed with zero errors, obeys conservation laws (no 100% efficiency hallucinations), and models a realistic prototype.\n"
         f"INVENTION:\n{report_ru}\nSIM OK: {sim_ok}\nOUT:\n{sim_out}\n"
         "Write strictly in Russian. Start with `SCORE: X.X` + 2 crisp sentences.",
         temp=0.15
     )
     sm = re.search(r"SCORE:\s*(\d+(?:\.\d+)?)", judge_txt)
     score = float(sm.group(1)) if (sm and sim_ok) else (5.5 if sim_ok else 2.5)
-    verdict_ru = strip_cjk(judge_txt.strip()) or "Симуляция не подтвердила параметры."
+    verdict_ru = judge_txt.strip() or "Симуляция не подтвердила параметры."
 
     ts = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     card = (
@@ -134,6 +154,6 @@ if __name__ == "__main__":
     for i in range(1, 5):
         try:
             single_collision(i)
-            time.sleep(3)
+            time.sleep(2)
         except Exception as e:
             print(f"Batch {i} skip: {e}", flush=True)
