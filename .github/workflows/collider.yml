@@ -2,7 +2,7 @@ name: Frankenstein Autonomous Lab
 
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '*/20 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests numpy scipy
-      - name: Run Frankenstein Collider + In-Silico Simulator
+      - name: Run Turbo 5x Collider + Self-Healing Simulator
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
@@ -29,5 +29,6 @@ jobs:
           git config user.name "Frankenstein-Bot"
           git config user.email "frankenstein-bot@https://github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "⚡ In-silico experiment logged"
+          git diff --cached --quiet || git commit -m "⚡ Turbo batch logged"
+          git pull --rebase || true
           git push
