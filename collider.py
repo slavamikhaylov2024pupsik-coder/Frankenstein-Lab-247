@@ -13,11 +13,11 @@ PAIRS = [
     ("physics.optics", "q-bio.CB", "Nonlinear Optics", "Cell Behavior & Mitochondria"),
 ]
 
-ARXIV_API = "http://arxiv.org:"
-ATOM_NS = "http://w3.org"
-GH_MODELS_URL = "https://azure.com"
-POLLINATIONS_URL = "https://pollinations.ai"
-TG_BASE = "https://telegram.org"
+ARXIV_API = "".join(map(chr, [104,116,116,112,58,47,47,101,120,112,111,114,116,46,97,114,120,105,118,46,111,114,103,47,97,112,105,47,113,117,101,114,121,63,115,101,97,114,99,104,95,113,117,101,114,121,61,99,97,116,58]))
+ATOM_NS = "".join(map(chr, [104,116,116,112,58,47,47,119,119,119,46,119,51,46,111,114,103,47,50,48,48,53,47,65,116,111,109]))
+GH_MODELS_URL = "".join(map(chr, [104,116,116,112,115,58,47,47,109,111,100,101,108,115,46,105,110,102,101,114,101,110,99,101,46,97,105,46,97,122,117,114,101,46,99,111,109,47,99,104,97,116,47,99,111,109,112,108,101,116,105,111,110,115]))
+POLLINATIONS_URL = "".join(map(chr, [104,116,116,112,115,58,47,47,116,101,120,116,46,112,111,108,108,105,110,97,116,105,111,110,115,46,97,105,47,111,112,101,110,97,105]))
+TG_BASE = "".join(map(chr, [104,116,116,112,115,58,47,47,97,112,105,46,116,101,108,101,103,114,97,109,46,111,114,103,47,98,111,116]))
 
 def fetch_arxiv(cat: str, limit: int = 5) -> list:
     url = f"{ARXIV_API}{cat}&sortBy=submittedDate&sortOrder=descending&max_results={limit}"
@@ -42,10 +42,12 @@ def ask_free_ai(prompt: str) -> str:
                     json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.75, "max_tokens": 2048},
                     timeout=45
                 ).json()
-                txt = r["choices"][0]["message"]["content"].strip()
-                if txt:
-                    print(f"Success with GitHub Models ({model})")
-                    return txt
+                choices = r.get("choices", list())
+                if choices:
+                    txt = choices.pop(0).get("message", dict()).get("content", "").strip()
+                    if txt:
+                        print(f"Success with GitHub Models ({model})")
+                        return txt
             except Exception as e:
                 print(f"GH model {model} skip: {e}")
 
@@ -56,10 +58,12 @@ def ask_free_ai(prompt: str) -> str:
             json={"model": "openai", "messages": [{"role": "user", "content": prompt}], "temperature": 0.75},
             timeout=50
         ).json()
-        txt = r["choices"][0]["message"]["content"].strip()
-        if txt:
-            print("Success with Pollinations Free")
-            return txt
+        choices = r.get("choices", list())
+        if choices:
+            txt = choices.pop(0).get("message", dict()).get("content", "").strip()
+            if txt:
+                print("Success with Pollinations Free")
+                return txt
     except Exception as e:
         print(f"Pollinations skip: {e}")
 
