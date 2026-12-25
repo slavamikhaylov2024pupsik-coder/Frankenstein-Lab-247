@@ -1,9 +1,11 @@
 import os, re, json, time, random, subprocess, requests
 import sources
 
-RAW_ENV = os.environ.get("MY_AI_KEY", "")
-GROQ_KEYS = list(dict.fromkeys(re.findall(r"gsk_[0-9A-Za-z\-_]{20,}", RAW_ENV)))
-GEM_KEYS = list(dict.fromkeys(re.findall(r"AIza[0-9A-Za-z\-_]{20,}", RAW_ENV)))
+RAW_ENV = os.environ.get("MY_AI_KEY", "") + "\n" + os.environ.get("GOOGLE_KEYS", "")
+ALL_TOKENS = list(dict.fromkeys([t.strip(" \"'") for t in re.split(r"[\s,;]+", RAW_ENV) if len(t.strip(" \"'")) > 20]))
+GROQ_KEYS = [k for k in ALL_TOKENS if k.startswith("gsk_")]
+GEM_KEYS = [k for k in ALL_TOKENS if not k.startswith("gsk_")]
+
 
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
