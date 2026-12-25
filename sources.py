@@ -33,7 +33,7 @@ ALL_SOURCES = [
 ]
 
 def grab(kind: str, q: str) -> list:
-    out, eq = list(), urllib.parse.quote(q)
+    out, eq = [], urllib.parse.quote(q)
     try:
         if kind == "arxiv":
             root = ET.fromstring(urllib.request.urlopen(f"{ARXIV}{eq}&sortBy=submittedDate&sortOrder=descending&max_results=5", timeout=20).read())
@@ -41,34 +41,34 @@ def grab(kind: str, q: str) -> list:
             for e in root.findall("a:entry", ns):
                 out.append({"title": " ".join(e.find("a:title", ns).text.split()), "summary": " ".join(e.find("a:summary", ns).text.split())[:500], "link": e.find("a:id", ns).text.strip()})
         elif kind == "epmc":
-            for r in requests.get(f"{EPMC}{eq}&resultType=core&pageSize=5&format=json", timeout=20).json().get("resultList", dict()).get("result", list()):
+            for r in requests.get(f"{EPMC}{eq}&resultType=core&pageSize=5&format=json", timeout=20).json().get("resultList", {}).get("result", []):
                 out.append({"title": r.get("title", ""), "summary": str(r.get("abstractText", ""))[:500], "link": f"https://europepmc.org{r.get('pmid','')}"})
         elif kind == "oalex":
-            for w in requests.get(f"{OALEX}{eq}&per-page=5&sort=publication_date:desc", timeout=20).json().get("results", list()):
-                out.append({"title": w.get("title", ""), "summary": f"Year {w.get('publication_year')}: {', '.join([c.get('display_name','') for c in w.get('concepts', list())[:5]])}", "link": w.get("doi") or w.get("id", "")})
+            for w in requests.get(f"{OALEX}{eq}&per-page=5&sort=publication_date:desc", timeout=20).json().get("results", []):
+                out.append({"title": w.get("title", ""), "summary": f"Year {w.get('publication_year')}: {', '.join([c.get('display_name','') for c in w.get('concepts', [])[:5]])}", "link": w.get("doi") or w.get("id", "")})
         elif kind == "cref":
-            for it in requests.get(f"{CREF}{eq}&rows=5&sort=published&order=desc", timeout=20).json().get("message", dict()).get("items", list()):
-                t = it.get("title", list())
-                out.append({"title": t.pop(0) if t else "", "summary": f"Subject: {', '.join(it.get('subject', list())[:4])}", "link": it.get("URL", "")})
+            for it in requests.get(f"{CREF}{eq}&rows=5&sort=published&order=desc", timeout=20).json().get("message", {}).get("items", []):
+                t = it.get("title", [])
+                out.append({"title": t[0] if t else "", "summary": f"Subject: {', '.join(it.get('subject', [])[:4])}", "link": it.get("URL", "")})
         elif kind == "ssch":
-            for p in requests.get(f"{SSCH}{eq}&limit=5&fields=title,abstract,url", timeout=20).json().get("data", list()):
+            for p in requests.get(f"{SSCH}{eq}&limit=5&fields=title,abstract,url", timeout=20).json().get("data", []):
                 out.append({"title": p.get("title", ""), "summary": str(p.get("abstract", ""))[:500], "link": p.get("url", "")})
         elif kind == "nasa":
-            for r in requests.get(f"{NASA}{eq}&page[size]=5", timeout=20).json().get("results", list()):
+            for r in requests.get(f"{NASA}{eq}&page[size]=5", timeout=20).json().get("results", []):
                 out.append({"title": r.get("title", ""), "summary": str(r.get("abstract", ""))[:500], "link": f"https://nasa.gov{r.get('id','')}"})
         elif kind == "arch":
-            for d in requests.get(f"{ARCH}{eq}&fl[]=identifier,title,description,year&rows=5&page=1&output=json", timeout=20).json().get("response", dict()).get("docs", list()):
+            for d in requests.get(f"{ARCH}{eq}&fl[]=identifier,title,description,year&rows=5&page=1&output=json", timeout=20).json().get("response", {}).get("docs", []):
                 desc = " ".join(d["description"]) if isinstance(d.get("description"), list) else str(d.get("description", ""))
                 out.append({"title": f"{d.get('title','')} ({d.get('year','')})", "summary": desc[:500], "link": f"https://archive.org{d.get('identifier','')}"})
         elif kind == "gbif":
-            for s in requests.get(f"{GBIF}{eq}&limit=5", timeout=20).json().get("results", list()):
+            for s in requests.get(f"{GBIF}{eq}&limit=5", timeout=20).json().get("results", []):
                 out.append({"title": f"{s.get('scientificName','')} ({s.get('vernacularName','wild')})", "summary": f"Habitat: {s.get('habitats')} | Kingdom: {s.get('kingdom')}", "link": f"https://gbif.org{s.get('key','')}"})
         elif kind == "inat":
-            for t in requests.get(f"{INAT}{eq}&per_page=5", timeout=20).json().get("results", list()):
+            for t in requests.get(f"{INAT}{eq}&per_page=5", timeout=20).json().get("results", []):
                 out.append({"title": f"{t.get('name','')} ({t.get('preferred_common_name','')})", "summary": str(t.get("wikipedia_summary", ""))[:500], "link": t.get("wikipedia_url", "")})
         elif kind == "wiki":
-            for p in requests.get(f"{WIKI}{eq}&srlimit=5", headers={"User-Agent": "FrankensteinLab/1.0"}, timeout=20).json().get("query", dict()).get("search", list()):
+            for p in requests.get(f"{WIKI}{eq}&srlimit=5", headers={"User-Agent": "FrankensteinLab/1.0"}, timeout=20).json().get("query", {}).get("search", []):
                 out.append({"title": p.get("title", ""), "summary": re.sub(r"<[^>]+>", "", p.get("snippet", ""))[:500], "link": f"https://wikipedia.org{urllib.parse.quote(p.get('title','').replace(' ','_'))}"})
-    except Exception as e:
-        print(f"Skip {kind}: {e}")
+    except Exception:
+        pass
     return [x for x in out if x.get("title")]
