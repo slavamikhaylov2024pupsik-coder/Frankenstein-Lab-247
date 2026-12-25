@@ -1,9 +1,9 @@
 import os, re, json, time, random, subprocess, requests
 import sources
 
-RAW_KEYS = [k.strip() for k in os.environ.get("MY_AI_KEY", "").split(",") if len(k.strip()) > 15]
-GROQ_KEYS = [k for k in RAW_KEYS if k.startswith("gsk_")]
-GEM_KEYS = [k for k in RAW_KEYS if k.startswith("AIza")]
+RAW_ENV = os.environ.get("MY_AI_KEY", "")
+GROQ_KEYS = list(dict.fromkeys(re.findall(r"gsk_[0-9A-Za-z\-_]{20,}", RAW_ENV)))
+GEM_KEYS = list(dict.fromkeys(re.findall(r"AIza[0-9A-Za-z\-_]{20,}", RAW_ENV)))
 
 TG_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
@@ -42,8 +42,10 @@ def ask_ai(prompt: str, temp: float = 0.65) -> str:
                     if txt:
                         print("   AI OK: Groq LPU", flush=True)
                         return strip_cjk(txt)
-        except Exception:
-            continue
+            else:
+                print(f"   Groq HTTP {resp.status_code}: {resp.text[:70]}", flush=True)
+        except Exception as e:
+            print(f"   Groq err: {str(e)[:60]}", flush=True)
 
     random.shuffle(GEM_KEYS)
     for k in GEM_KEYS[:6]:
@@ -63,6 +65,8 @@ def ask_ai(prompt: str, temp: float = 0.65) -> str:
                             if txt:
                                 print(f"   AI OK: {model}", flush=True)
                                 return strip_cjk(txt)
+                else:
+                    print(f"   {model} HTTP {resp.status_code}", flush=True)
             except Exception:
                 continue
     return ""
@@ -88,7 +92,7 @@ def run_sim_3x_heal(sim_code: str, sim_file: str) -> tuple:
         if attempt < 2:
             print(f"   -> Self-healing sim (try {attempt+2}/3)...", flush=True)
             fix = ask_ai(
-                f"Fix this Python 3 simulation error. Ensure valid syntax, safe indexing, realistic physical bounds (efficiency < 95%), and print concrete numbers.\n"
+                f"Fix this Python 3 simulation error. Ensure valid syntax (no spaces in function names), safe indexing, realistic physical bounds (efficiency < 95%), and print concrete numbers.\n"
                 f"ERROR:\n{err}\n\nCODE:\n{sim_code}\n\nOutput ONLY raw Python code without backticks.",
                 temp=0.1
             )
