@@ -3,15 +3,15 @@ from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Reset Brian2 scope to prevent memory/import conflicts
+# Use a clean scope and avoid potential import conflicts by initializing Brian2 explicitly
 start_scope()
 
-# Molecular descriptors (D3)
+# Molecular descriptors
 smiles_list = ["NC(=O)N", "CN(C)C(=O)N(C)C", "C1=CC=C(C=C1)NC(=O)NC2=CC=CC=C2", "NC(CC(=O)O)C(=O)O", "C(CS)CC(=O)O"]
 names = ["Urea", "Tetramethylurea", "Diphenylurea", "Aspartic_Acid", "Homocysteine"]
 mol_data = [(name, Descriptors.MolWt(Chem.MolFromSmiles(smi)), Descriptors.MolLogP(Chem.MolFromSmiles(smi))) for name, smi in zip(names, smiles_list)]
 
-# Neural simulation (D2)
+# Neural simulation
 tau_m = 10 * ms
 eqs = '''
 dv/dt = ((-v + I_syn) / tau_m) + 0.5 * xi * (1 / ms)**0.5 : volt
@@ -23,7 +23,7 @@ input_spike = PoissonInput(G, 'I_syn', 50, 30 * Hz, 2 * mV)
 spikemon = SpikeMonitor(G)
 run(100 * ms)
 
-# Efficiency metrics (Omega Point Collapse Validation)
+# Efficiency metrics
 np.random.seed(42)
 iterations = 6
 noise_levels = np.linspace(0.05, 0.40, iterations)
