@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, NeuronGroup, start_scope, run
 
 # Define memristive molecular scaffold (SMILES)
 mol = Chem.MolFromSmiles('O=[Hf]=O')
@@ -13,7 +14,7 @@ def simulate_system():
     conductance = np.array([1e-6, 2e-6, 5e-6, 8e-6, 1.2e-5, 1.5e-5])
     ion_flux = conductance * voltage * 1e6
     
-    # Manual table formatting to avoid pandas dependency
+    # Manual table formatting
     header = f"{'Time_Step':<12} | {'Efficiency':<12} | {'Voltage_V':<12} | {'Conductance_S':<15} | {'Ion_Flux_pA':<12}"
     print(header)
     print("-" * len(header))
@@ -31,6 +32,6 @@ dv/dt = (I - v)/tau : 1
 I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0', method='euler')
-group.I = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+group.I = np.arange(10)
 run(10*ms)
 print("\n[SYSTEM STATUS]: Spiking nodes synchronized with 11.5D topology.")

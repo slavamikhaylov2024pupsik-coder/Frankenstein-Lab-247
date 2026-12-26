@@ -13,6 +13,7 @@ def calculate_system_efficiency(degradation_rate, flux):
     return base_eff - loss
 
 # SNN Setup
+start_scope()
 eqs = '''
 dv/dt = (I - v) / tau : 1
 I : 1
@@ -24,7 +25,7 @@ G = NeuronGroup(n_neurons, eqs, threshold='v>1', reset='v=0', method='euler')
 G.I = 'rand() * 2'
 G.tau = tau_val
 
-# Data Table Generation (Manual formatting to avoid pandas)
+# Data Table Generation
 results = []
 header = f"{'Cycle':<10} | {'Degradation':<12} | {'Efficiency':<12} | {'Spike_Count':<12}"
 print(header)
