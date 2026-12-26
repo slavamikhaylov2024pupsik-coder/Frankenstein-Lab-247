@@ -4,7 +4,7 @@ from rdkit import Chem
 from scipy.stats import entropy
 
 def simulate_psc_efficiency():
-    # Use numpy directly to avoid Brian2 unit conflicts during initialization
+    # Use numpy for distribution generation
     weights = np.random.lognormal(mean=0.5, sigma=0.2, size=1000)
     
     # Efficiency calculation based on multi-resource cost framework
@@ -29,7 +29,8 @@ if mol:
     print(f"Substrate Molecule Identified: {Chem.MolToSmiles(mol)}")
     simulate_psc_efficiency()
     
-    # Initialize Brian2 after imports and logic to prevent namespace collision
-    from brian2 import NeuronGroup, run
-    G = NeuronGroup(10, 'dv/dt = -v/tau : 1', tau=10*brian2.ms)
+    # Brian2 simulation logic
+    # Using explicit namespace to avoid unit conflicts
+    tau_val = 10 * brian2.ms
+    G = brian2.NeuronGroup(10, 'dv/dt = -v/tau : 1', namespace={'tau': tau_val})
     print(f"\nBrian2 simulation initialized: {G.N} neurons active.")
