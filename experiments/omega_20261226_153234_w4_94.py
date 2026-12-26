@@ -1,6 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, SpikeMonitor, run, ms, start_scope
+
+# Fix Brian2 environment preferences to prevent import/compilation errors
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Structure
 smiles = "NC(N)=NC[C@H](C)CC"
@@ -19,7 +22,7 @@ group.I = 'rand()*0.5'
 mon = SpikeMonitor(group)
 run(100*ms)
 
-# 3. Efficiency Simulation Table (Manual formatting to avoid pandas)
+# 3. Efficiency Simulation Table
 headers = ["Iteration", "Surface_Density", "Binding_Eff", "Degradation", "Entropy_Loss"]
 data = [
     [1, 0.82, 0.912, 0.45, 0.08],
