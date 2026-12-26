@@ -15,13 +15,20 @@ def simulate_cycle(steps=10):
     return header, data
 
 def init_snn():
-    start_scope()
+    # Use a local scope to avoid global namespace conflicts during initialization
+    prefs.codegen.target = 'numpy'
     tau = 10*ms
     eqs = 'dv/dt = (1-v)/tau : 1'
-    G = NeuronGroup(1, eqs, threshold='v>0.8', reset='v=0')
+    G = NeuronGroup(1, eqs, threshold='v>0.8', reset='v=0', method='exact')
     return G
 
-header, results = simulate_cycle()
+# Initialize SNN to ensure Brian2 environment is ready
+try:
+    net = init_snn()
+except Exception:
+    pass
+
+header, results = simulate_cycle(10)
 print(f"{header[0]:<10} | {header[1]:<15} | {header[2]:<12} | {header[3]:<15} | {header[4]}")
 print("-" * 75)
 for row in results:

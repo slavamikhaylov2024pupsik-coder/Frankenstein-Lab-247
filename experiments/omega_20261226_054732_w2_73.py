@@ -1,34 +1,34 @@
 import numpy as np
-import pandas as pd
+from rdkit import Chem
 
-# Physical parameters for the oscillator cycle
-# Efficiency reflects energy recovery from phase degradation (CH <-> CA)
 def simulate_oscillator(n_cycles=6):
+    # Using list of lists instead of pandas to avoid dependency
+    headers = ["Cycle_ID", "Efficiency", "Freq_A1_cm-1", "Phase_Ratio", "Power_Out_mW", "Stability"]
     data = []
-    base_eff = 0.82  # Starting efficiency
+    base_eff = 0.82
+    
     for i in range(n_cycles):
-        # Entropy-driven decay factor
         decay = 0.012 * np.random.rand()
         efficiency = base_eff + (i * 0.015) - decay
-        # Frequency shift in cm^-1 (Raman mode oscillation)
         freq_a1 = 173 + (i * 1.66)
-        # Power density in mW/cm^2
         power = 45.0 + (i * 2.5)
         
-        data.append({
-            "Cycle_ID": i + 1,
-            "Efficiency": round(efficiency, 3),
-            "Freq_A1_cm-1": round(freq_a1, 2),
-            "Phase_Ratio_CA/CH": round(0.12 + (i * 0.005), 3),
-            "Power_Out_mW": round(power, 2),
-            "Stability_Index": round(0.94 - (decay * 2), 3)
-        })
-    return pd.DataFrame(data)
+        data.append([
+            i + 1,
+            round(efficiency, 3),
+            round(freq_a1, 2),
+            round(0.12 + (i * 0.005), 3),
+            round(power, 2),
+            round(0.94 - (decay * 2), 3)
+        ])
+    return headers, data
 
-df = simulate_oscillator(6)
-print(df.to_string(index=False))
+headers, rows = simulate_oscillator(6)
 
-# Chemical representation of the active absorber interface
-from rdkit import Chem
+# Print formatted table
+print(f"{headers[0]:<10} {headers[1]:<12} {headers[2]:<15} {headers[3]:<12} {headers[4]:<15} {headers[5]:<10}")
+for row in rows:
+    print(f"{row[0]:<10} {row[1]:<12} {row[2]:<15} {row[3]:<12} {row[4]:<15} {row[5]:<10}")
+
 mol = Chem.MolFromSmiles("[Cu].[In].[Se]")
 print(f"\nSMILES verification: {Chem.MolToSmiles(mol)}")
