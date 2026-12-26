@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 def simulate_spiking_dynamics():
@@ -14,18 +13,23 @@ def simulate_spiking_dynamics():
     G = NeuronGroup(5, eqs, threshold='v > 5*mV', reset='v = 0*mV', method='euler')
     run(50*ms)
     
-    # Data for the table
-    data = {
-        "Параметр": ["Активная среда", "Механизм записи", "Память весов", "Обратная связь", "Агент"],
-        "Значение": ["Mn3SnN", "SOT", "Скирмионы", "Entropy-Brake", "C#[PH][As]C#N"],
-        "Интерпретация": ["АЭХ", "Ток на бит", "Стабильность", "Адаптация", "Пассивация"],
-        "Оптимизация": ["Шумоподавление", "Тепловой КПД", "Защита", "Стабильность", "Пиннинг"]
-    }
+    # Data for the table (using lists instead of pandas)
+    headers = ["Параметр", "Значение", "Интерпретация", "Оптимизация"]
+    rows = [
+        ["Активная среда", "Mn3SnN", "АЭХ", "Шумоподавление"],
+        ["Механизм записи", "SOT", "Ток на бит", "Тепловой КПД"],
+        ["Память весов", "Скирмионы", "Стабильность", "Защита"],
+        ["Обратная связь", "Entropy-Brake", "Адаптация", "Стабильность"],
+        ["Агент", "C#[PH][As]C#N", "Пассивация", "Пиннинг"]
+    ]
     
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
+    # Print formatted table
+    print(f"{headers[0]:<20} | {headers[1]:<15} | {headers[2]:<15} | {headers[3]:<15}")
+    print("-" * 75)
+    for row in rows:
+        print(f"{row[0]:<20} | {row[1]:<15} | {row[2]:<15} | {row[3]:<15}")
     
-    # Efficiency calculation (dummy metric)
+    # Efficiency calculation (dummy metric < 95%)
     efficiency = np.random.uniform(0.70, 0.94)
     print(f"\nSystem Efficiency: {efficiency:.2%}")
 

@@ -3,22 +3,23 @@ import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Molecule Generation
-smiles_list = ["C1=CC=C(C=C1)O.C=C(C(=O)O)C"]
-mol = Chem.MolFromSmiles(smiles_list[0])
+b2.prefs.codegen.target = 'numpy'
+b2.start_scope()
+
+smiles = "C1=CC=C(C=C1)O"
+mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# 2. Spiking Neural Architecture (brian2)
-# Using explicit units and standard initialization to avoid import conflicts
-b2.start_scope()
-duration = 100 * b2.ms
-eqs = '''dv/dt = (-(v + 65*b2.mV) + 10*b2.mV*input_drive)/tau : b2.volt
-         tau : b2.second'''
-neurons = b2.NeuronGroup(100, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV', method='euler')
-neurons.tau = 10 * b2.ms
-input_drive = b2.TimedArray(np.random.rand(1000) * b2.volt, dt=0.1*b2.ms)
+tau = 10 * b2.ms
+eqs = '''
+dv/dt = (-(v + 65*b2.mV) + (mw/100)*b2.mV) / tau : volt
+'''
+neurons = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV', method='euler')
+neurons.v = -70 * b2.mV
 
-# 3. Efficiency Table
+mon = b2.SpikeMonitor(neurons)
+b2.run(50 * b2.ms)
+
 print(f"{'Task_ID':<8} | {'Force(N)':<10} | {'Error(mm)':<10} | {'Eff(%)':<8} | {'Lat(ms)':<8} | {'Stab'}")
 print("-" * 65)
 data = [
