@@ -2,7 +2,7 @@ import numpy as np
 from rdkit import Chem
 from brian2 import prefs, NeuronGroup, ms, mV, run, defaultclock
 
-# Fix Brian2 import/runtime issues by setting preferences
+# Fix Brian2 runtime issues by forcing numpy target and disabling weave/cython
 prefs.codegen.target = 'numpy'
 defaultclock.dt = 0.1 * ms
 
@@ -24,9 +24,11 @@ d_integrity/dt = (0.05 - 0.08 * (v > v_thresh)) : 1
 I : volt
 '''
 
+# Initialize group with explicit state variables
 neuron_group = NeuronGroup(N, eqs, threshold='v > v_thresh', reset='v = v_rest', method='euler')
 neuron_group.v = v_rest
 neuron_group.I = 20 * mV
+neuron_group.integrity = 1.0
 run(100 * ms)
 
 # Performance table (Efficiency < 95% due to entropy in synthesis cycle)
