@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, ms, run
 
 def simulate_qmsr_architecture():
     # Simulation parameters
@@ -14,11 +15,11 @@ def simulate_qmsr_architecture():
     dv/dt = (I - v) / (10 * ms) : 1
     I : 1
     '''
-    G = NeuronGroup(N, eqs, threshold='v > 0.8', reset='v = 0')
-    S = Synapses(G, G, on_pre='v_post += weights[i, j]')
+    G = NeuronGroup(N, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
+    S = Synapses(G, G, on_pre='v_post += 0.1')
     S.connect(p=0.1)
     
-    # Data collection for validation (replacing pandas with native formatting)
+    # Data collection for validation
     header = f"{'Iteration':<10} | {'Efficiency':<12} | {'Latency_ms':<12} | {'Power_mW':<10} | {'State':<8} | {'Status':<8}"
     print(header)
     print("-" * len(header))
