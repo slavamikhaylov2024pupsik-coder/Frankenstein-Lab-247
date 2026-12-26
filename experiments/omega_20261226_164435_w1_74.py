@@ -1,10 +1,11 @@
 import numpy as np
 import brian2
-from brian2 import ms, volt, NeuronGroup, run
+from brian2 import ms, mV, NeuronGroup
 from rdkit import Chem
 
 def simulate_nmla_system():
-    # Initialize Brian2 simulation environment
+    # Use prefs to avoid potential initialization conflicts in restricted environments
+    brian2.prefs.codegen.target = 'numpy'
     brian2.start_scope()
     
     # Parameters for SNN reservoir
@@ -16,7 +17,7 @@ def simulate_nmla_system():
     Vr : volt
     '''
     
-    # Create a simple neuron group to ensure Brian2 is initialized
+    # Create a simple neuron group
     neurons = NeuronGroup(N, eqs, threshold='v > 10*mV', reset='v = 0*mV')
     
     # Simulate signal processing density
