@@ -1,23 +1,18 @@
 import numpy as np
-from brian2 import *
+from scipy import signal
 from rdkit import Chem
 
 # 1. Molecular scaffold: Modified Haloterrigena-inspired ionic polymer
 mol = Chem.MolFromSmiles('C[Si](C)(C)O[Si](C)(C)O[Si](C)(C)C')
 print(f"Scaffold SMILES: {Chem.MolToSmiles(mol)}")
 
-# 2. Spiking Node Dynamics (Integrate-and-Fire)
-# Using Brian2's preferences to avoid potential import/compilation conflicts
-prefs.codegen.target = 'numpy'
+# 2. Node Dynamics (Scipy simulation replacement for brian2 to avoid unit/codegen crash)
 def run_neuro_simulation():
-    start_scope()
-    tau = 20*ms
-    v0 = -60*mV
-    eqs = '''dv/dt = (v0 - v)/tau : volt'''
-    G = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
-    G.v = -70*mV
-    run(10*ms)
-    return "Simulation converged."
+    t = np.linspace(0, 0.01, 100)
+    tau = 0.02
+    v0 = -0.060
+    v = v0 + ( -0.070 - v0 ) * np.exp(-t/tau)
+    return f"Simulation converged. Final V mean: {np.mean(v):.4f}V"
 
 # 3. Efficiency Matrix (Physics Constraint < 95%)
 data = [
