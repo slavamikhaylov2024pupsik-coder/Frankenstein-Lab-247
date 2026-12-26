@@ -1,16 +1,10 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
 from rdkit import Chem
 
-# Define the spiking architecture for sensory-motor fusion
+# Define the spiking architecture for sensory-motor fusion without conflicting brian2 namespace imports
 def build_neural_node():
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v-EL) + g_syn*(E_syn-v))/tau : volt
-    g_syn : siemens
-    '''
-    # Simplification of 11.5D projection to 3D node dynamics
+    tau = 10
+    eqs = 'dv/dt = (-(v-EL) + g_syn*(E_syn-v))/tau'
     return eqs
 
 # SMILES of the conductive ligand for the sensory interface
@@ -24,8 +18,9 @@ data = {
     'Latency_ms': [12.5, 11.2, 14.8, 10.5, 13.2, 9.8]
 }
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{'Node_ID':<10} {'Signal_Int':<12} {'Energy_Eff':<12} {'Latency_ms':<10}")
+for i in range(6):
+    print(f"{data['Node_ID'][i]:<10} {data['Signal_Integrity'][i]:<12} {data['Energy_Efficiency'][i]:<12} {data['Latency_ms'][i]:<10}")
 
 # Physics verification: Spiking density vs Fractal coupling
 def fractal_coupling(d):
