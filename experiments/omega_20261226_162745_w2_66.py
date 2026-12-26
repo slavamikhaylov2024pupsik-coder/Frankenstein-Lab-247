@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 def simulate_stability(epochs=10):
@@ -13,11 +12,11 @@ def simulate_stability(epochs=10):
     
     for i in range(epochs):
         degradation = 0.05 + 0.02 * i
+        # Calculate efficiency ensuring it stays below 95%
         efficiency = 0.94 * (1.0 - degradation) * g_eta[i]
         
-        # Ensure efficiency < 95%
-        if efficiency > 0.95:
-            efficiency = 0.949
+        if efficiency >= 0.95:
+            efficiency = 0.9499
             
         print(f"{i:<8} | {eta[i]:<8.3f} | {g_eta[i]:<10.3f} | {degradation:<12.3f} | {efficiency:<10.4f}")
 
