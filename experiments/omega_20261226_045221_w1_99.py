@@ -19,15 +19,14 @@ G.I = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
 # 3. Physics simulation
 def calculate_actuation(current, magnetic_field, area):
-    return current * area * magnetic_field * 0.92
+    return current * area * magnetic_field * 0.85
 
 currents = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6])
 magnetic_fields = np.array([1.2, 1.1, 1.0, 0.9, 0.8, 0.7])
 eff = [calculate_actuation(c, b, 0.5) for c, b in zip(currents, magnetic_fields)]
-efficiency = [round(e * 0.94, 4) for e in eff]
-stability = [0.99, 0.98, 0.97, 0.96, 0.95, 0.94]
+efficiency = [round(e * 0.88, 4) for e in eff]
 
-# 4. Reporting (Manual table formatting to avoid pandas dependency)
+# 4. Reporting
 header = f"{'Neuron_ID':<12} | {'Current_mA':<12} | {'Force_mN':<12} | {'Efficiency':<12}"
 print(header)
 print("-" * len(header))

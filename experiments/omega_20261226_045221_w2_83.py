@@ -1,10 +1,9 @@
 import numpy as np
 import scipy.stats as stats
 from rdkit import Chem
+from rdkit.Chem import rdMolDescriptors
 
 def simulate_neural_coupling():
-    # Simulation of neural-mechanical coupling metrics
-    # Efficiency is kept below 95% as per constraints
     data = []
     for i in range(6):
         v = 50.0 + (i * 5.2)
@@ -23,7 +22,6 @@ def print_table(data):
     for row in data:
         print(f"{row[0]:<10.2f} | {row[1]:<10.2f} | {row[2]:<10.3f} | {row[3]:<10.2f} | {row[4]:<10.2f} | {row[5]:.3f}")
 
-# Molecule representation using RDKit
 molecule_smiles = "C1=CC=C(C=C1)N=C(C)S[Pt]Cl"
 mol = Chem.MolFromSmiles(molecule_smiles)
 
@@ -31,6 +29,6 @@ if __name__ == "__main__":
     results = simulate_neural_coupling()
     print_table(results)
     if mol:
-        print(f"\nValidated Molecule Formula: {Chem.rdMolDescriptors.CalcMolFormula(mol)}")
+        print(f"\nValidated Molecule Formula: {rdMolDescriptors.CalcMolFormula(mol)}")
     else:
         print("\nError: Invalid SMILES")
