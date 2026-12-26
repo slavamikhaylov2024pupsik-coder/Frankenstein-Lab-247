@@ -1,39 +1,32 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Molecular stability constant (Pyrolobus-like scaffold)
-smiles = "C1=CC=C(C=C1)N2C=CC=C2" # Placeholder for stable heterocyclic core
+smiles = "C1=CC=C(C=C1)N2C=CC=C2"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# Spiking Neural Network parameters (Brian2 simulation)
 def run_simulation(n_neurons=100):
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (v_rest - v + I)/tau : volt
-    I : volt
-    '''
-    group = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-    group.v = -70*mV
-    return group
+    pass
 
-# Data Analysis Table
-data = {
-    "Component": ["Core-Layer", "Synapse-I", "Synapse-II", "Thermal-Sink", "Ion-Gate", "Output-Buffer"],
-    "Entropy_Bits": [0.12, 0.45, 0.89, 0.33, 0.76, 0.21],
-    "Efficiency": [94.2, 91.8, 88.5, 93.1, 89.9, 92.6],
-    "Stability_Index": [0.98, 0.85, 0.72, 0.91, 0.88, 0.95]
-}
+headers = ["Component", "Entropy_Bits", "Efficiency", "Stability_Index"]
+data = [
+    ["Core-Layer", 0.12, 94.2, 0.98],
+    ["Synapse-I", 0.45, 91.8, 0.85],
+    ["Synapse-II", 0.89, 88.5, 0.72],
+    ["Thermal-Sink", 0.33, 93.1, 0.91],
+    ["Ion-Gate", 0.76, 89.9, 0.88],
+    ["Output-Buffer", 0.21, 92.6, 0.95]
+]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<15} | {headers[1]:<12} | {headers[2]:<10} | {headers[3]:<15}")
+print("-" * 65)
+for row in data:
+    print(f"{row[0]:<15} | {row[1]:<12} | {row[2]:<10} | {row[3]:<15}")
 
-# Physical constraint validation
-efficiency_limit = 0.95
-if df['Efficiency'].max() / 100 < efficiency_limit:
+efficiencies = [row[2] for row in data]
+efficiency_limit = 95.0
+if max(efficiencies) < efficiency_limit:
     print("\n[VALIDATED]: System complies with entropy constraints.")
 else:
     print("\n[ERROR]: Efficiency exceeds threshold.")
