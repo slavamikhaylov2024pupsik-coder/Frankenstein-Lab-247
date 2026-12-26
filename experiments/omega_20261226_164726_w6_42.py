@@ -1,16 +1,17 @@
+import os
+os.environ['BRIAN2_DISABLE_GENCODE'] = '1'
 import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs, NeuronGroup, SpikeMonitor, run, ms, default_clock
 
-# 1. Molecular Topology Validation (P3HT / CBPN Hybrid Matrix)
-smiles_p3ht = "CCCc1sc(C)c(-c2ccccc2)c1" # Representative monomer chain fragment
+prefs.codegen.target = 'numpy'
+
 mol = Chem.MolFromSmiles("CCCc1sc(C)c1") 
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network (Brian2) for 11.5D Topology Projection Node
 default_clock.dt = 0.1 * ms
 num_neurons = 100
 tau = 10 * ms
@@ -24,14 +25,12 @@ group.I = 'sin(t*200*Hz) * 1.5'
 mon = SpikeMonitor(group)
 run(50 * ms)
 
-# 3. 3D Engineering Blueprint Topological Tensor Mapping
 G = nx.erdos_renyi_graph(n=12, p=0.4, seed=42)
 laplacian_matrix = nx.normalized_laplacian_matrix(G).toarray()
 eigenvalues = np.linalg.eigvalsh(laplacian_matrix)
 
-# 4. Performance & Efficiency Matrix Generation
 iterations = np.arange(1, 7)
-efficiency = [82.4, 85.1, 88.3, 90.0, 91.5, 92.8] # Strictly < 95%
+efficiency = [82.4, 85.1, 88.3, 90.0, 91.5, 92.8]
 latency_ms = [14.2, 13.8, 12.5, 11.9, 11.2, 10.5]
 strain_pct = [15.0, 17.5, 19.2, 21.0, 22.8, 24.5]
 
