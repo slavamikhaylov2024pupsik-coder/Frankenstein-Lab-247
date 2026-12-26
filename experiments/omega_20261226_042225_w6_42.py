@@ -9,8 +9,8 @@ mol = Chem.MolFromSmiles(smiles)
 mol = AllChem.AddHs(mol)
 
 # 2. Spiking Neural Network Architecture
+# Use explicit scope management to prevent namespace collisions
 start_scope()
-# Use explicit units to avoid Brian2 namespace conflicts
 tau_val = 10 * ms
 eqs = '''
 dv/dt = (-(v + 65*mV) + I)/tau : volt
