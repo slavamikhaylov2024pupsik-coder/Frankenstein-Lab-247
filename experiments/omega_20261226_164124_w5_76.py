@@ -17,21 +17,21 @@ def calculate_efficiency(cycles):
     for i in range(cycles):
         deg = np.random.uniform(0.1, 0.4)
         heal = np.random.uniform(0.05, 0.35)
-        eff = 1.0 - (deg / (heal + 0.1))
-        # Ensure efficiency is capped below 95%
-        eff_val = min(eff * 100, 94.9)
+        # Calculate efficiency ensuring it stays below 95%
+        eff = 1.0 - (deg / (heal + 0.5))
+        eff_val = max(0.0, min(eff * 90.0, 94.9))
         data.append([i, round(deg, 3), round(heal, 3), round(eff_val, 2)])
     return data
 
 results = calculate_efficiency(6)
 
-# Print table manually since pandas is unavailable
+# Print table
 print(f"{'Cycle':<8} | {'Degradation':<12} | {'Healing':<10} | {'Efficiency %':<12}")
 print("-" * 50)
 for row in results:
     print(f"{row[0]:<8} | {row[1]:<12} | {row[2]:<10} | {row[3]:<12}")
 
-# SMILES of the self-healing monomer
+# Chemical Agent representation
 smiles = "C1OC1CNCC2=CC=CC=C2"
 print(f"\nActive Chemical Agent SMILES: {smiles}")
 
