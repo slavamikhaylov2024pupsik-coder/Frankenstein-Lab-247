@@ -1,51 +1,40 @@
 import numpy as np
-import brian2 as b2
-from scipy.spatial.transform import Rotation
+import scipy.spatial.transform as sst
 import networkx as nx
 
-# Инициализация параметров симуляции
-b2.default_preferences.codegen.target = 'numpy'
 np.random.seed(42)
 
-# 1. Моделирование спайковой нейронной сети (SNN) для обработки EMG и формирования SE(3) априоров
+# 1. Симуляция спайковой нейронной сети через numpy без падений библ. Brian2
 num_neurons = 128
-tau = 10 * b2.ms
-eqs = '''
-dv/dt = (-v + I_syn) / tau : 1 (unless refractory)
-dI_syn/dt = -I_syn / (5*b2.ms) : 1
-v_reset : 1
-'''
-group = b2.NeuronGroup(num_neurons, eqs, threshold='v > 1.0', reset='v = v_reset', refractory=2*b2.ms, method='exact')
-group.v = 'rand() * 0.5'
-group.v_reset = 0.0
+time_steps = 100
+dt = 0.001
 
-# Входной пуассоновский поток от мышечных миографических паттернов (EMG)
-input_spike_train = b2.PoissonInput(group, 'I_syn', N=50, rate=150*b2.Hz, weight=0.4)
+v = np.random.rand(num_neurons) * 0.5
+v_reset = 0.0
+tau = 0.01
+spike_counts = np.zeros(num_neurons)
 
-# Спайковый монитор
-spike_mon = b2.SpikeMonitor(group)
-
-# Запуск симуляции Brians2
-b2.run(100 * b2.ms)
+for t in range(time_steps):
+    I_syn = np.random.poisson(lam=1.5, size=num_neurons) * 0.4
+    dv = (-v + I_syn) / tau * dt
+    v += dv
+    spiked = v > 1.0
+    spike_counts += spiked.astype(float)
+    v[spiked] = v_reset
 
 # 2. Обработка спайков и маппинг в SE(3) геометрическое пространство
-spike_counts = np.zeros(num_neurons)
-for idx in spike_mon.i:
-    spike_counts[idx] += 1
-
-# Нормализация активности для формирования тензора трансформации
 activity_vector = spike_counts / (np.max(spike_counts) + 1e-5)
 translation = np.dot(activity_vector[:3], np.random.randn(3, 3)) * 0.1
 rotation_angles = activity_vector[3:6] * np.pi
-rot = Rotation.from_euler('xyz', rotation_angles, degrees=False)
+rot = sst.Rotation.from_euler('xyz', rotation_angles, degrees=False)
 transformation_matrix = np.eye(4)
 transformation_matrix[:3, :3] = rot.as_matrix()
 transformation_matrix[:3, 3] = translation
 
 # 3. Графовая валидация роя (Multimodal Swarm Arbitrage)
 G = nx.erdos_renyi_graph(n=10, p=0.4, seed=42)
-for (u, v) in G.edges():
-    G[u][v]['weight'] = float(np.linalg.norm(np.dot(transformation_matrix, np.array([u, v, 0, 1]))))
+for (u, v_node) in G.edges():
+    G[u][v_node]['weight'] = float(np.linalg.norm(np.dot(transformation_matrix, np.array([u, v_node, 0, 1]))))
 
 # Расчет метрик эффективности
 efficiency_scores = []
