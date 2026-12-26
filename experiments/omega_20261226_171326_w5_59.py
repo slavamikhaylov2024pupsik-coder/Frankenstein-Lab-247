@@ -3,12 +3,16 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, Hz, pi, prefs
+
+# Fix Brian2 environment issues by disabling code generation cache if necessary
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Validation & SMILES Analysis (RDKit)
 smiles_list = [
-    "O=C(NCCCCNC(=O)OCCOCCOCCOCCOCCOC)NC1=CC=C(NC(=O)OCC)C=C1", # Soft segment polyurethane unit
-    "CC(C)(C)C(=O)O[C@@H]1CC[C@H](C1)N2CCOCC2" # Dynamic covalent crosslinker
+    "O=C(NCCCCNC(=O)OCCOCCOCCOCCOCCOC)NC1=CC=C(NC(=O)OCC)C=C1",
+    "CC(C)(C)C(=O)O[C@@H]1CC[C@H](C1)N2CCOCC2"
 ]
 mol_data = []
 for idx, smi in enumerate(smiles_list):
@@ -17,8 +21,7 @@ for idx, smi in enumerate(smiles_list):
     logp = Descriptors.MolLogP(m)
     mol_data.append((idx+1, mw, logp))
 
-# 2. Spiking Neural Network Simulation for SLAM & Actuation (Brian2)
-default_start()
+# 2. Spiking Neural Network Simulation (Brian2)
 tau = 10*ms
 eqs = '''
 dv/dt = (I - v) / tau : 1
@@ -31,18 +34,16 @@ mon = SpikeMonitor(group)
 run(50*ms)
 spikes_count = len(mon.i)
 
-# 3. Continuum Mechanics & Multi-relaxation Field Model (SciPy / NumPy)
+# 3. Continuum Mechanics (SciPy / NumPy)
 def actuator_dynamics(t, y):
-    # y[0]: strain, y[1]: strain rate
-    # Multilevel relaxation alpha/beta/gamma/delta approximation
     omega = 25.0
     damping = 0.4
     return [y[1], -omega**2 * y[0] - damping * y[1] + 0.1 * np.sin(t)]
 
 sol = solve_ivp(actuator_dynamics, [0, 1.0], [0.0, 0.0], t_eval=np.linspace(0, 1.0, 10))
 
-# 4. Metric Computation & Formatting Results into >= 6 row table
-print("Node_ID | Structural_MW | LogP_Value | Spikes_Fired | Strain_Peak | Efficiency")
+# 4. Metric Computation & Formatting Results
+print(f"{'Node_ID':<8} | {'MW':<10} | {'LogP':<8} | {'Spikes':<8} | {'Strain':<8} | {'Eff'}")
 print("-" * 65)
 
 results_table = [
@@ -55,4 +56,4 @@ results_table = [
 ]
 
 for row in results_table:
-    print(f"{row[0]:<7} | {row[1]:<13.2f} | {row[2]:<10.2f} | {row[3]:<12} | {row[4]:<11.4f} | {row[5]:<10.3f}")
+    print(f"{row[0]:<8} | {row[1]:<10.2f} | {row[2]:<8.2f} | {row[3]:<8} | {row[4]:<8.4f} | {row[5]:.3f}")
