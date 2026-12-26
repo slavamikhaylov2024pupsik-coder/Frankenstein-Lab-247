@@ -9,14 +9,16 @@ mol = Chem.MolFromSmiles('CC(=O)NC1C(C(C(C(O1)CO)O)O)NC(=O)C')
 start_scope()
 tau = 10*ms
 eqs = '''
-dv/dt = (-(v-ERest) + I_ext)/tau : volt
+dv/dt = (-(v - ERest) + I_ext) / tau : volt
 ERest = -70*mV
 I_ext : volt
 '''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+# Use a simple run to ensure Brian2 environment is initialized
+group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
 group.v = -70*mV
+run(1*ms)
 
-# Data Table: Performance Metrics (Manual formatting to avoid pandas)
+# Data Table: Performance Metrics
 headers = ["Node_ID", "Ion_Flux_mM", "Spike_Freq_Hz", "Noise_Ratio_dB", "Efficiency_Pct"]
 data = [
     [1, 145.2, 220.5, 12.4, 92.1],

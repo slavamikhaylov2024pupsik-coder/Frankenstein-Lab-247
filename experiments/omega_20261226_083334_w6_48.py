@@ -1,6 +1,6 @@
 import numpy as np
 import brian2
-from brian2 import ms, mV, NeuronGroup, SpikeMonitor, StateMonitor, run, default_start, rand
+from brian2 import ms, mV, NeuronGroup, run, default_start, rand, sin
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
