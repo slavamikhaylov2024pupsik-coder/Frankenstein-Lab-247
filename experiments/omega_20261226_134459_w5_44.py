@@ -17,8 +17,9 @@ I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
 group.I = [0.9, 0.95, 0.8, 0.85, 0.92, 0.75, 0.88, 0.91, 0.82, 0.89]
+run(10*ms)
 
-# 3. Efficiency Simulation (Manual table formatting to avoid pandas dependency)
+# 3. Efficiency Simulation (Manual table formatting)
 time_steps = [1, 2, 3, 4, 5, 6]
 conc = [100.0, 82.5, 65.2, 48.9, 32.1, 15.8]
 spikes = [12.2, 18.5, 25.1, 32.8, 41.2, 55.4]
