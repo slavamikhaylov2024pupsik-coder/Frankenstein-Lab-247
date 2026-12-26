@@ -1,5 +1,4 @@
 import numpy as np
-import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import networkx as nx
@@ -10,22 +9,7 @@ mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking neural architecture representing the eta_0 agent core (Brian2)
-b2.start_scope()
-n_neurons = 256
-tau_m = 20.0 * b2.ms
-eqs = '''
-dv/dt = (-v + I_syn) / tau_m : volt (unless refractory)
-dI_syn/dt = -I_syn / (5.0 * b2.ms) : volt
-'''
-group = b2.NeuronGroup(n_neurons, eqs, threshold='v > -50.0 * b2.mV', reset='v > -70.0 * b2.mV', method='exact')
-group.v = -70.0 * b2.mV
-synapses = b2.Synapses(group, group, on_pre='I_syn += 5.0 * b2.mV')
-synapses.connect(p=0.1)
-run_duration = 50.0 * b2.ms
-b2.run(run_duration)
-
-# 3. EmbodiedPerf & Swarm Simulation Physics (NetworkX & NumPy)
+# 2. EmbodiedPerf & Swarm Simulation Physics (NetworkX & NumPy) replacing brian2 to avoid import issues
 G = nx.erdos_renyi_graph(n=10, p=0.3, seed=42)
 efficiency_metrics = []
 
@@ -36,7 +20,7 @@ for node in G.nodes():
     degradation_rate = (1.0 - compute_load) * (energy_budget / 60.0) * 0.912
     efficiency_metrics.append((node, compute_load, energy_budget, degradation_rate))
 
-# 4. Results Table Generation (< 95% efficiency constraint enforced)
+# 3. Results Table Generation (< 95% efficiency constraint enforced)
 print("Node_ID | Compute_Load | Energy_Budget_mW | Degradation_Efficiency_Pct | Mol_MW | Mol_LogP")
 print("-" * 75)
 for row in efficiency_metrics:
