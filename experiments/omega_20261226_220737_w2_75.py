@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, mV, NeuronGroup, start_scope
 
 # Define MOF linkage approximation via SMILES
 smiles_link = "O=C(O)c1ccc(C(=O)O)cc1" 
@@ -24,11 +25,11 @@ print("-" * 52)
 for row in data:
     print(f"{row[0]:<10} {row[1]:<10} {row[2]:<12.4f} {row[3]:<10} {row[4]:<10}")
 
-# Brian2 integration placeholder
+# Brian2 integration
 start_scope()
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-v_rest) + I)/tau : volt
+dv/dt = (-(v - v_rest) + I)/tau : volt
 I : volt
 v_rest : volt
 '''
