@@ -1,10 +1,7 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
-# Model: Self-healing efficiency calculation based on degradation rate
-# Efficiency = (1 - (Mass_Loss / Metabolic_Recovery)) * 100
 def simulate_cycle(degradation_rate, recovery_rate):
     mass_loss = degradation_rate * 0.42
     recovery = recovery_rate * 0.38
@@ -16,10 +13,11 @@ for deg in np.linspace(0.1, 0.9, 6):
     eff = simulate_cycle(deg, 0.5)
     data.append([deg, 0.5, eff])
 
-df = pd.DataFrame(data, columns=["Degradation_Rate", "Recovery_Rate", "Efficiency_Percent"])
-print(df.to_string())
+print(f"{'Degradation':<15} | {'Recovery':<10} | {'Efficiency (%)':<15}")
+print("-" * 45)
+for row in data:
+    print(f"{row[0]:<15.2f} | {row[1]:<10.2f} | {row[2]:<15.2f}")
 
-# Neural Spike architecture for sensing PFAS threshold
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -30,7 +28,7 @@ v_rest : volt
 group = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
 group.v_rest = -70*mV
 group.I = 20*mV
+run(10*ms)
 
-# SMILES for Polystyrene fragment
 mol = Chem.MolFromSmiles('CC(c1ccccc1)C(c1ccccc1)C(c1ccccc1)')
-print(f"Structural Backbone: {Chem.MolToSmiles(mol)}")
+print(f"\nStructural Backbone: {Chem.MolToSmiles(mol)}")
