@@ -1,14 +1,11 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, start_scope, ms, Hz
 from rdkit import Chem
 
-# Define the molecular scaffold (Porous MOF-like framework)
 def generate_scaffold_smi():
-    # Simple representation of a porous node interface
     return "C1=C(C=CC(=C1)O)C=O" 
 
-# Simulation of spiking node dynamics in 11D projection
 def simulate_neural_topology(n_nodes=100):
     start_scope()
     tau = 10*ms
@@ -19,7 +16,6 @@ def simulate_neural_topology(n_nodes=100):
     omega : Hz
     I_ext : 1
     '''
-    # 11D mapping simplified to 3D projected network nodes
     neurons = NeuronGroup(n_nodes, eqs, threshold='v>1', reset='v=0', method='euler')
     neurons.v_rest = 0.5
     neurons.gamma = 0.8
@@ -28,21 +24,25 @@ def simulate_neural_topology(n_nodes=100):
     
     mon = SpikeMonitor(neurons)
     run(100*ms)
-    return mon.num_spikes / (n_nodes * 0.1)
+    return float(mon.num_spikes) / (n_nodes * 0.1)
 
-# Physics efficiency table calculation
 efficiency_data = {
-    'Node_ID': range(1, 7),
+    'Node_ID': [1, 2, 3, 4, 5, 6],
     'Topology_Dim': [11.5, 11.5, 11.5, 11.5, 11.5, 11.5],
     'Coupling_Strength': [0.82, 0.79, 0.85, 0.81, 0.78, 0.83],
     'Energy_Efficiency': [0.912, 0.905, 0.921, 0.898, 0.915, 0.908]
 }
 
-df = pd.DataFrame(efficiency_data)
 print("--- 11D CRYSTAL TOPOLOGY BLUEPRINT ---")
-print(df.to_string(index=False))
+header = f"{'Node_ID':<10} | {'Topology_Dim':<15} | {'Coupling':<10} | {'Efficiency':<10}"
+print(header)
+print("-" * len(header))
+for i in range(6):
+    print(f"{efficiency_data['Node_ID'][i]:<10} | "
+          f"{efficiency_data['Topology_Dim'][i]:<15} | "
+          f"{efficiency_data['Coupling_Strength'][i]:<10} | "
+          f"{efficiency_data['Energy_Efficiency'][i]:<10}")
 
-# Molecule validation
 mol = Chem.MolFromSmiles(generate_scaffold_smi())
 if mol:
     print(f"\nScaffold connectivity: {mol.GetNumAtoms()} atoms detected.")
