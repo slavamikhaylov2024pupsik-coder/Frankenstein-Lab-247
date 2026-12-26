@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import solve_ivp
 import networkx as nx
 
@@ -7,18 +6,14 @@ import networkx as nx
 np.random.seed(42)
 
 def system_dynamics(t, y):
-    # y[0]: Температура метаповерхности (K)
-    # y[1]: Накопленная энергия в индуктивном шарнире (J)
-    # y[2]: Фазовая ошибка роевой синхронизации (рад)
     T, E_store, theta = y
     
-    # Термооптическое управление (D3) с экстремофильной термостабильностью (D1)
     P_dissipated = 0.05 * (T - 298.15)
     P_harvested = 0.12 * np.sin(t / 2.0)**2
     
     dT_dt = (P_harvested - P_dissipated) / 1.5
-    dE_dt = P_harvested * 0.88 - 0.02  # КПД 88%
-    dTheta_dt = 1.5 * np.sin(theta) + 0.1 * np.random.randn() # Эллиптическая координация (D2)
+    dE_dt = P_harvested * 0.88 - 0.02
+    dTheta_dt = 1.5 * np.sin(theta) + 0.1 * np.random.randn()
     
     return [dT_dt, dE_dt, dTheta_dt]
 
@@ -28,7 +23,6 @@ y0 = [310.0, 1.0, 0.5]
 
 sol = solve_ivp(system_dynamics, t_span, y0, t_eval=t_eval)
 
-# Генерация табличных данных валидации
 data = []
 for i in range(len(sol.t)):
     time_pt = sol.t[i]
@@ -36,7 +30,6 @@ for i in range(len(sol.t)):
     energy = sol.y[1, i]
     phase_err = sol.y[2, i]
     
-    # Расчетные метрики физической системы
     efficiency = 85.0 + 3.0 * np.sin(time_pt) # < 95%
     thermal_stress = (temp - 298.15) * 1.2
     snr_db = 14.5 + 0.5 * np.cos(time_pt)
@@ -51,11 +44,13 @@ for i in range(len(sol.t)):
         "SNR_dB": round(snr_db, 2)
     })
 
-df = pd.DataFrame(data)
 print("=== ТАБЛИЦА ВАЛИДАЦИИ БМЭСШ (OMEGA_POINT_COLLAPSE) ===")
-print(df.to_string(index=False))
+headers = list(data[0].keys())
+print(f"{' | '.join(headers)}")
+print("-" * 95)
+for row in data:
+    print(f"{row['Time_s']:<8} | {row['Temp_K']:<8} | {row['Energy_J']:<10} | {row['PhaseError_rad']:<15} | {row['Efficiency_pct']:<14} | {row['ThermalStress_MPa']:<17} | {row['SNR_dB']:<6}")
 
-# Граф распределенной сети шарниров (D2 + D3)
 G = nx.erdos_renyi_graph(6, 0.6, seed=42)
 laplacian_matrix = nx.laplacian_matrix(G).toarray()
 sync_eigenvalue = np.min(np.real(np.linalg.eigvals(laplacian_matrix)[1:]))

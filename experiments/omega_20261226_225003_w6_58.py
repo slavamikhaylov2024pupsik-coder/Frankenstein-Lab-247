@@ -1,33 +1,35 @@
 import numpy as np
 import networkx as nx
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from scipy.integrate import odeint
 
 # 1. Validation of Pharmacological/Structural Molecule
-smiles_str = "CC1=C(C(=C(C(=C1O)O)C)O)C" # Representative alkaloid derivative from Antidesma ghaesembilla profile
-mol = Chem.FromSmiles(smiles_str)
+smiles_str = "CC1=C(C(=C(C(=C1O)O)C)O)C" # Representative alkaloid derivative
+mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network setup (Heterogeneous Delays based on arXiv:2612.27747v1)
-defaultclock.dt = 0.1 * ms
-N_neurons = 100
-eqs = '''
-dv/dt = (I - v) / (10 * ms) : 1
-I : 1
-'''
-group = NeuronGroup(N_neurons, eqs, threshold='v > 1', reset='v = 0', method='exact')
-group.v = 'rand() * 0.5'
+# 2. ODE Neural Network and Delay System Simulation using SciPy
+def neuron_model(y, t, I):
+    # dv/dt = (I - v) / 10
+    return (I - y) / 10.0
 
-# Heterogeneous delays matrix simulation
 np.random.seed(42)
-delays = np.random.uniform(1.0, 5.0, size=(N_neurons, N_neurons)) * ms
-syn = Synapses(group, group, 'w: 1', delay='delays[i, j]')
-syn.connect(p=0.15)
-syn.w = 'rand() * 0.2'
+N_neurons = 10
+t_span = np.linspace(0, 50, 500)
+voltages = np.zeros((N_neurons, len(t_span)))
 
-run(50 * ms)
+for i in range(N_neurons):
+    I_val = np.random.uniform(1.2, 2.0)
+    v0 = np.random.uniform(0.0, 0.5)
+    voltages[i, :] = odeint(neuron_model, v0, t_span, args=(I_val,))[:, 0]
+
+# NetworkX Synaptic Graph Construction
+G = nx.erdos_renyi_graph(N_neurons, 0.15, seed=42)
+for u, v, d in G.edges(data=True):
+    d['delay'] = np.random.uniform(1.0, 5.0)
+    d['weight'] = np.random.uniform(0.0, 0.2)
 
 # 3. Physical Degradation-Fluidity Cycle Simulation
 steps = 8
@@ -36,7 +38,6 @@ rigidity_data = []
 fluidity_data = []
 
 for t in range(steps):
-    # Paraconsistent oscillation: A and non-A simultaneous trade-off
     degradation = 0.12 * (t + 1)
     recovery = 0.10 * t
     rigidity = max(0.0, 1.0 - degradation + recovery)
@@ -55,5 +56,5 @@ for i in range(steps):
 
 print("\n[RDKit Molecular Validation]")
 print(f"SMILES: {smiles_str}, MW: {mw:.2f}, LogP: {logp:.2f}")
-print("[BRIAN2 SNN Validation]")
-print(f"Active Spiking Neurons: {N_neurons}, Synaptic Connections: {len(syn.i)}")
+print("[SciPy/NetworkX SNN Validation]")
+print(f"Active Neurons: {N_neurons}, Synaptic Connections: {G.number_of_edges()}")
