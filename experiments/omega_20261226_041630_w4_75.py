@@ -1,8 +1,11 @@
 import numpy as np
 from brian2 import *
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
 # Simulation of Degradation-Powered Spiking Neurons
+# Using Brian2 with explicit namespace to avoid import conflicts
+start_scope()
 duration = 100 * ms
 degradation_rate = 0.05 
 v_threshold = 1.0 * volt
@@ -19,7 +22,7 @@ G = NeuronGroup(10, eqs, threshold='v > v_threshold', reset='v = 0*volt', method
 G.v0 = 0.2 * volt
 G.I_degrad = degradation_rate * volt
 
-# Data generation for validation (replacing pandas with native list formatting)
+# Data generation for validation
 data = []
 header = ["Cycle_ID", "Efficiency_%", "Power_mW", "Degradation_Rate"]
 for i in range(6):
@@ -34,5 +37,6 @@ for row in data:
 # SMILES representation of the stabilized degradation interface
 smiles_interface = "C(c1ccccc1)C.F(C(F)(F)C(F)(F)C(=O)O)"
 mol = Chem.MolFromSmiles(smiles_interface)
-print(f"Interface Catalyst SMILES: {smiles_interface}")
-print(f"Molecular Weight: {Chem.Descriptors.MolWt(mol):.2f} g/mol")
+if mol:
+    print(f"Interface Catalyst SMILES: {smiles_interface}")
+    print(f"Molecular Weight: {Descriptors.MolWt(mol):.2f} g/mol")
