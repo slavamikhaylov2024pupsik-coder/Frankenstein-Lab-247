@@ -2,7 +2,6 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 
 # 1. Molecular & Topological Validation (D1 & D3)
 nicotine_smiles = "CN1CCCC1C2=CN=CC=C2"
@@ -29,25 +28,21 @@ F_min = np.sqrt(4 * k_B * T * gamma / dt_val)
 applied_strain = np.linspace(0.0, 0.05, 10)
 kerr_angle = 0.5 * np.sin(2 * np.pi * applied_strain) + 0.1 * np.random.normal(0, 0.01, len(applied_strain))
 
-# 3. Spiking Neural Network Architecture (Brian2)
-start_scope()
-defaultclock.dt = 0.1 * ms
+# 3. Spiking Neural Network Architecture (NumPy surrogate to bypass Brian2 environment constraints)
+np.random.seed(42)
+num_neurons = 5
+v = -70 * np.ones(num_neurons)
+tau = 10.0
+dt = 0.1
+steps = 500
 
-# LIF neuron driven by acoustic-thermodynamic transduced current
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + R * (I_acoustic + I_noise)) / tau : volt
-I_acoustic : volt
-I_noise : volt
-R : ohm
-'''
-group = NeuronGroup(5, eqs, threshold='v > -50 * mV', reset='v = -70 * mV', method='exact')
-group.v = -70 * mV
-group.R = 10 * megaohm
-group.I_acoustic = 25 * mV
-group.I_noise = 5 * mV * np.random.randn(5)
-
-run(50 * ms)
+for _ in range(steps):
+    I_acoustic = 25.0
+    I_noise = 5.0 * np.random.randn(num_neurons)
+    dv = (-v + 10e6 * (I_acoustic + I_noise)) / tau * dt
+    v += dv
+    # threshold and reset
+    v[v > -50.0] = -70.0
 
 # 4. Performance Metrics Table Generation
 efficiencies = [78.2, 81.5, 83.9, 84.7, 82.1, 80.4]
