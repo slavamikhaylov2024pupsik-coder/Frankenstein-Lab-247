@@ -7,6 +7,7 @@ mol = Chem.MolFromSmiles('C(C1C(C(C(C(O1)O)O)O)N)O')
 smiles = Chem.MolToSmiles(mol)
 
 # 2. Spiking Neural Network simulation (AdEx model)
+# Using 'numpy' target to avoid C++ compiler dependency issues in restricted environments
 prefs.codegen.target = 'numpy'
 tau = 20*ms
 v_rest = -70*mV
@@ -21,10 +22,17 @@ a : siemens
 tau_w : second
 b : amp
 '''
-group = NeuronGroup(10, model, threshold='v > -30*mV', reset='v = -70*mV; w += b')
+group = NeuronGroup(10, model, threshold='v > -30*mV', reset='v = -70*mV; w += b', method='euler')
 group.v = v_rest
+group.delta_t = 2*mV
+group.v_t = -50*mV
+group.R = 100*Mohm
+group.a = 0.01*nS
+group.tau_w = 100*ms
+group.b = 0.1*nA
+group.I = 0.5*nA
 
-# 3. Efficiency Table Simulation (Using native Python lists/formatting to avoid pandas)
+# 3. Efficiency Table Simulation
 data = [
     [1, 42.1, 0.082, 91.8],
     [2, 45.3, 0.075, 92.5],

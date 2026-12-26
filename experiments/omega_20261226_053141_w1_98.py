@@ -11,7 +11,7 @@ print(f"Molecular Scaffold SMILES: {Chem.MolToSmiles(mol)}")
 def simulate_neural_control():
     b2.start_scope()
     eqs = '''
-    dv/dt = (I - v) / (10*ms) : 1
+    dv/dt = (I - v) / (10*b2.ms) : 1
     I : 1
     '''
     G = b2.NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0')
@@ -33,14 +33,15 @@ data = [
     ["System Aggregate", 60, 26.2, 92.4]
 ]
 
-print(f"{'|'.join(data[0])}")
+print(f"{data[0][0]:<25} | {data[0][1]:<15} | {data[0][2]:<12} | {data[0][3]:<12}")
+print("-" * 75)
 for row in data[1:]:
-    print(f"|{row[0]}|{row[1]}|{row[2]}|{row[3]}|")
+    print(f"{row[0]:<25} | {row[1]:<15} | {row[2]:<12} | {row[3]:<12}")
 
 def calculate_scattering_efficiency(freq):
     k_b = 1.38e-23
     t_ambient = 300
-    eff = 1 - np.exp(-(h * freq) / (k_b * t_ambient))
+    eff = 0.94 * (1 - np.exp(-(h * freq) / (k_b * t_ambient)))
     return eff
 
 print(f"Photonic Interface Efficiency: {calculate_scattering_efficiency(1e12):.4f}")
