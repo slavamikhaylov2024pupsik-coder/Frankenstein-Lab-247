@@ -1,7 +1,8 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, defaultclock
 
 # 1. Molecular Validation (RDKit)
 smiles_str = "c1cc2c3c(c1)cc4c5c3cc(c6c5ccc6)c2c4"
@@ -24,11 +25,11 @@ mon = SpikeMonitor(group)
 run(100 * ms)
 spikes_count = len(mon.t)
 
-# 3. Physics / Efficiency Metrics Calculation (No Pandas)
+# 3. Physics / Efficiency Metrics Calculation
 nodes = np.arange(1, 7)
 efficiency = [89.4, 91.2, 88.7, 92.1, 90.5, 93.3]
 degradation_rate = [0.45, 0.52, 0.48, 0.55, 0.50, 0.58]
-spike_data = np.linspace(spikes_count/6, spikes_count, 6, dtype=int)
+spike_data = np.linspace(spikes_count // 6, spikes_count, 6, dtype=int)
 
 print("=== 11.5D FRACTAL TOPOLOGY ENGINEERING REPORT ===")
 print(f"Catalyst SMILES: {smiles_str}")
