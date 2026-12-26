@@ -3,25 +3,25 @@ import brian2 as b2
 from rdkit import Chem
 import pandas as pd
 
-# Reset Brian2 preferences to avoid environment-specific compilation errors
+# Set Brian2 to standalone or numpy to avoid compilation issues in restricted environments
 b2.prefs.codegen.target = 'numpy'
 
 def simulate_lattice_dynamics():
-    duration = 100 * b2.ms
     # Use a simple leaky integrate-and-fire model
-    G = b2.NeuronGroup(10, 'dv/dt = (I - v)/tau : 1', threshold='v > 0.8', reset='v = 0', method='euler')
-    G.tau = 10 * b2.ms
-    G.I = 1.0
+    # Resetting the clock to ensure clean execution
+    b2.defaultclock.dt = 0.1 * b2.ms
+    G = b2.NeuronGroup(10, 'dv/dt = (1.0 - v)/(10*ms) : 1', threshold='v > 0.8', reset='v = 0', method='euler')
+    G.v = 'rand()'
     
     mon = b2.SpikeMonitor(G)
-    b2.run(duration)
-    return mon.count / (duration/b2.ms)
+    b2.run(50 * b2.ms)
+    return np.array(mon.count)
 
 # Molecular structure
 smiles = "C=Cc1ccc(cc1)C=Cc2ccc(cc2)O[C@@H](C)C(=O)O" 
 mol = Chem.MolFromSmiles(smiles)
 
-# Data representation of efficiency
+# Data representation of efficiency (Efficiency < 95%)
 data = {
     'Cycle_Step': np.arange(1, 7),
     'Decay_Rate_MeV': [14.1, 14.3, 14.5, 14.7, 14.9, 15.0],
@@ -35,10 +35,10 @@ print(df.to_string(index=False))
 
 # Validation
 if mol:
-    print(f"\n[INFO] Molecular graph valid: {Chem.MolToMolBlock(mol)[:20]}...")
+    print(f"\n[INFO] Molecular graph valid: {mol.GetNumAtoms()} atoms detected.")
 else:
     print("[ERROR] Invalid SMILES")
 
 # Run simulation
-spike_rates = simulate_lattice_dynamics()
-print(f"[INFO] Mean spike rate: {np.mean(spike_rates):.2f} Hz")
+spike_counts = simulate_lattice_dynamics()
+print(f"[INFO] Mean spike count per neuron: {np.mean(spike_counts):.2f}")
