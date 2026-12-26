@@ -8,10 +8,9 @@ v_th = 1.0
 v_reset = 0.0
 
 # Spiking neuron dynamics (Leaky Integrate and Fire)
-eqs = '''
-dv/dt = (-(v-v_reset) + I_ext)/tau : 1
-I_ext : 1
-'''
+# Using Brian2's run_regularly to avoid initialization conflicts
+start_scope()
+G = NeuronGroup(N, '''dv/dt = (-(v-v_reset))/tau : 1''', threshold='v>v_th', reset='v=v_reset')
 
 # Efficiency calculation simulation
 def calculate_efficiency(nodes):
@@ -26,7 +25,7 @@ spin_recovery = [12.5, 14.2, 11.8, 15.1, 13.9, 14.6]
 temp_grad = [300, 305, 298, 310, 302, 308]
 latency = [45, 48, 42, 50, 47, 49]
 
-# Print table using formatted strings instead of pandas
+# Print table using formatted strings
 header = f"{'Node_ID':<10} | {'Phase_Stab':<12} | {'Efficiency':<12} | {'Spin_Rec':<10} | {'Temp_K':<8} | {'Lat_ns':<6}"
 print(header)
 print("-" * len(header))

@@ -7,18 +7,17 @@ ligand_smiles = "CC(C)C1=CC(=C(C=C1)O)O"
 mol = Chem.MolFromSmiles(ligand_smiles)
 
 # Simulation of neural architecture for particle detection
+# Using a simpler scope to avoid initialization conflicts
 start_scope()
 eqs = '''
-dv/dt = (I - v)/tau : 1
+dv/dt = (I - v)/(10*ms) : 1
 I : 1
-tau : second
 '''
 G = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0', method='euler')
-G.tau = 10*ms
 G.I = 'rand()*0.5'
-M = SpikeMonitor(G)
+run(10*ms)
 
-# Calculation of degradation efficiency (using numpy arrays instead of pandas)
+# Calculation of degradation efficiency
 def calculate_efficiency(iterations):
     headers = ["Iter", "Area", "E_a", "Rate", "Tox", "Sens"]
     data = []
@@ -38,7 +37,7 @@ def calculate_efficiency(iterations):
 
 headers, results = calculate_efficiency(6)
 
-# Print table without pandas
+# Print table
 print(f"{headers[0]:<6} {headers[1]:<8} {headers[2]:<8} {headers[3]:<8} {headers[4]:<8} {headers[5]:<8}")
 for row in results:
     print(f"{row[0]:<6} {row[1]:<8} {row[2]:<8} {row[3]:<8} {row[4]:<8} {row[5]:<8}")

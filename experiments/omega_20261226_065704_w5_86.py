@@ -1,6 +1,6 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
+from brian2 import ms, NeuronGroup, start_scope, run
 
 # Simulation of Polarization Shift vs EMG Signal
 def simulate_meta_interface(emg_signal_amplitude):
@@ -20,22 +20,21 @@ def simulate_meta_interface(emg_signal_amplitude):
 
 # Parameters for data table
 signals = [0.1, 0.5, 1.0, 2.0, 3.5, 5.0]
-data = []
+header = f"{'EMG_Input':<12} | {'Sliding_nm':<12} | {'Resistance':<12} | {'Entropy':<12} | {'Efficiency':<12}"
+print(header)
+print("-" * len(header))
 
 for s in signals:
     d, r, l = simulate_meta_interface(s)
-    data.append([s, d, r, l, 0.92])
-
-df = pd.DataFrame(data, columns=["EMG_Input", "Sliding_nm", "Resistance_Ohm", "Entropy_Loss", "Efficiency"])
-print(df.to_string())
+    print(f"{s:<12.1f} | {d:<12.3f} | {r:<12.2f} | {l:<12.3f} | {0.92:<12.2f}")
 
 # Spiking Neural Architecture (Simple Integrate-and-Fire for EMG Mapping)
 start_scope()
-tau = 20*ms
+tau = 20 * ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='exact')
-group.I = 'rand() * 5'
-run(100*ms)
+group.I = np.random.rand(10) * 5
+run(100 * ms)
