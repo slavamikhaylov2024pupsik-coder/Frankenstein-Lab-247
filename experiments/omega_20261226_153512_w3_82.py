@@ -1,6 +1,6 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import NeuronGroup, ms, mV, start_scope, run
 
 # SMILES for tropane skeleton
 tropane_smiles = "CN1C2CCC1CC(C2)OC(=O)C(CO)C3=CC=CC=C3"
@@ -16,8 +16,9 @@ I : volt
 '''
 group = NeuronGroup(3, eqs, threshold='v > -50*mV', reset='v = -70*mV')
 group.I = [-60, -65, -62] * mV
+run(10*ms)
 
-# Data structure using numpy arrays instead of pandas
+# Data structure using numpy arrays
 node_ids = np.array([1, 2, 3, 4, 5, 6])
 force_mn = np.array([12.4, 15.2, 11.8, 14.5, 13.9, 12.1])
 conductivity = np.array([0.88, 0.91, 0.85, 0.89, 0.90, 0.87])
