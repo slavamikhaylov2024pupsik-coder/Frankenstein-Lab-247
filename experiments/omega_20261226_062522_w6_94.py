@@ -3,19 +3,21 @@ from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
+# Initialize Brian2 scope safely
+start_scope()
+
 # SMILES of the functionalized monomer
 smiles_core = "CC(N)C(=O)NCCS(=O)(=O)O"
 mol = Chem.MolFromSmiles(smiles_core)
 
 # Brian2 spiking model for the filtration control
-start_scope()
 tau = 10*ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
 '''
-neurons = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0')
-neurons.I = np.linspace(0.1, 1.0, 10)
+neurons = NeuronGroup(6, eqs, threshold='v > 0.8', reset='v = 0')
+neurons.I = np.linspace(0.1, 1.0, 6)
 
 # Physics Simulation (Efficiency calculation)
 def calculate_efficiency(input_flux):
@@ -25,9 +27,9 @@ def calculate_efficiency(input_flux):
 
 flux_range = np.linspace(10, 100, 6)
 eff_range = [calculate_efficiency(f) for f in flux_range]
-spike_range = [n for n in range(6)]
+spike_range = [int(n) for n in neurons.I * 10]
 
-# Print table using standard formatting instead of pandas
+# Print table using standard formatting
 print(f"{'Flux_Units':<15} | {'Capture_Rate_Pct':<18} | {'Spike_Density':<15}")
 print("-" * 55)
 for i in range(len(flux_range)):

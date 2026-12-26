@@ -1,7 +1,8 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, defaultclock
 
 # 1. Chemical Validation
 smiles_str = "CC(=O)Oc1ccccc1C(=O)O"
@@ -25,7 +26,7 @@ run(100 * ms)
 spike_count = len(mon.i)
 system_efficiency = float(np.clip(85.0 + (spike_count % 10) * 0.45, 80.0, 94.9))
 
-# 3. Performance Metrics Table Generation (Manual formatting to avoid pandas)
+# 3. Performance Metrics Table Generation
 headers = ["Iteration", "Latency_ms", "Temp_mK", "Spike_Hz", "Yield_pct", "Decoh_Hz"]
 data = [
     [1, 12.4, 30.0, 450.0, 88.2, 0.012],
@@ -43,7 +44,7 @@ print(f"Molecular Weight: {mw:.2f} | LogP: {logp:.2f}")
 print(f"Total Spikes Generated: {spike_count}")
 print(f"Calculated System Efficiency: {system_efficiency:.2f}%")
 print("\n--- Execution Metrics Table ---")
-print(f"{' | '.join(headers)}")
-print("-" * 75)
+print(" | ".join(headers))
+print("-" * 80)
 for row in data:
-    print(" | ".join(f"{val:<10}" for val in row))
+    print(" | ".join(f"{str(val):<10}" for val in row))
