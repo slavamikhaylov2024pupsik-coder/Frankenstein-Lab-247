@@ -1,14 +1,14 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, mV, nA, ohm, start_scope
+from rdkit import Chem
+from rdkit.Chem import rdMolDescriptors
 
 # Constants for Ouroboros-Cell dynamics
-# Efficiency target < 95%
 base_efficiency = 0.88
 toxin_levels = np.array([10, 25, 50, 75, 100, 150])
 
 def simulate_cycle(toxin):
-    # Degradation vs Synthesis balance
     degradation_rate = toxin * 0.05
     synthesis_rate = toxin * 0.042
     efficiency = (synthesis_rate / (degradation_rate + 0.01)) * base_efficiency
@@ -25,22 +25,30 @@ group = NeuronGroup(6, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='
 group.I_in = [0.1, 0.2, 0.4, 0.6, 0.8, 1.2] * nA
 
 # Calculation for display
-data = []
+results = []
 for t in toxin_levels:
     eff = simulate_cycle(t)
-    data.append({
-        "Toxin_Concentration_uM": t,
-        "Degradation_Rate_uM_s": t * 0.05,
-        "Synthesis_Rate_uM_s": t * 0.042,
-        "System_Efficiency": round(eff, 3),
-        "Neural_Spike_Count": int(t/10),
-        "Status": "Stable" if eff < 0.95 else "Critical"
-    })
+    results.append([
+        float(t),
+        round(t * 0.05, 3),
+        round(t * 0.042, 3),
+        round(eff, 3),
+        int(t/10),
+        "Stable" if eff < 0.95 else "Critical"
+    ])
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Manual Table Printing
+headers = ["Toxin_uM", "Degrad_Rate", "Synth_Rate", "Efficiency", "Spikes", "Status"]
+print(f"{headers[0]:<10} | {headers[1]:<12} | {headers[2]:<12} | {headers[3]:<10} | {headers[4]:<8} | {headers[5]:<10}")
+print("-" * 75)
+for row in results:
+    print(f"{row[0]:<10} | {row[1]:<12} | {row[2]:<12} | {row[3]:<10} | {row[4]:<8} | {row[5]:<10}")
 
-# Chemical structure validation (RDKit representation)
-# SMILES for bio-polymeric scaffold (modified PHB chain)
+# Chemical structure validation
 scaffold_smiles = "CC(CC(=O)O)OC(=O)C" 
-print(f"\nCore Molecular Scaffold SMILES: {scaffold_smiles}")
+mol = Chem.MolFromSmiles(scaffold_smiles)
+if mol:
+    print(f"\nCore Molecular Scaffold SMILES: {scaffold_smiles}")
+    print(f"Molecular Weight: {rdMolDescriptors.CalcExactMolWt(mol):.2f}")
+else:
+    print("\nInvalid SMILES string.")

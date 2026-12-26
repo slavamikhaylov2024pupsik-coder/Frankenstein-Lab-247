@@ -1,13 +1,14 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, start_scope, run
 from rdkit import Chem
 
 def simulate_meta_filter():
-    # Reset Brian2 scope to avoid memory/import conflicts
+    # Use explicit imports to avoid namespace collisions
     start_scope()
     
     # Define SNN parameters
-    tau = 10*ms
+    tau = 10 * ms
     eqs = '''
     dv/dt = (I - v)/tau : 1
     I : 1
@@ -16,12 +17,13 @@ def simulate_meta_filter():
     sensors = NeuronGroup(6, eqs, threshold='v>1', reset='v=0', method='exact')
     sensors.I = [0.8, 0.9, 0.7, 0.95, 0.85, 0.92]
     
-    # Run simulation for 50ms
-    run(50*ms)
+    # Run simulation
+    run(50 * ms)
     
     # Data for table
     flux = np.array([0.91, 0.93, 0.88, 0.94, 0.90, 0.92])
     energy_cost = np.array([0.1, 0.15, 0.12, 0.2, 0.18, 0.14])
+    
     # Efficiency calculation (target < 0.95)
     efficiency = flux / (1 + energy_cost)
     
