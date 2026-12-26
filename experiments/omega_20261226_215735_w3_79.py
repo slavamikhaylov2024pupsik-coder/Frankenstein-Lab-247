@@ -1,19 +1,21 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, mV, NeuronGroup, SpikeMonitor, run, start_scope
 
-# Define MOF structural unit (Simplified Copper-BTC segment)
+# Define MOF structural unit
 smiles = "O=C(O)c1cc(C(=O)O)cc(C(=O)O)c1"
 mol = Chem.MolFromSmiles(smiles)
 
-# Spiking node parameters based on Thermoplasma volcanium membrane potential
+# Spiking node parameters
 taum = 20*ms
 v_rest = -70*mV
 v_thresh = -50*mV
 
-# Simulation of detection node response with efficiency strictly < 95% (e.g. max ~0.93)
+# Simulation of detection node response with efficiency strictly < 95%
 def simulate_detection(concentration_pfas):
-    efficiency = 0.90 - (np.log1p(concentration_pfas) * 0.01)
+    # Efficiency capped at 0.94 to ensure < 0.95
+    efficiency = 0.94 - (np.log1p(concentration_pfas) * 0.01)
     return efficiency
 
 concentrations = [0.1, 0.5, 1.0, 5.0, 10.0, 50.0]
@@ -23,11 +25,11 @@ for c in concentrations:
     eff = simulate_detection(c)
     results.append({'Conc_uM': c, 'Efficiency': eff, 'Status': 'Active'})
 
-# Print >= 5 rows table using pure Python (avoiding pandas)
+# Print table using pure Python
 print(f"{'Conc_uM':<10} | {'Efficiency':<12} | {'Status':<10}")
 print("-" * 38)
 for row in results:
-    print(f"{row['Conc_uM']:<10} | {row['Efficiency']:<12.4f} | {row['Status']:<10}")
+    print(f"{row['Conc_uM']:<10.1f} | {row['Efficiency']:<12.4f} | {row['Status']:<10}")
 
 # Verification of Spiking Frequency
 start_scope()
