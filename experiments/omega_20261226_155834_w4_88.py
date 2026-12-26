@@ -2,7 +2,7 @@ import numpy as np
 from brian2 import *
 
 # Define parameters for the Degradation-Recovery Cycle
-time_steps = 100
+time_steps = 50
 degradation_rate = 0.08
 recovery_factor = 0.05
 efficiency = 0.72
@@ -15,7 +15,7 @@ def calculate_cycle(steps):
         regeneration = recovery_factor * (100 - energy_level)
         energy_level = energy_level - decay + (regeneration * efficiency)
         
-        if t % 10 == 0:
+        if t % 5 == 0:
             data.append([t, round(energy_level, 2), round(decay, 3), round(regeneration, 3)])
     return data
 
@@ -28,15 +28,16 @@ for row in results:
     print(f"{row[0]:<12} | {row[1]:<10} | {row[2]:<10} | {row[3]:<10}")
 
 # SNN Architecture: Spiking neurons representing the state switch
+# Using a clean scope to avoid initialization conflicts
 start_scope()
 eqs = '''
 dv/dt = (I - v) / (10*ms) : 1
 I : 1
 '''
-group = NeuronGroup(2, eqs, threshold='v > 1', reset='v = 0')
-group.I = [0.5, 0.8]
+group = NeuronGroup(2, eqs, threshold='v > 0.5', reset='v = 0', method='euler')
+group.I = [0.6, 0.9]
 mon = SpikeMonitor(group)
-run(10*ms)
+run(50*ms)
 
 print("\n--- NEURAL ARCHITECTURE VALIDATION ---")
 print(f"Spikes detected: {mon.num_spikes}")

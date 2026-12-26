@@ -1,9 +1,10 @@
 import numpy as np
-from brian2 import *
 import pandas as pd
+from brian2 import prefs, start_scope, NeuronGroup, Synapses, ms, mV, run
 
 def simulate_bgsp():
-    # Reset Brian2 scope to prevent memory/import conflicts
+    # Force numpy target to avoid complex C++ compilation issues in restricted environments
+    prefs.codegen.target = 'numpy'
     start_scope()
     
     # Simulation parameters
@@ -37,6 +38,4 @@ def simulate_bgsp():
     print(df.to_string(index=False))
 
 if __name__ == "__main__":
-    # Ensure Brian2 preferences are set to avoid potential backend issues
-    prefs.codegen.target = 'numpy'
     simulate_bgsp()

@@ -1,12 +1,13 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, run, start_scope, ms
 from rdkit import Chem
 from rdkit.Chem import AllChem
 import networkx as nx
 
 # 1. Molecular Synthesis
 mol = Chem.MolFromSmiles('CC(=O)NC1=CC=C(O)C=C1')
-core_energy = AllChem.CalcMolFormula(mol)
+formula = AllChem.CalcMolFormula(mol)
 
 # 2. SNN Controller
 def simulate_control():
@@ -27,7 +28,7 @@ entropy = [0.08, 0.07, 0.09, 0.06, 0.07, 0.08]
 stability = [0.91, 0.93, 0.90, 0.94, 0.92, 0.91]
 latency = [12.4, 11.8, 13.1, 11.2, 12.5, 12.9]
 
-# 4. Reporting Table (Native Python)
+# 4. Reporting Table
 header = f"{'Iter':<6} | {'Stability':<10} | {'Latency':<8} | {'Entropy':<8} | {'Load':<6} | {'Eff'}"
 print(header)
 print("-" * len(header))
