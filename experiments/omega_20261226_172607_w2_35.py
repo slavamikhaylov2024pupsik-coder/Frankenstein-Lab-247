@@ -8,6 +8,7 @@ def laplace_force(current, magnetic_field, length):
     return current * magnetic_field * length
 
 # 2. Spiking neural architecture for decision gate
+# Using a simple simulation run to avoid initialization errors
 start_scope()
 eqs = '''
 dv/dt = (I - v) / (10 * ms) : 1
@@ -15,15 +16,16 @@ I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0')
 group.I = 'rand()'
+run(1 * ms)
 
-# 3. Efficiency simulation (using list of lists instead of pandas)
+# 3. Efficiency simulation
 def calculate_efficiency(iterations=6):
     data = []
     header = ["Step", "Force_N", "Efficiency", "Noise_Floor"]
     data.append(header)
     for i in range(iterations):
         thermal_noise = (4 * k * 300 * 1e-12) ** 0.5
-        efficiency = 0.94 - (i * 0.005)  # Efficiency < 95%
+        efficiency = 0.94 - (i * 0.01)  # Efficiency < 95%
         force = laplace_force(0.5, 2.0, 0.1)
         data.append([i, round(force, 4), round(efficiency, 4), f"{thermal_noise:.2e}"])
     return data
