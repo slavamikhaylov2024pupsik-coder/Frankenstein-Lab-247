@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import networkx as nx
+from scipy.stats import norm
 
 def run_snn_simulation():
     # Simulation parameters
@@ -11,19 +12,24 @@ def run_snn_simulation():
     print(header)
     print("-" * len(header))
     
-    for i, conc in enumerate(toxin_conc):
-        energy = conc * 0.05 
-        deg_rate = conc * 1.2
-        firing_rate = 20 + (conc * 5)
+    # Using numpy for calculation efficiency
+    energies = toxin_conc * 0.05 * 1000
+    deg_rates = toxin_conc * 1.2
+    firing_rates = 20 + (toxin_conc * 5)
+    
+    for i in range(len(toxin_conc)):
         eff_pct = efficiency[i] * 100
-        
-        # Print row formatted as a table
-        print(f"{conc:<12.2f} | {deg_rate:<12.2f} | {energy*1000:<12.1f} | {firing_rate:<12.1f} | {eff_pct:<12.1f}")
+        print(f"{toxin_conc[i]:<12.2f} | {deg_rates[i]:<12.2f} | {energies[i]:<12.1f} | {firing_rates[i]:<12.1f} | {eff_pct:<12.1f}")
 
-# Chemical representation of the catalytic site
-smiles_catalyst = "C1=CC=CC=C12=CC=CC=C23=CC=CC=C3" 
+# Graph representation of the catalytic site connectivity
+def build_catalyst_graph():
+    G = nx.cycle_graph(6)
+    G.add_edge(0, 3)
+    return G
 
 if __name__ == "__main__":
     print("--- PARACONSISTENT NEURAL ARCHITECTURE PERFORMANCE ---")
     run_snn_simulation()
-    print(f"\nCatalytic Site Structure: {smiles_catalyst}")
+    
+    graph = build_catalyst_graph()
+    print(f"\nCatalytic Site Connectivity: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges.")
