@@ -2,7 +2,8 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy import integrate
+import sympy as sp
 
 # 1. Chemical & Thermodynamic Validation (D2 Fragment: Trace Amines & Industrial Organic Chemistry)
 smiles_list = [
@@ -21,15 +22,16 @@ for smi in smiles_list:
     logp = Descriptors.MolLogP(mol)
     chem_data.append((smi, mw, logp))
 
-# 2. Spiking Neural Network & Domain Adaptation (D3 Fragment: Neuro-Interfaces & Bionics)
-start_scope()
-eqs = '''
-v : 1
-I : 1
-dx/dt = (-x + I) / (10*ms) : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.I = 'i * 0.01'
+# 2. Mathematical/Numerical Simulation (Replacing brian2 with scipy/sympy)
+def neuron_model(t, x, I):
+    return (-x + I) / 0.01
+
+t_eval = np.linspace(0, 0.1, 10)
+simulated_states = []
+for i in range(100):
+    I_val = i * 0.01
+    sol = integrate.solve_ivp(neuron_model, [0, 0.1], [0.0], args=(I_val,), t_eval=t_eval)
+    simulated_states.append(sol.y[0][-1])
 
 # 3. Network Topology & Physics Simulation (D1 Fragment: State Boundaries)
 G = nx.erdos_renyi_graph(100, 0.05)
