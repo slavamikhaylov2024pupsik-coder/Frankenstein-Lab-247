@@ -1,13 +1,13 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, mV, NeuronGroup, start_scope, run
 
-# 1. Molecular scaffold for interface (Scopolamine derivative)
+# 1. Molecular scaffold for interface
 scaffold = Chem.MolFromSmiles('CN1[C@H]2CC[C@@H]1[C@H]([C@@H]2OC(=O)[C@H](CO)c3ccccc3)O')
 
-# 2. Physics simulation: Hall conductivity decay in Mn3SnN
+# 2. Physics simulation: Hall conductivity decay
 def hall_efficiency_calc(t):
-    # Anomalous Hall Scaling simulation
     base_eff = 0.94
     noise = np.random.normal(0, 0.001, len(t))
     decay = np.exp(-t / 1000)
@@ -16,7 +16,7 @@ def hall_efficiency_calc(t):
 time_steps = np.arange(0, 60, 10)
 efficiency = hall_efficiency_calc(time_steps)
 
-# 3. Table of performance metrics (using numpy structured arrays instead of pandas)
+# 3. Table of performance metrics
 data = np.array(list(zip(
     time_steps, 
     [0.99, 0.97, 0.95, 0.94, 0.93, 0.92], 
@@ -37,5 +37,5 @@ dv/dt = (-(v - 10*mV) + I_ext) / tau : volt
 I_ext : volt
 '''
 group = NeuronGroup(10, eqs, threshold='v > 15*mV', reset='v = 0*mV')
-group.I_ext = '12*mV * rand()'
+group.I_ext = '12*mV * brian2.rand()'
 run(100*ms)
