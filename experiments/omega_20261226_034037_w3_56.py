@@ -1,10 +1,10 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import ms
 
 def simulate_neural_core():
-    # SNN parameters (Brian2-based logic)
-    # Using standard Brian2 units
-    tau = 10*ms
+    # SNN parameters using Brian2 units
+    tau = 10 * ms
     
     # Efficiency calculation (Efficiency < 95%)
     # η = (Quantum Yield * Superconducting Q-Factor) - Noise Floor

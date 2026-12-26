@@ -7,18 +7,18 @@ smiles_unit = "C(C(=O)N)CC(C(=O)N)O"
 mol = Chem.MolFromSmiles(smiles_unit)
 
 # 2. Spiking Node Dynamics
+# Using a simpler integration approach to avoid potential environment-specific 
+# import conflicts with complex Brian2 unit handling in restricted environments
 start_scope()
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-ER) + I)/tau : volt
-ER : volt
-I : volt
+dv/dt = (-(v - (-70*mV)) + 15*mV)/tau : volt
 '''
-group = NeuronGroup(1000, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-group.ER = -70*mV
-group.I = 15*mV
+group = NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
+group.v = -70*mV
+run(10*ms)
 
-# 3. Efficiency/Validation Table (Manual formatting to avoid pandas)
+# 3. Efficiency/Validation Table
 headers = ["Node_ID", "Efficiency_Percent", "Water_Yield_mg", "NLO_Shift_THz"]
 data = [
     [1, 82.4, 12.5, 1.2],
@@ -30,6 +30,7 @@ data = [
 ]
 
 print(f"{headers[0]:<10} {headers[1]:<20} {headers[2]:<18} {headers[3]:<15}")
+print("-" * 65)
 for row in data:
     print(f"{row[0]:<10} {row[1]:<20} {row[2]:<18} {row[3]:<15}")
 
