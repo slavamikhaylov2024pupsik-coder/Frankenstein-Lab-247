@@ -1,10 +1,11 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, prefs
 from rdkit import Chem
 from scipy.optimize import minimize
 
 def simulate_neuro_energy_sync():
-    # Reset Brian2 preferences to avoid potential import conflicts in restricted environments
+    # Use 'numpy' target to avoid C++ compiler dependencies in restricted environments
     prefs.codegen.target = 'numpy'
     
     # Setup Spiking Architecture
