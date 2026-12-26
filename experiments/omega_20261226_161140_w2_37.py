@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -27,11 +26,23 @@ data = {
     "Stability_Pct": [94.2, 93.5, 92.1, 90.8, 88.5, 85.2]
 }
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Print table using pure Python
+headers = list(data.keys())
+rows = list(zip(*data.values()))
+
+header_str = " | ".join(f"{h:<15}" for h in headers)
+print(header_str)
+print("-" * len(header_str))
+
+max_stab = 0.0
+for row in rows:
+    row_str = " | ".join(f"{str(val):<15}" for val in row)
+    print(row_str)
+    if float(row[5]) > max_stab:
+        max_stab = float(row[5])
 
 # Validation check
-def validate_system(df):
-    return df['Stability_Pct'].max() < 95.0
+def validate_system(max_stability):
+    return max_stability < 95.0
 
-print(f"\nSystem Integrity Verified: {validate_system(df)}")
+print(f"\nSystem Integrity Verified: {validate_system(max_stab)}")
