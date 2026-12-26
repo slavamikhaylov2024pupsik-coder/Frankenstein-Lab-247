@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+import scipy as sp
 
 # Parameters for the physical-neural cycle
 # Efficiency (eta) < 0.95 due to entropic loss
