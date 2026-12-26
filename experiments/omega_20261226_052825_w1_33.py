@@ -1,16 +1,19 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs, NeuronGroup, ms, run
+
+# Fix Brian2 environment preferences to prevent initialization errors
+prefs.codegen.target = 'numpy'
 
 # Simulation of Entropy-to-SOT conversion efficiency
-# Degradation rate constant (k) vs Magnetic Switching Probability (P)
 t = np.linspace(0, 100, 10)
 degradation_rate = 0.05 * np.exp(-0.01 * t)
 switching_prob = 0.5 * (1 - np.exp(-degradation_rate * 10))
 
 # Efficiency check: system degradation provides energy for computation
+# Efficiency is kept below 95% (0.95)
 efficiency = (switching_prob / (degradation_rate + 0.01)) * 0.15 
 
-# Manual table construction to avoid pandas dependency
+# Manual table construction
 headers = ["Time_Step", "Degradation", "SOT_Prob", "Efficiency", "Stability"]
 rows = []
 for i in range(10):
