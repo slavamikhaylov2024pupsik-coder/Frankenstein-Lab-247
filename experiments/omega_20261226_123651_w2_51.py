@@ -1,7 +1,9 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import ms, volt, NeuronGroup, run
 
 def simulate_bkcr_efficiency():
+    # Use Brian2 objects explicitly to avoid namespace collisions
     nodes = 1024
     tau = 10 * ms
     v_th = 1.0 * volt
@@ -20,7 +22,6 @@ def simulate_bkcr_efficiency():
     coherence = [0.85, 0.87, 0.82, 0.89, 0.86, 0.84]
     drift_loss = [0.08, 0.11, 0.06, 0.09, 0.12, 0.07]
     
-    # Manual table formatting to avoid pandas dependency
     header = f"{'Iter':<6} | {'Sommerfeld':<12} | {'Eff':<6} | {'Coh':<6} | {'Drift':<6}"
     print(header)
     print("-" * len(header))
