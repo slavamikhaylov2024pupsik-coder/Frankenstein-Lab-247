@@ -1,12 +1,12 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 
 def simulate_nca_efficiency():
     steps = 10
     field_v = np.linspace(0.1, 5.0, steps)
     efficiency = 0.94 * np.exp(-0.05 * field_v) 
     
-    # Header
     header = f"{'Field_V':<10} | {'Efficiency':<12} | {'Lattice_State':<16} | {'Synaptic_Weight':<16} | {'Entropy_Dump':<12}"
     print(header)
     print("-" * len(header))
@@ -21,5 +21,6 @@ def simulate_nca_efficiency():
 
 simulate_nca_efficiency()
 
-smiles_tropane = "CN1[C@H]2CC[C@@H]1[C@H](OC(=O)[C@H](CO)c3ccccc3)C2"
-print(f"\nValidated Molecule Scaffold: {smiles_tropane}")
+from rdkit import Chem
+mol = Chem.MolFromSmiles("CN1[C@H]2CC[C@@H]1[C@H](OC(=O)[C@H](CO)c3ccccc3)C2")
+print(f"\nValidated Molecule Scaffold: {Chem.MolToSmiles(mol)}")
