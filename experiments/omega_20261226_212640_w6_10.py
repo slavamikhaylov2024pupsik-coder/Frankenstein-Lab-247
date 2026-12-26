@@ -9,6 +9,7 @@ mol = Chem.MolFromSmiles(pfoa_smiles)
 mw = Descriptors.MolWt(mol)
 
 # 2. Spiking Neural Architecture
+# Use explicit scope management to prevent namespace collisions
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -17,8 +18,9 @@ I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
 group.I = 'rand()*10'
+run(10*ms)
 
-# 3. Efficiency Simulation Table (Manual formatting to avoid pandas)
+# 3. Efficiency Simulation Table
 headers = ["Cycle_Stage", "Neuro_Int", "Toxin_Break", "Energy_Eff"]
 rows = [
     ["T0-Init", 0.45, 0.10, 0.82],

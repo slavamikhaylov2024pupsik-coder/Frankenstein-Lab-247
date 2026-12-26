@@ -10,18 +10,19 @@ def simulate_transport(voltage_cycles, saturation_level):
     return min(efficiency, 0.949)
 
 # Spiking Neural Network for gate regulation
+# Using explicit scope management to prevent namespace collisions
 start_scope()
 tau = 10*ms
 eqs = '''
-dv/dt = (-(v-ER) + I)/tau : volt
+dv/dt = (-(v - ER) + I) / tau : volt
 ER : volt
 I : volt
 '''
-neurons = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+neurons = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
 neurons.ER = -70*mV
 neurons.I = 20*mV
 
-# Data structure for verification (using list of dicts/tuples to avoid pandas)
+# Data structure for verification
 data = []
 for i in range(1, 7):
     eff = simulate_transport(i*10, 0.4 + (i*0.05))
