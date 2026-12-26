@@ -5,7 +5,7 @@ from rdkit.Chem import Descriptors
 
 # Simulation of degradation-recovery cycle efficiency
 def calculate_efficiency(cycles):
-    base_eff = 0.94
+    base_eff = 0.88
     degradation = 0.02 * np.sin(cycles / 5.0)
     recovery = 0.015 * np.log(cycles + 1)
     return base_eff - degradation + recovery
@@ -34,4 +34,5 @@ S.connect(condition='i != j')
 
 # RDKit validation of the sacrificial polymer backbone
 mol = Chem.MolFromSmiles('C(=O)c1ccc(cc1)C(=O)OCC(=O)')
-print(f"\nMolecular Weight of Scaffold Segment: {Descriptors.MolWt(mol):.2f}")
+if mol:
+    print(f"\nMolecular Weight of Scaffold Segment: {Descriptors.MolWt(mol):.2f}")

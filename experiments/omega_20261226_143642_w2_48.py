@@ -1,6 +1,6 @@
 import numpy as np
 import brian2
-from brian2 import NeuronGroup, SpikeMonitor, run, start_scope, ms, mV, volt
+from brian2 import NeuronGroup, SpikeMonitor, run, start_scope, ms, mV
 from rdkit import Chem
 
 # Parameters for the Flat-Band Graphene/Silica sensor
@@ -10,12 +10,14 @@ conductance_base = 1.2e-6  # Siemens
 def simulate_neural_response(contaminant_conc):
     start_scope()
     tau = 10*ms
+    # Use dimensionless units for internal calculation to avoid unit mismatch errors
     eqs = '''
-    dv/dt = (-(v + 70*mV) + I_ext) / tau : volt
-    I_ext : volt
+    dv/dt = (-(v + 70) + I_ext) / 10 : 1
+    I_ext : 1
     '''
-    G = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-    G.I_ext = (contaminant_conc * efficiency) * volt
+    G = NeuronGroup(1, eqs, threshold='v > -50', reset='v = -70', method='euler')
+    G.v = -70
+    G.I_ext = (contaminant_conc * efficiency) * 100
     mon = SpikeMonitor(G)
     run(100*ms)
     return len(mon.t)
