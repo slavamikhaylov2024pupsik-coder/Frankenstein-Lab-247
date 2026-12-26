@@ -16,7 +16,6 @@ I_in : volt
 neurons = NeuronGroup(N, eqs, threshold='v>-50*mV', reset='v=-70*mV')
 
 # Simulation of efficiency/performance parameters using numpy structured arrays
-# Replacing pandas with numpy to avoid dependency errors
 dtype = [('Node_ID', 'i4'), ('Efficiency_Pct', 'f4'), ('Latency_us', 'f4'), ('Charge_Err_fC', 'f4'), ('Adapt_Rate_Hz', 'i4')]
 data = np.array([
     (1, 92.4, 12.5, 0.45, 500),

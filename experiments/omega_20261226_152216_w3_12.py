@@ -2,15 +2,13 @@ import numpy as np
 import brian2 as b2
 from rdkit import Chem
 
-# Reset Brian2 scope to prevent initialization conflicts
+b2.prefs.codegen.target = 'numpy'
 b2.start_scope()
 
-# Define the chemical degradation agent
 mol = Chem.MolFromSmiles('CC(C)CC1=CC=C(C=C1)C(C)C(=O)O')
 smiles_str = Chem.MolToSmiles(mol)
 
-# Brian2 Simulation: Spiking neurons coupled to degradation rate
-N = 100
+N = 10
 tau = 20 * b2.ms
 eqs = '''
 dv/dt = (-(v - Vr) + I_ext - (D * G_degrade))/tau : 1
@@ -25,7 +23,8 @@ group.G_degrade = 0.5
 group.Vr = 0
 group.I_ext = 0.5
 
-# Table Simulation: Performance Metrics (Efficiency < 95%)
+b2.run(10 * b2.ms)
+
 data = [
     ["Cycle_ID", "Rigidity", "Fluidity", "Degradation_Rate", "Efficiency", "Stability"],
     [1, 0.92, 0.08, 0.02, 0.94, 0.99],
