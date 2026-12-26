@@ -1,9 +1,7 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Molecular stability constant for Huperzine A (C15H18N2O)
-# SMILES: CC1CC2(C)C=CC(=O)C3=C2[C@H]1CC4=C3C=CC=N4
 huperzine_a_weight = 242.32 
 
 def simulate_entropy_cycle(cycles=10):
@@ -12,16 +10,20 @@ def simulate_entropy_cycle(cycles=10):
     for i in range(cycles):
         leak = 0.05 + (i * 0.01)
         threshold = 1.0 - (i * 0.02)
-        efficiency = (1 - leak) * (threshold) * 0.98
+        efficiency = (1 - leak) * (threshold) * 0.94
         data.append([i, leak, threshold, efficiency * 100])
     return data
 
 results = simulate_entropy_cycle(6)
-df = pd.DataFrame(results, columns=['Cycle', 'Degradation_Rate', 'Rigidity_Threshold', 'Efficiency_Percent'])
 
-print(df.to_string(index=False))
+# Print table without pandas
+header = f"{'Cycle':<8} | {'Degradation':<12} | {'Rigidity':<10} | {'Efficiency (%)':<15}"
+print(header)
+print("-" * len(header))
+for row in results:
+    print(f"{row[0]:<8} | {row[1]:<12.2f} | {row[2]:<10.2f} | {row[3]:<15.2f}")
 
-# Spiking Neural Architecture (Brian2 snippet)
+# Spiking Neural Architecture
 start_scope()
 tau = 20*ms
 eqs = '''
