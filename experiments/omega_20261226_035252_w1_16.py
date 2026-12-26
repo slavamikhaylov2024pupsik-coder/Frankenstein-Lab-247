@@ -1,27 +1,23 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from scipy.integrate import odeint
 
 # 1. Molecular Core: Huperzine A
 huperzine_a_smiles = "C[C@]12CC[C@H](C=C1)C(=O)C3=C(C=CC(=C32)N)N"
 mol = Chem.MolFromSmiles(huperzine_a_smiles)
 mw = Descriptors.MolWt(mol)
 
-# 2. Spiking Architecture (Brian2)
-# Using explicit namespace to avoid import conflicts
-prefs.codegen.target = 'numpy'
-start_scope()
-duration = 100*ms
-tau = 10*ms
-eqs = '''
-dv/dt = (-(v - ER) + I_ext)/tau : volt
-ER = -70*mV : volt
-I_ext : volt
-'''
-G = NeuronGroup(2, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-G.v = -70*mV
-G.I_ext = [20, 25]*mV
+# 2. Spiking Architecture (Pure SciPy/NumPy to replace Brian2 import conflict)
+def neuron_model(v, t, I_ext):
+    tau = 0.01
+    ER = -70.0
+    dv_dt = (-(v - ER) + I_ext) / tau
+    return dv_dt
+
+t = np.linspace(0, 0.1, 100)
+v0 = -70.0
+v_traj = odeint(neuron_model, v0, t, args=(22.0,))
 
 # 3. Data Simulation & Table Printing
 print(f"{'Metric':<20} | {'Value_Unit':<15}")

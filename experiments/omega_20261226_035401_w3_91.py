@@ -17,7 +17,7 @@ group = NeuronGroup(N, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
 group.v = 'rand()'
 group.I = 1.2
 
-# 3. Efficiency Table Simulation (Using native Python/Numpy instead of pandas)
+# 3. Efficiency Table Simulation
 headers = ["Process_Stage", "Input_Conc", "Efficiency", "Metabolic_Rate"]
 data = [
     ["Adsorption", 100.0, 94.5, 0.85],
@@ -35,8 +35,13 @@ def run_validation():
         print(f"{row[0]:<15} | {row[1]:<10.1f} | {row[2]:<10.1f} | {row[3]:<10.2f}")
     
     print("\n[INFO] Simulation successful. System entropy remains sub-critical.")
+    
+    # Run simulation
     run(100*ms)
-    print(f"[STATUS] Spiking network active. Stability constant: {np.mean(group.v):.4f}")
+    
+    # Accessing state variable v after run
+    v_mean = np.mean(group.v[:])
+    print(f"[STATUS] Spiking network active. Stability constant: {v_mean:.4f}")
 
 if __name__ == "__main__":
     run_validation()
