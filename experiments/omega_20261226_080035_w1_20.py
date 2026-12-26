@@ -1,9 +1,10 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, run, prefs
 from rdkit import Chem
 
 def simulate_neural_interface():
-    # Reset Brian2 preferences to avoid potential environment conflicts
+    # Use standard numpy target to avoid complex C++ compilation issues in restricted environments
     prefs.codegen.target = 'numpy'
     
     N = 100
