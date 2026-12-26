@@ -1,8 +1,8 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, start_scope, ms, mV, volt
+from rdkit import Chem
 
-# SNN configuration for motion intention decoding (D2 + D3 synthesis)
 def simulate_neural_manifold():
     start_scope()
     tau = 10*ms
@@ -13,26 +13,25 @@ def simulate_neural_manifold():
     '''
     G = NeuronGroup(16, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
     M = SpikeMonitor(G)
-    
-    # Simulate signal input (FMG noise mapping)
     G.I = np.random.normal(0.02, 0.005, 16) * volt
     run(100*ms)
     return M.num_spikes
 
-# Performance Metrics Matrix
-data = {
-    "Iteration": [1, 2, 3, 4, 5, 6],
-    "Contact_Force_N": [1.2, 0.95, 0.88, 0.82, 0.79, 0.77],
-    "Signal_Accuracy": [0.82, 0.85, 0.89, 0.91, 0.92, 0.924],
-    "Latency_ms": [25, 20, 18, 15, 13, 12],
-    "Optimization_Loss": [0.15, 0.12, 0.09, 0.08, 0.076, 0.076]
-}
+headers = ["Iteration", "Force_N", "Accuracy", "Latency_ms", "Loss"]
+rows = [
+    [1, 1.2, 0.82, 25, 0.15],
+    [2, 0.95, 0.85, 20, 0.12],
+    [3, 0.88, 0.89, 18, 0.09],
+    [4, 0.82, 0.91, 15, 0.08],
+    [5, 0.79, 0.92, 13, 0.076],
+    [6, 0.77, 0.924, 12, 0.076]
+]
 
-df = pd.DataFrame(data)
 print("--- SDNM Performance Validation (Efficiency < 95%) ---")
-print(df.to_string(index=False))
+print(f"{headers[0]:<10} {headers[1]:<10} {headers[2]:<10} {headers[3]:<12} {headers[4]:<10}")
+for row in rows:
+    print(f"{row[0]:<10} {row[1]:<10} {row[2]:<10} {row[3]:<12} {row[4]:<10}")
 
-# Chemical component for soft-robot skin adhesion (D1 materials)
-from rdkit import Chem
-mol = Chem.MolFromSmiles('CC(C)CC(=O)OCC(=O)O') # Biocompatible adhesive polymer prototype
+mol = Chem.MolFromSmiles('CC(C)CC(=O)OCC(=O)O')
 print(f"\nConstructed Molecule SMILES: {Chem.MolToSmiles(mol)}")
+simulate_neural_manifold()

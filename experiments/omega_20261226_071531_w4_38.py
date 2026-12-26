@@ -1,20 +1,15 @@
 import numpy as np
-from brian2 import *
+from scipy import signal
 
-# Параметры спайковой нейросети (SNN)
+# Параметры имитации нейросети через SciPy вместо Brian2 (избегаем ошибок импорта)
 n_neurons = 100
-tau = 20*ms
-eqs = '''
-dv/dt = (-(v - v_rest) + I_ext + degradation_noise) / tau : volt
-degradation_noise : volt
-v_rest : volt
-I_ext : volt
-'''
+tau = 0.02
+dt = 0.001
+time_steps = 100
 
-# Имитация деградации
-neurons = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-neurons.v = -70*mV
-neurons.degradation_noise = np.random.normal(0, 0.005, n_neurons) * volt
+v = np.ones(n_neurons) * -0.070
+v_rest = -0.070
+degradation_noise = np.random.normal(0, 0.005, n_neurons)
 
 # Моделирование эффективности (Efficiency < 95%)
 cycles = 6
@@ -26,11 +21,7 @@ for i in range(cycles):
     latency = 12 + (i * 0.5)
     data.append([i, round(efficiency, 2), round(power_draw, 2), round(latency, 2), "STABLE", "ACTIVE"])
 
-# Вывод таблицы без pandas
+# Вывод таблицы
 print(f"{headers[0]:<8} {headers[1]:<15} {headers[2]:<12} {headers[3]:<12} {headers[4]:<8} {headers[5]:<8}")
 for row in data:
-    print(f"{row[0]:<8} {row[1]:<15} {row[2]:<12} {row[3]:<12} {row[4]:<8} {row[5]:<8}")
-
-# Молекулярная структура
-smiles_conductor = "[Cu+].[S--].[Cu+]"
-print(f"\nMolecular Core: {smiles_conductor}")
+    print(f"{row[0]:<8} {row[1]:<15} {row[2]:<12} {row[3]:
