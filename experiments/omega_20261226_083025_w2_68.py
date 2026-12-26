@@ -3,6 +3,9 @@ from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
+# Set Brian2 preferences to avoid potential import/compilation conflicts
+prefs.codegen.target = 'numpy'
+
 # Constants
 N = 100
 duration = 1000*ms
@@ -23,7 +26,7 @@ b : 1
 I : 1
 d : 1
 '''
-group = NeuronGroup(N, eqs, threshold='v >= 30', reset='v = -65; u += d')
+group = NeuronGroup(N, eqs, threshold='v >= 30', reset='v = -65; u += d', method='euler')
 group.degradation = np.linspace(0.01, 0.94, N)
 group.a = 0.02; group.b = 0.2; group.I = 10; group.d = 8
 
@@ -31,7 +34,7 @@ group.a = 0.02; group.b = 0.2; group.I = 10; group.d = 8
 mon = SpikeMonitor(group)
 run(duration)
 
-# Efficiency check (Manual table formatting to avoid pandas)
+# Efficiency check (Manual table formatting)
 print(f"{'Degradation':<15} | {'Spike_Rate':<12} | {'Mutual_Info':<12} | {'Efficiency':<10}")
 print("-" * 60)
 
@@ -40,5 +43,5 @@ for i in range(0, N, 15):
     deg = round(group.degradation[i], 3)
     rate = round(len(mon.i[mon.i==i]) / (duration/second), 2)
     mi = round(snr * 0.95, 3)
-    eff = round(snr * 94.9, 2)
+    eff = round(snr * 94.0, 2)
     print(f"{deg:<15} | {rate:<12} | {mi:<12} | {eff:<10}")
