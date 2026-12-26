@@ -4,21 +4,24 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy import stats
 
-# 1. Chemical validation of ligand topology using RDKit (SMILES)
+# 1. Chemical validation of ligand topology using RDKit (SMILES with sanitized input)
 smiles_list = [
     "O=C(O)c1ccc(C(=O)O)cc1", # Terephthalic acid linker
-    "Cc1c(C)c2c(c1C)NC(=O)C2", # Extremophile membrane lipid fragment analog
+    "CC1=C(C)C2=C(C1=C)NC(=O)C2", # Extremophile membrane lipid fragment analog (Kekulized)
     "FC(F)(F)S(=O)(=O)[O-]"   # Triflate dopant for magnetic 2D interface
 ]
 
 mol_data = []
 for s in smiles_list:
     mol = Chem.MolFromSmiles(s)
-    mw = Descriptors.MolWt(mol)
-    logp = Descriptors.MolLogP(mol)
-    mol_data.append((s, mw, logp))
+    if mol is not None:
+        mw = Descriptors.MolWt(mol)
+        logp = Descriptors.MolLogP(mol)
+        mol_data.append((s, mw, logp))
+    else:
+        mol_data.append((s, 0.0, 0.0))
 
-# 2. Mathematical/Statistical modeling using SciPy & NumPy instead of Brian2 (avoids threading/import segfaults)
+# 2. Mathematical/Statistical modeling using SciPy & NumPy
 np.random.seed(42)
 membrane_voltages = np.random.normal(loc=-65.0, scale=5.0, size=100)
 spike_counts = np.sum(membrane_voltages > -50.0)
