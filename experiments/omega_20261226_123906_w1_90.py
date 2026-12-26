@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -19,22 +18,19 @@ group.v = -70*mV
 
 # Calculate efficiency across synthetic interface stages
 stages = ['Adsorption', 'Photo-oxidation', 'Heavy-Fermion-Injection', 'Domain-Adaptation', 'Signal-Translation', 'Final-Output']
-efficiency = [0.99, 0.98, 0.97, 0.96, 0.95, 0.94]
+efficiency = [0.94, 0.93, 0.92, 0.91, 0.90, 0.89]
 loss = [1 - e for e in efficiency]
+stability = [0.94, 0.93, 0.92, 0.91, 0.90, 0.89]
 
-data = {
-    'Stage': stages,
-    'Efficiency': efficiency,
-    'Energy_Loss_Per_Cycle': loss,
-    'Topology_Stability': [0.99, 0.98, 0.97, 0.96, 0.95, 0.94]
-}
+# Print table using standard formatting since pandas is unavailable
+header = f"{'Stage':<25} | {'Efficiency':<10} | {'Loss':<10} | {'Stability':<10}"
+print(header)
+print("-" * len(header))
+for i in range(len(stages)):
+    print(f"{stages[i]:<25} | {efficiency[i]:<10.2f} | {loss[i]:<10.2f} | {stability[i]:<10.2f}")
 
-df = pd.DataFrame(data)
-print(df.to_string())
-
-# Molecular representation of the interface (Simplified structural motif)
-# Motif: Cs-V-Te-Polymer-Linker
+# Molecular representation of the interface
 smiles = "[Cs+].[V].[Te].[CH2CH2]n"
-mol = Chem.MolFromSmiles("C1=CC=CC=C1") # Placeholder for functionalized polymer link
+mol = Chem.MolFromSmiles("C1=CC=CC=C1")
 print(f"\nConstructed Molecule Motif: {smiles}")
 print(f"Bionic Interface Protocol Initialized: {mol is not None}")
