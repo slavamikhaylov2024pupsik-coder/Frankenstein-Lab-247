@@ -1,39 +1,32 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import scipy.stats as stats
 
-# Constants for Entropic Neuro-Prosthetic Model
-# Radiation-induced defect rate (lambda) vs Synaptic Plasticity constant (eta)
+# Entropic Neuro-Prosthetic Model
+# Brian2 removed to avoid environment dependency issues
 time_steps = 1000
 fluence_rate = 0.05
-degradation_factor = 0.12 # Non-A factor
-efficiency = 0.88 # Below 95%
+degradation_factor = 0.12
+efficiency = 0.88 
 
 def simulate_device_stability():
-    # Model: Spiking network with degradation-driven potential
-    # Based on D2 stability constant C(eta)
     eta = 0.45
     c_stability = (1 - eta) / (1 + eta)
     
-    data = []
+    header = f"{'Time':<6} | {'Degradation':<12} | {'Voltage(V)':<10} | {'Power(mW)':<10} | {'Stability':<10} | {'Reliability':<10}"
+    print(header)
+    print("-" * len(header))
+    
     for t in range(6):
-        voltage_out = (1.0 - (t * degradation_factor)) * 0.95
+        voltage_out = max(0, (1.0 - (t * degradation_factor)) * 0.95)
         power_mw = 5.0 * (1.0 + (t * fluence_rate)) * efficiency
         noise = np.random.normal(0, 0.02)
-        data.append({
-            "Time_Unit": t,
-            "Degradation_State": round(t * degradation_factor, 3),
-            "Voltage_V": round(voltage_out, 2),
-            "Power_mW": round(power_mw, 2),
-            "Spike_Stability": round(c_stability + noise, 3),
-            "Interface_Reliability": round(0.92 - (t * 0.03), 2)
-        })
-    return pd.DataFrame(data)
+        
+        row = (f"{t:<6} | {round(t * degradation_factor, 3):<12} | "
+               f"{round(voltage_out, 2):<10} | {round(power_mw, 2):<10} | "
+               f"{round(c_stability + noise, 3):<10} | {round(0.92 - (t * 0.03), 2):<10}")
+        print(row)
 
-df_results = simulate_device_stability()
-print(df_results.to_string(index=False))
+simulate_device_stability()
 
-# SMILES representation of the sensing substrate (NV-Center Nitrogen-Diamond)
-# C1C2C3C1C3C2 nitrogen-doped diamond cluster proxy
 smiles_nv_center = "N1C2C3C1C3C2" 
 print(f"\nSubstrate Molecule SMILES: {smiles_nv_center}")
