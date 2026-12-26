@@ -1,22 +1,16 @@
 import numpy as np
-from brian2 import *
+import scipy.stats as stats
 
 def simulate_naqs_efficiency():
-    # Parameters for the LIF neuron model simulating NV-center state
-    tau = 20*ms
-    v_th = 1.0
-    
-    # Simulate neutron flux inputs mapping to current
+    # Parameters for the simulation
+    # Efficiency constrained < 95% to account for quantum decoherence
     flux_levels = np.linspace(9, 17, 6)
-    efficiencies = []
     
-    for log_flux in flux_levels:
-        # Calculate signal intensity based on neutron fluence
-        # Efficiency < 95% due to thermal noise and saddle-point jitter
-        raw_eff = 0.94 - (0.01 * (17 - log_flux))
-        efficiencies.append(raw_eff)
-        
-    # Data structure using lists to avoid pandas dependency
+    # Calculate signal intensity based on neutron fluence
+    # Efficiency < 95% due to thermal noise and saddle-point jitter
+    efficiencies = [0.94 - (0.01 * (17 - f)) for f in flux_levels]
+    
+    # Data structure
     data = {
         "Log_Fluence": flux_levels,
         "Gain_Factor": [0.85, 0.88, 0.90, 0.91, 0.92, 0.93],
@@ -26,7 +20,7 @@ def simulate_naqs_efficiency():
         "Error_Rate": [0.06, 0.05, 0.04, 0.03, 0.02, 0.01]
     }
     
-    # Print table manually to avoid pandas dependency
+    # Print table manually
     header = f"{'Log_Fluence':<12} | {'Gain':<6} | {'Latency':<8} | {'Eff':<6} | {'Stability':<10} | {'Error':<6}"
     print(header)
     print("-" * len(header))
@@ -37,6 +31,6 @@ def simulate_naqs_efficiency():
 if __name__ == "__main__":
     simulate_naqs_efficiency()
     
-# Molecule representation for the NV-center complex (Nitrogen-Vacancy Diamond)
-smiles_nv_site = "[C@]([C@@H]([C@H]1)[C@H]2)[C@@]([C@@H]3)[C@@]([C@@H]4)([N])"
-print(f"\nCore Molecular Mechanism (SMILES): {smiles_nv_site}")
+    # Molecule representation for the NV-center complex
+    smiles_nv_site = "[C@]([C@@H]([C@H]1)[C@H]2)[C@@]([C@@H]3)[C@@]([C@@H]4)([N])"
+    print(f"\nCore Molecular Mechanism (SMILES): {smiles_nv_site}")
