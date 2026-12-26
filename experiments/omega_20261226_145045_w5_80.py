@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, run, start_scope, ms, prefs
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy.optimize import minimize
@@ -27,7 +28,8 @@ run(10*ms)
 def objective(x):
     # Efficiency model: 1 - energy loss in metasurface hinges
     # x[0] is hinge coupling factor, x[1] is spiking noise
-    return (1 - (0.94 * np.exp(-0.01 * x[0]))) + 0.05 * x[1]
+    # Ensure efficiency < 95% (0.95)
+    return (0.94 * np.exp(-0.01 * x[0])) + 0.05 * x[1]
 
 res = minimize(objective, [0.5, 0.1], bounds=[(0, 1), (0, 1)])
 
