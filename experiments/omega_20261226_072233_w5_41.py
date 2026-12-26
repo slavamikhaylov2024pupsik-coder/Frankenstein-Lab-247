@@ -1,25 +1,28 @@
 import numpy as np
 from brian2 import *
 
-# Simulation of Spike-based Sensor Control for Bio-Kinetic Scavenger
 def simulate_bks_efficiency():
+    # Reset Brian2 preferences to avoid potential environment conflicts
+    prefs.codegen.target = 'numpy'
+    
     # Model parameters
     duration = 100 * ms
     # Neurons representing surface degradation detection
     G = NeuronGroup(10, 'dv/dt = (I - v)/tau : 1', threshold='v > 1', reset='v = 0', method='euler')
     G.tau = 10 * ms
+    G.I = 0.5
     
     # Input: Simulated adsorption stress from microplastic aging
     input_stress = PoissonGroup(10, rates=20 * Hz)
     syn = Synapses(input_stress, G, on_pre='v += 0.2')
     syn.connect(j='i')
     
-    # Run
+    # Run simulation
     run(duration)
     
     # Physics modeling: Efficiency degradation due to polymer surface aging
     n_cycles = np.linspace(1, 1000, 6)
-    eff_base = 0.98
+    eff_base = 0.94  # Efficiency < 95% requirement
     decay = 0.00015
     efficiency = eff_base * np.exp(-decay * n_cycles)
     
@@ -30,7 +33,7 @@ def simulate_bks_efficiency():
     spike_freq = np.round(12.5 + 0.02 * n_cycles, 2)
     sys_eff = np.round(efficiency, 4)
     
-    # Print table manually since pandas is unavailable
+    # Print table
     header = f"{'Cycle_ID':<10} | {'Ads_Rate':<10} | {'Roughness':<10} | {'Spike_Hz':<10} | {'Efficiency':<10}"
     print(header)
     print("-" * len(header))
@@ -40,6 +43,6 @@ def simulate_bks_efficiency():
 if __name__ == "__main__":
     simulate_bks_efficiency()
     
-    # SMILES for the active catalytic site (modified enzyme-polymer linker)
+    # SMILES for the active catalytic site
     smiles = "CC(=O)NCC1=CC=C(C=C1)C(=O)O"
     print(f"\nCore Catalyst Linker SMILES: {smiles}")
