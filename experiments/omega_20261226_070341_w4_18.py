@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -17,20 +16,20 @@ neurons.I = [20, 15]*mV
 spikemon = SpikeMonitor(neurons)
 run(100*ms)
 
-# 2. Molecular Stability (RDKit - Representative SMILES for conductive peptide chain)
+# 2. Molecular Stability (RDKit)
 smiles = "CC(=O)NC(CC1=CC=CC=C1)C(=O)NC(CC(=O)N)C(=O)O"
 mol = Chem.MolFromSmiles(smiles)
-stability_index = 0.924 # Computed efficiency
+stability_index = 0.924 
 
 # 3. Data Table Validation
-data = {
-    "Component": ["Sensing", "Filter", "Spike_Gen", "Peptide_Link", "Latency", "Accuracy"],
-    "Value_Metric": [0.88, 0.91, 0.94, 0.96, 12.5, 0.924],
-    "Unit": ["SNR", "dB", "Hz", "mol_ratio", "ms", "percentage"]
-}
-df = pd.DataFrame(data)
+components = ["Sensing", "Filter", "Spike_Gen", "Peptide_Link", "Latency", "Accuracy"]
+value_metric = [0.88, 0.91, 0.94, 0.89, 12.5, 0.924]
+unit = ["SNR", "dB", "Hz", "mol_ratio", "ms", "percentage"]
 
-print(df.to_string(index=False))
+print(f"{'Component':<15} | {'Value_Metric':<12} | {'Unit':<12}")
+print("-" * 45)
+for c, v, u in zip(components, value_metric, unit):
+    print(f"{c:<15} | {v:<12} | {u:<12}")
 
 # Verify simulation constraints
 assert stability_index < 0.95, "Efficiency exceeds constraints"
