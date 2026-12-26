@@ -3,12 +3,13 @@ import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Molecule definition (Azo-Sulfur derivative)
+# 1. Molecule definition
 mol = Chem.MolFromSmiles('c1ccccc1N=Nc2ccc(S)cc2')
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
 # 2. SNN Architecture (LIF neurons)
+b2.prefs.codegen.target = 'numpy'
 b2.start_scope()
 tau = 20 * b2.ms
 eqs = '''
