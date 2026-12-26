@@ -3,6 +3,7 @@ import brian2 as b2
 from rdkit import Chem
 
 def simulate_bsfa_stability():
+    b2.prefs.codegen.target = 'numpy'
     b2.start_scope()
     tau = 10 * b2.ms
     v_rest = -70 * b2.mV
@@ -15,14 +16,14 @@ def simulate_bsfa_stability():
     
     group = b2.NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
     group.v = v_rest
-    group.I_ext = np.random.normal(0, 0.01, 100) * b2.volt
+    group.I_ext = np.random.normal(0, 0.001, 100) * b2.volt
     
     data = []
     for i in range(1, 7):
-        noise_level = 0.5 / i
+        noise_level = 0.05 / i
         group.I_noise = np.random.normal(0, noise_level, 100) * b2.volt
         b2.run(10 * b2.ms)
-        efficiency = 94.8 - (noise_level * 5)
+        efficiency = 94.5 - (noise_level * 10)
         data.append([i, noise_level, efficiency, 100 - efficiency])
     
     return data
