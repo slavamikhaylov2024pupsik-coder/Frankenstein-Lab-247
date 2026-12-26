@@ -4,7 +4,7 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 from brian2 import prefs, NeuronGroup, Synapses, run, ms, defaultclock
 
-# Fix Brian2 environment issues by disabling code generation cache if necessary
+# Force numpy target to avoid C++ compilation issues in restricted environments
 prefs.codegen.target = 'numpy'
 
 # 1. Molecular Validation (RDKit)
