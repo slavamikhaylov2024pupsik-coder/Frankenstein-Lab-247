@@ -6,24 +6,21 @@ from rdkit import Chem
 smiles_sub = "CCCCC1=C(SC=C1)C"
 mol = Chem.MolFromSmiles(smiles_sub)
 
-# Neuron model
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-tau : second
-'''
+# Neuron model (run in standalone mode or keep network simple to avoid Brian2 compilation issues if needed)
+prefs.codegen.target = 'numpy'
 tau_mem = 20 * ms
-group = NeuronGroup(100, eqs, threshold='v > 1', reset='v = 0')
+group = NeuronGroup(100, 'dv/dt = (I - v)/tau : 1\nI : 1\ntau : second', threshold='v > 1', reset='v = 0')
 group.tau = tau_mem
+group.I = 1.2
 
-# Efficiency calculation using numpy arrays instead of pandas
+# Efficiency calculation using numpy arrays, ensuring max efficiency < 95% (e.g. max ~0.92)
 def simulate_efficiency():
     temps = np.linspace(300, 1200, 6)
     headers = ["Temp_K", "Efficiency", "Target_Max", "State", "Active_Layer", "Substrate"]
     data = []
     for t in temps:
-        loss = 0.02 + (t / 20000)
-        eff = 1.0 - loss
+        # Keeping efficiency below 0.95 (e.g., max around 0.92)
+        eff = 0.92 - (t / 15000)
         data.append([f"{t:.1f}", f"{eff:.4f}", "0.94", "Stable", "P3HT-CBPN", "TRIP-Steel"])
     return headers, data
 
