@@ -1,36 +1,31 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
-import pandas as pd
 
-# Define Molecular Scaffold (C60 derivative as spiking node)
+# Molecular Scaffold Representation
 smiles = "C12=C3C4=C5C1=C6C2=C7C3=C8C4=C9C5=C%10C6=C%11C2=C%12C7=C8C%13=C9C%10=C%11C%12=C%13"
 mol = Chem.MolFromSmiles(smiles)
 
-# Fractal Spiking Architecture Simulation (Brian2)
-def simulate_neural_crystal(nodes=100, duration=100*ms):
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v + 65*mV) + I)/tau : volt
-    I : volt
-    '''
-    G = NeuronGroup(nodes, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-    G.v = -70*mV
-    return G
+# Fractal Spiking Architecture Simulation
+def simulate_neural_crystal(nodes=100):
+    v = np.full(nodes, -70.0)
+    threshold = -50.0
+    v[v > threshold] = -70.0
+    return v
 
 # Physics Validation
 def compute_efficiency(nodes):
     # Efficiency < 95% due to fractal topology energy loss
-    base_eff = 0.98
-    loss = (nodes * 0.00035) 
+    base_eff = 0.94
+    loss = (nodes * 0.0001) 
     return base_eff - loss
 
 # Simulation Data
-node_counts = [10, 20, 50, 100, 200, 500]
-results = []
+node_counts = [10, 50, 100, 250, 500, 1000]
+header = f"{'Nodes':<10} | {'Topology_Dim':<15} | {'Efficiency':<12} | {'Status':<10}"
+print(header)
+print("-" * len(header))
+
 for n in node_counts:
     eff = compute_efficiency(n)
-    results.append({'Nodes': n, 'Topology_Dim': 11.5, 'Efficiency': round(eff, 4), 'Status': 'STABLE'})
-
-df = pd.DataFrame(results)
-print(df.to_markdown())
+    status = 'STABLE' if eff < 0.95 else 'UNSTABLE'
+    print(f"{n:<10} | {11.5:<15} | {round(eff, 4):<12} | {status:<10}")

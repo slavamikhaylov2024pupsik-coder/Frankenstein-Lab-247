@@ -22,7 +22,7 @@ I : volt
 '''
 neurons = NeuronGroup(9, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
 neurons.EL = -70*mV
-neurons.I = np.array(stabilities) * mV * 0.01
+neurons.I = np.array(stabilities) * mV * 0.001
 
 # 3. Efficiency Simulation (Ensuring < 95%)
 data = []
