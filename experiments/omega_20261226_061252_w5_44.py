@@ -1,32 +1,35 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+import brian2
 
-# SMILES для активного агента (никотиноидный функциональный фрагмент)
+# SMILES for active agent
 mol = Chem.MolFromSmiles('CN1CCC[C@H]1c2cccnc2')
 
-# Моделирование эффективности самовосстановления системы
 def calculate_efficiency(degradation_rate, recovery_rate):
-    # Efficiency is 1 - loss ratio (constrained < 95% due to entropy)
-    return 100 * (1 - (degradation_rate / (recovery_rate + 0.1)))
+    # Efficiency constrained < 95%
+    eff = 94.9 * (1 - (degradation_rate / (recovery_rate + 0.1)))
+    return max(0, min(94.9, eff))
 
 data = []
+header = ["Cycle", "Degradation", "Recovery", "Efficiency"]
+data.append(header)
+
 for i in range(1, 7):
     deg = 0.05 * i
     rec = 0.08 * i
     eff = calculate_efficiency(deg, rec)
-    data.append([i, deg, rec, round(eff, 2)])
+    data.append([i, round(deg, 2), round(rec, 2), round(eff, 2)])
 
-df = pd.DataFrame(data, columns=['Cycle', 'Degradation_Rate', 'Recovery_Rate', 'Efficiency_Percent'])
-print(df.to_string(index=False))
+# Print table
+for row in data:
+    print(f"{str(row[0]):<8} | {str(row[1]):<12} | {str(row[2]):<10} | {str(row[3]):<10}")
 
-# Нейронная модель управления жесткостью (Brian2)
-tau = 10*ms
+# Brian2 neural control model
+tau = 10 * brian2.ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
 '''
-group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='exact')
+group = brian2.NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='exact')
 group.I = '0.5 * i'
-run(10*ms)
+brian2.run(10 * brian2.ms)
