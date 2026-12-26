@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Parameters for the self-degrading spiking system
@@ -31,10 +30,16 @@ def simulate_cycle(steps=6):
             "Efficiency": round(efficiency, 4),
             "System_State": "Active_Degradation" if efficiency < 0.90 else "Stable_Fusion"
         })
-    return pd.DataFrame(data)
+    return data
 
-df = simulate_cycle()
-print(df.to_string(index=False))
+rows = simulate_cycle()
+
+# Print formatted table without pandas
+header = f"{'Cycle':<8} | {'LIDT_Damage':<12} | {'Neural_Gain':<12} | {'Efficiency':<12} | {'System_State':<18}"
+print(header)
+print("-" * len(header))
+for r in rows:
+    print(f"{r['Cycle']:<8} | {r['LIDT_Damage']:<12} | {r['Neural_Gain']:<12} | {r['Efficiency']:<12} | {r['System_State']:<18}")
 
 # Formula for the physical coupling (LIDT vs DE)
 # DE = Efficiency, LIDT = Damage Threshold
