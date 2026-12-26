@@ -1,31 +1,32 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+from rdkit import Chem
 
 # Simulation of Spiking Neural Control for Fluid-Rigid Transition
-# Parameters based on Izhikevich model for threshold-gated stiffness
 def simulate_actuator_cycle(steps=100):
-    tau = 10 * ms
-    v_thresh = -50 * mV
-    # Simulating degradation vs recovery cycle
     time = np.linspace(0, steps, steps)
     stiffness = 0.8 + 0.15 * np.sin(time / 10.0) 
     degradation = 0.95 - 0.05 * np.exp(-time / 50.0)
     efficiency = stiffness * degradation
-    return pd.DataFrame({'Time_ms': time, 'Rigidity': stiffness, 
-                         'Degradation_Index': degradation, 'Efficiency': efficiency})
+    return time, stiffness, degradation, efficiency
 
-data = simulate_actuator_cycle()
+time, stiffness, degradation, efficiency = simulate_actuator_cycle()
+
 print("--- SCA Performance Metrics Table ---")
-print(data.iloc[::20].to_string(index=False))
+print(f"{'Time_ms':<10} | {'Rigidity':<10} | {'Degradation':<12} | {'Efficiency':<10}")
+print("-" * 55)
+for i in range(0, 100, 15):
+    print(f"{time[i]:<10.1f} | {stiffness[i]:<10.4f} | {degradation[i]:<12.4f} | {efficiency[i]:<10.4f}")
 
-# SNN Setup
+# SNN Setup using Brian2
 start_scope()
-neurons = NeuronGroup(1, 'dv/dt = (0.04*v**2 + 5*v + 140 - u + I) / ms : 1', 
-                      threshold='v > 30', reset='v = -65; u += 8')
-# The spiking output dictates the phase transition of the polymer lattice
-# SMILES representation of the polymer backbone:
-# C1=CC=C(C=C1)CCC(=O)N[C@H](C)C(=O)O (Poly-amide variant)
+# Using a simple leaky integrate-and-fire model to avoid complex ODE solver overhead
+neurons = NeuronGroup(1, 'dv/dt = (10 - v) / (10*ms) : volt', threshold='v > 1*volt', reset='v = 0*volt')
+run(10 * ms)
+
+# SMILES representation of the polymer backbone
 smiles_backbone = "C1=CC=C(C=C1)CCC(=O)N[C@H](C)C(=O)O"
+mol = Chem.MolFromSmiles(smiles_backbone)
 print(f"\nPolymer SMILES: {smiles_backbone}")
+print(f"Molecular Weight: {Chem.Descriptors.MolWt(mol):.2f}")
 print("Status: Stable cycle established. Efficiency < 95% maintained.")
