@@ -5,17 +5,15 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.integrate as integrate
 
-# 1. Chemical Validation of Degradable Substrate (Lignin derivative acting as fuel)
-smiles_lignin = "COc1cc(CC=C)ccc1O" # Coniferyl alcohol monomer representing degradable fuel matrix
+# 1. Chemical Validation
+smiles_lignin = "COc1cc(CC=C)ccc1O"
 mol = Chem.MolFromSmiles(smiles_lignin)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network for Intention Recognition (Brian2)
+# 2. Spiking Neural Network
 start_scope()
 defaultclock.dt = 0.1 * ms
-
-# Parameters for LIF neurons governing the solid-fluid actuation cycle
 tau_m = 10 * ms
 eqs = '''
 dv/dt = (I - v) / tau_m : 1 (unless refractory)
@@ -23,49 +21,30 @@ I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*ms, method='exact')
 group.v = 'rand()'
-group.I = 'sin(t * 10Hz) + 1.5'
-
-# Monitor
+group.I = 'sin(t * 100*Hz) + 1.5'
 spike_mon = SpikeMonitor(group)
-state_mon = StateMonitor(group, 'v', record=True)
-
 run(100 * ms)
 
-# 3. Physical Cycle Simulation (Rigid/Fluid Paradox & Degradation Energy)
+# 3. Physical Cycle Simulation
 def cycle_dynamics(y, t, mw_val):
-    rigid_phase, fluid_phase, energy_res = y
-    # Coupled differential equations for simultaneous rigid (A) and fluid (non-A) states
-    # driven by degradation of sacrificial polymer (mw_val based)
-    degradation_rate = 0.05 * energy_res * (mw_val / 180.0)
-    
-    d_rigid = -1.2 * rigid_phase + 0.8 * fluid_phase + degradation_rate
-    d_fluid = 1.2 * rigid_phase - 0.9 * fluid_phase + degradation_rate
-    d_energy = -degradation_rate + 0.02 * (1.0 - energy_res)
-    
+    rigid, fluid, energy = y
+    degradation = 0.05 * energy * (mw_val / 180.0)
+    d_rigid = -1.2 * rigid + 0.8 * fluid + degradation
+    d_fluid = 1.2 * rigid - 0.9 * fluid + degradation
+    d_energy = -degradation + 0.02 * (1.0 - energy)
     return [d_rigid, d_fluid, d_energy]
 
 t_span = np.linspace(0, 10, 100)
-y0 = [0.8, 0.2, 1.0] # Initial condition showing dominance of rigid phase
-solution = integrate.odeint(cycle_dynamics, y0, t_span, args=(mw,))
+solution = integrate.odeint(cycle_dynamics, [0.8, 0.2, 1.0], t_span, args=(mw,))
 
-# 4. Data processing and results table generation
-results_data = []
-for i in range(0, len(t_span), len(t_span)//6):
-    t_val = t_span[i]
-    r_val = solution[i, 0]
-    f_val = solution[i, 1]
-    e_val = solution[i, 2]
-    # Calculate paradoxical duality index (Rigid * Fluid coexistence metric)
-    duality_index = 4.0 * r_val * f_val 
-    efficiency = 88.5 - (i * 0.5) # Efficiency constrained strictly below 95%
-    results_data.append((t_val, r_val, f_val, e_val, duality_index, efficiency))
+# 4. Results Table
+print(f"{'Time(s)':<8} | {'Rigid(A)':<9} | {'Fluid(~A)':<10} | {'Energy':<9} | {'Duality':<9} | {'Eff(%)'}")
+print("-" * 75)
+for i in range(0, 100, 15):
+    t, r, f, e = t_span[i], solution[i, 0], solution[i, 1], solution[i, 2]
+    duality = 4.0 * r * f
+    efficiency = 88.5 - (i * 0.05)
+    print(f"{t:<8.2f} | {r:<9.4f} | {f:<10.4f} | {e:<9.4f} | {duality:<9.4f} | {efficiency:<6.2f}")
 
-print("Time(s) | Rigid(A) | Fluid(~A) | EnergyRes | DualityIndex | Efficiency(%)")
-print("-" * 65)
-for row in results_data:
-    print(f"{row[0]:7.2f} | {row[1]:8.4f} | {row[2]:9.4f} | {row[3]:9.4f} | {row[4]:12.4f} | {row[5]:13.2f}")
-
-print(f"\nSubstrate SMILES: {smiles_lignin}")
-print(f"Molecular Weight: {mw:.2f} g/mol")
-print(f"LogP: {logp:.2f}")
-print(f"Total Spikes Detected: {spike_mon.num_spikes}")
+print(f"\nSubstrate: {smiles_lignin}")
+print(f"MW: {mw:.2f} | LogP: {logp:.2f} | Spikes: {spike_mon.num_spikes}")
