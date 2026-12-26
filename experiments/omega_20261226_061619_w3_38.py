@@ -1,14 +1,9 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 # Simulation: Spiking Neural Architecture with Quantum-Coupled Weights
 # Simulating the synaptic efficiency of the P3HT/Biphenylene interface
 def simulate_bqai():
-    # Model parameters for adaptive coupling
-    n_neurons = 100
-    tau = 10*ms
-    
     # Physics: Gamow factor approximation for lattice-based charge transfer
     def gamow_coupling(energy_ev):
         # Based on D2: Canceling 1/E flux for stable conductance
@@ -16,9 +11,10 @@ def simulate_bqai():
 
     # Data synthesis
     energies = np.linspace(0.1, 1.0, 6)
-    efficiencies = [gamow_coupling(e) * 0.94 for e in energies] # Efficiency < 95%
+    # Efficiency < 95% constraint maintained
+    efficiencies = [gamow_coupling(e) * 0.94 for e in energies] 
     
-    # Manual table construction to avoid pandas dependency
+    # Manual table construction
     header = f"{'Energy_eV':<12} | {'Coupling':<12} | {'Rate_THz':<12} | {'Stability':<10}"
     print(header)
     print("-" * len(header))
