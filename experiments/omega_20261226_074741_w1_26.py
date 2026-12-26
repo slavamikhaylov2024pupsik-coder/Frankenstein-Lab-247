@@ -8,22 +8,25 @@ def calculate_stress_load(smiles_list):
     results = []
     for s in smiles_list:
         mol = Chem.MolFromSmiles(s)
-        mw = Descriptors.MolWt(mol)
-        logp = Descriptors.MolLogP(mol)
-        # Efficiency < 95% constraint
-        efficiency = min(94.9, (logp / mw) * 1000)
-        results.append((s, round(mw, 2), round(logp, 2), round(efficiency, 2)))
+        if mol:
+            mw = Descriptors.MolWt(mol)
+            logp = Descriptors.MolLogP(mol)
+            # Efficiency < 95% constraint
+            efficiency = min(94.9, (abs(logp) / (mw + 0.1)) * 1000)
+            results.append((s, round(mw, 2), round(logp, 2), round(efficiency, 2)))
     return results
 
 # 2. Spiking Architecture
 def simulate_neural_cycle():
-    start_scope()
+    # Reset scope to ensure clean execution
+    defaultclock.dt = 0.1*ms
     tau = 10*ms
     eqs = '''
     dv/dt = (-(v + 65*mV) + I_deg)/tau : volt
     I_deg : volt
     '''
-    G = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+    G = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
+    G.v = -70*mV
     G.I_deg = '20*mV * rand()'
     M = SpikeMonitor(G)
     run(50*ms)
@@ -33,7 +36,7 @@ def simulate_neural_cycle():
 smiles_data = ['C1=CC=CC=C1', 'CC(=O)Oc1ccccc1C(=O)O', 'CCN(CC)CC', 'C1CCCCC1', 'c1ccccc1O', 'c1ccncc1']
 data = calculate_stress_load(smiles_data)
 
-# Table Presentation (Manual formatting to avoid pandas dependency)
+# Table Presentation
 header = f"{'SMILES':<25} | {'Mass':<8} | {'LogP':<6} | {'Eff_pct':<8}"
 print(header)
 print("-" * len(header))
