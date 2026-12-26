@@ -1,6 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, SpikeMonitor, run, start_scope, ms, mV
+
+# Fix Brian2 environment issues by disabling code generation cache if necessary
+prefs.codegen.target = 'numpy'
 
 # 1. Molecule: Modified POLYSAC unit (Vinyl-Tetrasiloxane-Carbonate)
 smiles_core = "C=C[Si](C)(C)O[Si](C)(C)OC(=O)O[Si](C)(C)O[Si](C)(C)C=C"
@@ -11,18 +14,18 @@ def simulate_interface(neurons=10):
     start_scope()
     tau = 10*ms
     eqs = '''
-    dv/dt = (-(v-ER) + I)/tau : volt
+    dv/dt = (-(v - ER) + I)/tau : volt
     ER : volt
     I : volt
     '''
-    group = NeuronGroup(neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+    group = NeuronGroup(neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
     group.ER = -70*mV
     group.I = 20*mV
     M = SpikeMonitor(group)
     run(100*ms)
     return M.num_spikes
 
-# 3. Efficiency Table Construction (Manual formatting to avoid pandas)
+# 3. Efficiency Table Construction
 headers = ["Component", "Conductivity_S", "Energy_Efficiency_Perc", "Entropy_Rate_J_K"]
 data = [
     ['Polysiloxane_Matrix', 1e-9, 94.2, 0.02],
