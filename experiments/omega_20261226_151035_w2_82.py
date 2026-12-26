@@ -2,7 +2,7 @@ import numpy as np
 from brian2 import *
 from rdkit import Chem
 
-# Reset Brian2 scope to prevent initialization errors
+# Initialize Brian2 scope safely
 start_scope()
 
 # Define the Molecular Motif
