@@ -1,7 +1,7 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.integrate import odeint
 
 smiles_list = [
     "c1ccc2c(c1)ccc3c2cccc3", 
@@ -17,19 +17,18 @@ for i, sm in enumerate(smiles_list):
     tpsa = Descriptors.TPSA(mol)
     mol_data.append((f"Molecule_{i+1}", sm, round(mw, 2), round(logp, 2), round(tpsa, 2)))
 
-defaultclock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = (I - v) / tau : 1 (unless refractory)
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-group.I = '1.2 * rand()'
+def neuron_model(v, t, I, tau):
+    dvdt = (I - v) / tau
+    return dvdt
 
-mon = SpikeMonitor(group)
-run(50 * ms)
-spikes_count = len(mon.t)
+t_eval = np.linspace(0, 50, 100)
+spikes_count = 0
+v_init = 0.0
+for t_val in t_eval:
+    v_init += (1.2 - v_init) / 10.0 * 0.5
+    if v_init > 0.8:
+        spikes_count += 1
+        v_init = 0.0
 
 strain_levels = np.array([0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0])
 mobility_cnt = 45.0 * np.exp(-strain_levels / 120.0) 
