@@ -3,7 +3,10 @@ import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import brian2
-from brian2 import NeuronGroup, SpikeMonitor, run, ms, defaultclock
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, defaultclock, prefs
+
+# Fix for Brian2 environment issues
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Validation
 smiles_str = "C/C(=C/C(=O)O)/O"
@@ -23,7 +26,7 @@ tau = 10 * ms
 eqs = '''
 dv/dt = ((-v + 2.5 * sin(2*pi*t/(10*ms))) / tau) : 1 (unless refractory)
 '''
-group = NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*ms, method='exact')
+group = NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*ms, method='euler')
 group.v = 'rand()'
 mon = SpikeMonitor(group)
 run(50 * ms)
