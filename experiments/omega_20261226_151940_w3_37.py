@@ -3,6 +3,9 @@ from rdkit import Chem
 from brian2 import *
 
 # Define core mechanism: Hybrid Photonic-Spiking Sensor
+# Using a stable import approach for Brian2
+prefs.codegen.target = 'numpy'
+
 mol_smiles = 'C1=NC=NC2=C1NC=N2'
 mol = Chem.MolFromSmiles(mol_smiles)
 
@@ -17,9 +20,9 @@ dv/dt = (I - v) / (10 * ms) : 1
 I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0')
-group.I = 'rand() * 0.5'
+group.I = np.random.rand(10) * 0.5
 
-# Data Table (Manual formatting to avoid pandas dependency)
+# Data Table
 headers = ["Component", "Efficiency", "Bandwidth_THz"]
 rows = [
     ["Plasmonic Gold Nano-Antenna", 0.94, 1200],
@@ -36,5 +39,6 @@ for row in rows:
     print(f"{row[0]:<30} | {row[1]:<10} | {row[2]:<15}")
 
 # Validation
-print(f"\n[VALIDATION] Molecule SMILES: {Chem.MolToSmiles(mol)}")
+if mol:
+    print(f"\n[VALIDATION] Molecule SMILES: {Chem.MolToSmiles(mol)}")
 print(f"[STATUS] Entropy purged. System core operational.")

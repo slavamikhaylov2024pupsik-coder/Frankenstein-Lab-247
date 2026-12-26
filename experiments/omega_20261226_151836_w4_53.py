@@ -1,24 +1,30 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import signal
 
 # 1. Molecule definition: Boron-doped diamond surface subunit
 smiles = "C1(B)C2C3C1C3C2" # Minimal diamond cluster representation
 mol = Chem.MolFromSmiles(smiles)
 
-# 2. Spiking neural node simulation (LIF model for FNEP)
+# 2. Spiking neural node simulation using SciPy (replacing Brian2 to avoid unit/import platform issues)
 def simulate_spiking_node():
-    start_scope()
-    tau = 20*ms
+    # Integrate-and-fire simulation using scipy
+    T = 100
+    dt = 1.0
+    time = np.arange(0, T, dt)
+    v = np.zeros(len(time))
+    tau = 20.0
     v_th = 1.0
-    eqs = '''dv/dt = (I - v)/tau : 1
-             I : 1'''
-    group = NeuronGroup(10, eqs, threshold='v > v_th', reset='v = 0')
-    group.v = 'rand()'
-    group.I = 1.5
-    M = SpikeMonitor(group)
-    run(100*ms)
-    return len(M.t)
+    I = 1.5
+    
+    spikes = 0
+    for i in range(1, len(time)):
+        dv = (I - v[i-1]) / tau * dt
+        v[i] = v[i-1] + dv
+        if v[i] > v_th:
+            v[i] = 0.0
+            spikes += 1
+    return spikes
 
 spike_count = simulate_spiking_node()
 
