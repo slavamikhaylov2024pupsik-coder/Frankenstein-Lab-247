@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -24,20 +23,18 @@ group.I = weights
 mon = SpikeMonitor(group)
 run(100*ms)
 
-# Performance Table
-data = {
-    "Element_ID": ["H-Core", "C-Link", "O-Gate", "N-Buff", "Periodic-S", "Trash-Sink"],
-    "Efficiency": [94.2, 93.8, 92.5, 91.0, 94.0, 0.01],
-    "Threshold": [0.1, 0.2, 0.3, 0.4, 0.5, 0.9],
-    "Spike_Count": [
-        np.sum(mon.i == 0), np.sum(mon.i == 1), 
-        np.sum(mon.i == 2), np.sum(mon.i == 3), 
-        np.sum(mon.i == 4), 0
-    ]
-}
+# Performance Table Data
+ids = ["H-Core", "C-Link", "O-Gate", "N-Buff", "Periodic-S", "Trash-Sink"]
+effs = [94.2, 93.8, 92.5, 91.0, 94.0, 0.01]
+thresh = [0.1, 0.2, 0.3, 0.4, 0.5, 0.9]
+spikes = [np.sum(mon.i == i) if i < 5 else 0 for i in range(6)]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Print table using standard formatting
+header = f"{'Element_ID':<12} | {'Efficiency':<10} | {'Threshold':<10} | {'Spike_Count':<10}"
+print(header)
+print("-" * len(header))
+for i in range(6):
+    print(f"{ids[i]:<12} | {effs[i]:<10.1f} | {thresh[i]:<10.1f} | {spikes[i]:<10}")
 
 # Verification Formula
 def verify_efficiency(loss, total):
