@@ -1,7 +1,8 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+import brian2
+from brian2 import ms, mV, volt, NeuronGroup, start_scope
 
 # 1. Molecular Modeling
 smiles = "C1=CC(=CC=C1C(F)(F)F)O"
@@ -12,8 +13,7 @@ mw = Descriptors.MolWt(mol)
 start_scope()
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-v_rest) + I_ext + I_noise)/tau : volt
-I_noise = xi*volt*ms**-0.5 : volt
+dv/dt = (-(v-v_rest) + I_ext)/tau : volt
 I_ext : volt
 v_rest : volt
 '''
@@ -21,7 +21,7 @@ G = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='eul
 G.v = -70*mV
 G.v_rest = -70*mV
 
-# 3. Efficiency Table Simulation (Using lists/formatting instead of pandas)
+# 3. Efficiency Table Simulation
 epochs = [1, 2, 3, 4, 5, 6]
 toxin = [12.5, 10.2, 8.4, 6.1, 4.2, 2.5]
 sync = [0.42, 0.55, 0.68, 0.79, 0.88, 0.92]
