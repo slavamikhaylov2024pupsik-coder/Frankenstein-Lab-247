@@ -6,6 +6,7 @@ import pandas as pd
 
 # 1. Spiking Neural Architecture (Brian2)
 def simulate_neural_interface():
+    b2.prefs.codegen.target = 'numpy'
     b2.start_scope()
     tau = 10 * b2.ms
     v_rest = -70 * b2.mV
