@@ -1,8 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, mV, NeuronGroup
 
-# Define molecular scaffold for the spiking-photonic interface
+# Define molecular scaffold
 mol = Chem.MolFromSmiles('O=C(O)C1=CC=CC=C1')
 
 # Spiking node simulation parameters (LIF model)
@@ -12,7 +13,7 @@ v_thresh = -50*mV
 eqs = '''
 dv/dt = -(v - v_rest)/tau : volt
 '''
-G = NeuronGroup(10, eqs, threshold='v>v_thresh', reset='v=v_rest')
+G = NeuronGroup(10, eqs, threshold='v>v_thresh', reset='v=v_rest', method='exact')
 G.v = -70*mV
 
 # Data table: Efficiency vs. Fractal Complexity (Efficiency < 95%)
