@@ -1,13 +1,12 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
 def simulate_system():
-    # Reset Brian2 preferences to avoid potential environment conflicts
+    # Reset Brian2 preferences
     prefs.codegen.target = 'numpy'
     
-    # Define spiking model for GaN switching
+    # Define spiking model
     tau = 10*ms
     eqs = '''
     dv/dt = (I - v)/tau : 1
@@ -21,18 +20,22 @@ def simulate_system():
     efficiency = 0.94 - (0.01 * np.exp(-0.1 * t))
     stability = 0.85 + (0.05 * np.sin(t))
     
-    data = {
-        "Time_Step": t,
-        "Degradation_Rate": 0.05 * np.exp(-t/20),
-        "Capacity_pF": 1.2 + 0.1 * np.random.rand(6),
-        "Efficiency": efficiency,
-        "Stability": stability,
-        "Conflict_Res": [0.91, 0.92, 0.91, 0.93, 0.92, 0.91]
-    }
-    return pd.DataFrame(data)
+    # Manual table construction to avoid pandas dependency
+    headers = ["Time", "Degradation", "Capacity", "Efficiency", "Stability"]
+    data = np.column_stack((
+        t, 
+        0.05 * np.exp(-t/20), 
+        1.2 + 0.1 * np.random.rand(6), 
+        efficiency, 
+        stability
+    ))
+    
+    print(f"{headers[0]:<10} | {headers[1]:<12} | {headers[2]:<10} | {headers[3]:<10} | {headers[4]:<10}")
+    print("-" * 65)
+    for row in data:
+        print(f"{row[0]:<10.1f} | {row[1]:<12.4f} | {row[2]:<10.4f} | {row[3]:<10.4f} | {row[4]:<10.4f}")
 
-df = simulate_system()
-print(df.to_string(index=False))
+simulate_system()
 
 # Molecular Gate Descriptor
 mol = Chem.MolFromSmiles('NCCN[Si]([Ga])(C)C')

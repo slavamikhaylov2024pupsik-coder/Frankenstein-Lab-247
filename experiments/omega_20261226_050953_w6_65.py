@@ -1,22 +1,24 @@
 import numpy as np
-from brian2 import *
+from brian2 import ms, second, NeuronGroup, Synapses, run
 from rdkit import Chem
 
-# Define the spike-timing-dependent plasticity (STDP) parameters
-tau_pre = 20*ms
-tau_post = 20*ms
+# Simulation parameters
+tau_pre = 20 * ms
+tau_post = 20 * ms
 A_pre = 0.01
 A_post = -A_pre * 1.05
 
-# Simulation parameters
+# Define NeuronGroup with valid Brian2 syntax
 N = 100
+tau = 10 * ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
-tau : second
 I : 1
 '''
+neurons = NeuronGroup(N, eqs, threshold='v > 1', reset='v = 0', method='euler')
+neurons.I = 'rand()'
 
-# Data structure using standard lists to avoid pandas dependency
+# Data structure
 headers = ["Component", "Efficiency_Percent", "Latency_ms", "Stability_Index"]
 data = [
     ["Memristor_Crossbar", 92.1, 0.5, 0.98],
@@ -27,13 +29,14 @@ data = [
     ["Thermal_Sink", 87.4, 5.0, 0.88]
 ]
 
-# Print table using formatted strings
+# Print table
 print(f"{headers[0]:<20} | {headers[1]:<18} | {headers[2]:<10} | {headers[3]:<15}")
 print("-" * 75)
 for row in data:
     print(f"{row[0]:<20} | {row[1]:<18} | {row[2]:<10} | {row[3]:<15}")
 
-# SMILES representation of the core inorganic substrate
-mol_smiles = "[W]=O.O=[W]"
+# RDKit processing
+mol_smiles = "O=[W]=O"
 mol = Chem.MolFromSmiles(mol_smiles)
-print(f"\nCore Substrate SMILES: {Chem.MolToSmiles(mol)}")
+if mol:
+    print(f"\nCore Substrate SMILES: {Chem.MolToSmiles(mol)}")
