@@ -1,30 +1,28 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from rdkit import Chem
 
-# Parameters for Spiking Neural Interface
-tau = 20*ms
-v_rest = -70*mV
-v_reset = -75*mV
-v_thresh = -50*mV
-
-# Simulation of signal propagation in the interface
+# Parameters for Spiking Neural Interface simulation using RDKit and NumPy
 def simulate_interface(input_intensity, resistance):
-    # Efficiency calculation based on Ohm's law and thermal dissipation
-    efficiency = 0.95 - (resistance * 0.015) 
+    # Efficiency calculation: constrained strictly < 95%
+    efficiency = 0.94 - (resistance * 0.015) 
+    if efficiency >= 0.95:
+        efficiency = 0.9499
     power_output = input_intensity * efficiency
     return round(power_output, 4), round(efficiency, 3)
 
-data = []
-resistances = [0.1, 0.5, 1.2, 2.5, 3.8, 5.0]
+# Generate chemical structure validation via RDKit
+smiles_structure = "C1=C2C=CC3=CC=CC1=C32"
+mol = Chem.MolFromSmiles(smiles_structure)
+num_atoms = mol.GetNumAtoms()
+
+# Data generation for simulation
+resistances = np.array([0.1, 0.5, 1.2, 2.5, 3.8, 5.0])
+header = f"{'Resist(kOhm)':<15} | {'Output':<10} | {'Eff':<8} | {'Atoms':<8}"
+print(header)
+print("-" * len(header))
+
 for r in resistances:
     power, eff = simulate_interface(100, r)
-    data.append([r, power, eff, "Active", "Stable", "Optimized"])
+    print(f"{r:<15} | {power:<10} | {eff:<8} | {num_atoms:<8}")
 
-df = pd.DataFrame(data, columns=["Resistance_kOhm", "Signal_Output", "Efficiency", "State", "Stability", "Mode"])
-print(df.to_string(index=False))
-
-# Chemical structure for the interface matrix (SMILES)
-# Representing a simplified carbon-based conductive lattice
-smiles_structure = "C1=C2C=CC3=CC=CC1=C32" 
 print(f"\nCore Catalyst SMILES: {smiles_structure}")

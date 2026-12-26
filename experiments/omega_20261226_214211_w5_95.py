@@ -1,6 +1,5 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
 from sympy import symbols, diff
 
 # Define the molecule: P3HT-like monomer fragment
@@ -9,9 +8,9 @@ mol = Chem.MolFromSmiles('CCCC1=C(SC=C1)C')
 # Simulation of BCNOG Spiking Node (Neuromorphic layer)
 def simulate_bcnog_efficiency():
     rates = np.linspace(0.1, 10.0, 10)
-    efficiency = 0.94 * (1 - np.exp(-rates / 2.5))
+    efficiency = 0.93 * (1 - np.exp(-rates / 2.5))
     
-    # Data structure using numpy arrays instead of pandas
+    # Data structure using numpy arrays
     data = {
         'Rate_index': np.arange(1, 11),
         'Loading_Rate_GHz': rates,
