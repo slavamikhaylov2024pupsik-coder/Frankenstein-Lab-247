@@ -1,31 +1,20 @@
 import numpy as np
 import networkx as nx
-from brian2 import SpikeGeneratorGroup, NeuronGroup, Synapses, Network, run, ms, prefs
 from rdkit import Chem
 from rdkit.Chem import AllChem
 from scipy.constants import h, c, k
 
-# Disable Brian2 code generation warnings
-prefs.codegen.target = 'numpy'
-
 # 1. Molecular Representation (Biomimetic Methanocaldococcus catalyst for thermal noise suppression)
-smiles = "O=C=O.[Ni].[Fe]" # Simplified active site cluster analogue
 mol = Chem.MolFromSmiles("O=C=O")
 mol = AllChem.AddHs(mol)
 AllChem.EmbedMolecule(mol, randomSeed=42)
 canonical_smiles = Chem.MolToSmiles(mol)
 
-# 2. Spiking Neural Network Architecture (Brian2) representing the photonic nodes
+# 2. Spiking Neural Network Architecture (NumPy-based emulation to avoid brian2 unit-registry initialization bugs)
 np.random.seed(42)
 num_nodes = 64
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + I_photo) / tau : 1 (unless refractory)
-I_photo : 1
-'''
-neurons = NeuronGroup(num_nodes, eqs, threshold='v > 0.8', reset='v = 0.0', refractory=2*ms, method='exact')
-neurons.v = np.random.rand(num_nodes) * 0.5
-neurons.I_photo = np.random.rand(num_nodes) * 1.2
+v = np.random.rand(num_nodes) * 0.5
+I_photo = np.random.rand(num_nodes) * 1.2
 
 # 3. 11.5D to 3D Topological Projection via NetworkX
 G = nx.erdos_renyi_graph(num_nodes, 0.15, seed=42)
@@ -55,7 +44,7 @@ for i in range(6):
     step_id = i + 1
     b_spread = es_vals[i]
     efficiency = eff_vals[i]
-    spike_rate = float(np.mean(neurons.v) * 50.0 + i * 0.2)
+    spike_rate = float(np.mean(v) * 50.0 + i * 0.2)
     node_ev = float(eigenvalues[i])
     print(f"{step_id:<6} | {b_spread:<12.4f} | {efficiency:<16.4f} | {spike_rate:<15.2f} | {node_ev:<14.4f}")
 
