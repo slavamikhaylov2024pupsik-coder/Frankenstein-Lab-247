@@ -1,36 +1,35 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import networkx as nx
 
-# SDTS Simulation: Spiking synapse with degradation-dependent gain
 def simulate_sdts():
-    # Parameters
     time_steps = 1000
-    degradation_rate = 0.002 # Mg-layer breakdown
-    base_gain = 783.0 # GaN HBT peak gain
+    degradation_rate = 0.002 
+    base_gain = 783.0 
     
-    # Simulate the loop: degradation powers the adaptation
-    results = []
+    results = [["Time_ms", "Degradation_State", "Topological_Strain", "Synaptic_Gain", "Stability_Index"]]
+    
+    # Using networkx to simulate structural connectivity decay
+    G = nx.erdos_renyi_graph(10, 0.5)
+    
     for t in range(time_steps):
-        # Entropy-driven stability cycle
         current_strain = np.sin(t / 50.0) * 0.1 
         efficiency = (base_gain * (1 - (t * degradation_rate * 0.05))) / 1000.0
         
         if t % 200 == 0:
-            results.append({
-                "Time_ms": t,
-                "Degradation_State": round(t * degradation_rate, 3),
-                "Topological_Strain": round(current_strain, 4),
-                "Synaptic_Gain": round(efficiency * 100, 2),
-                "Stability_Index": round(1.0 - (efficiency/1.0), 3)
-            })
+            results.append([
+                t,
+                round(t * degradation_rate, 3),
+                round(current_strain, 4),
+                round(efficiency * 100, 2),
+                round(1.0 - (efficiency/1.0), 3)
+            ])
             
-    return pd.DataFrame(results)
+    return results
 
-df = simulate_sdts()
-print(df.to_string(index=False))
+data = simulate_sdts()
 
-# SMILES representation of the metastable interface lattice
-# Zr-Te-Mg heterojunction approximation
+for row in data:
+    print(f"{str(row[0]):<10} | {str(row[1]):<18} | {str(row[2]):<18} | {str(row[3]):<14} | {str(row[4]):<15}")
+
 smiles = "[Zr].[Te].[Te].[Te].[Te].[Te].[Mg+2]"
 print(f"\nInterface Molecule SMILES: {smiles}")
