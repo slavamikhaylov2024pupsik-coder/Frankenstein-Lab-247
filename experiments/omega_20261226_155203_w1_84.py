@@ -1,8 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, start_scope, prefs
 
-# Reset Brian2 preferences to avoid initialization conflicts
+# Set Brian2 preferences to avoid initialization conflicts
 prefs.codegen.target = 'numpy'
 
 # Molecular definition (Mitragynine core)
@@ -13,7 +14,7 @@ def run_neural_simulation(n_idx):
     start_scope()
     tau = 10*ms
     # Varying input current based on node index to ensure dynamic output
-    eqs = 'dv/dt = (v_rest - v + n_idx*0.2) / tau : 1'
+    eqs = 'dv/dt = (0.5 - v + n_idx*0.1) / tau : 1'
     group = NeuronGroup(1, eqs, threshold='v > 1', reset='v = 0', method='euler')
     group.v = 0
     mon = SpikeMonitor(group)
