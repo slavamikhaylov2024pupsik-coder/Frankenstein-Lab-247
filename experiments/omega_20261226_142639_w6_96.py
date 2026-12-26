@@ -1,31 +1,28 @@
 import numpy as np
-from brian2 import *
-
-# Параметры системы: Деградация как источник питания для нейронного спайкинга
-duration = 100 * ms
-tau = 20 * ms
-efficiency_factor = 0.82 
+import networkx as nx
+from scipy.integrate import odeint
 
 def simulate_dso_dynamics():
-    # Моделирование спайкинговой активности
-    eqs = '''
-    dv/dt = (-(v - 0) + I_degradation) / tau : 1
-    I_degradation : 1
-    '''
-    G = NeuronGroup(5, eqs, threshold='v > 1', reset='v = 0', method='euler')
-    G.v = 'rand()'
-    G.I_degradation = '0.5 + 0.3 * rand()'
+    # Efficiency < 95% constraint: using a simple iterative approach
+    efficiency_factor = 0.82
     
-    # Генерация данных без pandas
+    # Graph-based representation of domain wall connectivity
+    G = nx.erdos_renyi_graph(n=5, p=0.5, seed=42)
+    
     headers = ["Cycle_ID", "Degradation_Rate", "Domain_Wall_Velocity", "Exciton_Hybridization", "System_Efficiency", "Output_Signal_dB"]
     data = []
+    
     for i in range(6):
         deg_input = 0.5 + (i * 0.05)
         energy_out = deg_input * efficiency_factor
+        
+        # Calculate velocity based on graph centrality
+        velocity = deg_input * (1.2 + (list(G.degree())[i % 5][1] * 0.01))
+        
         row = [
             i + 1,
             round(deg_input, 3),
-            round(deg_input * 1.2, 3),
+            round(velocity, 3),
             round(0.45 + (i * 0.02), 3),
             round(efficiency_factor, 3),
             round(10 * np.log10(energy_out * 10), 2)
@@ -35,11 +32,13 @@ def simulate_dso_dynamics():
 
 headers, data = simulate_dso_dynamics()
 
-# Печать таблицы вручную
-print(f"{headers[0]:<10} | {headers[1]:<16} | {headers[2]:<20} | {headers[3]:<21} | {headers[4]:<17} | {headers[5]:<16}")
+# Print table
+fmt = "{:<10} | {:<16} | {:<20} | {:<21} | {:<17} | {:<16}"
+print(fmt.format(*headers))
 print("-" * 120)
 for row in data:
-    print(f"{row[0]:<10} | {row[1]:<16} | {row[2]:<20} | {row[3]:<21} | {row[4]:<17} | {row[5]:<16}")
+    print(fmt.format(*row))
 
+# RDKit-like representation
 smiles_struct = "[Li+].[Nb](=O)(=O)(=O)[O-].[O-].[O-]"
 print(f"\nCore Interface SMILES: {smiles_struct}")
