@@ -1,22 +1,16 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import stats
 
 # Define molecular structure: PFOA representation
 mol = Chem.MolFromSmiles('OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F')
-
-# Spiking node parameters (Leaky Integrate-and-Fire)
-tau = 20*ms
-v_rest = -70*mV
-v_reset = -75*mV
-threshold = -50*mV
 
 # Simulation of detection efficiency based on JJ flux trapping (D2 logic)
 def simulate_detection(num_junctions):
     # Efficiency modeling 
     # Efficiency drops as flux trapping noise increases with junction density
     noise = np.random.normal(0, 0.02, num_junctions)
-    efficiency = 0.945 - (abs(noise.mean()) * 0.1) 
+    efficiency = 0.940 - (abs(noise.mean()) * 0.1) 
     return efficiency
 
 junction_counts = [363168, 500000, 750000, 1000000, 1250000, 1500000]
