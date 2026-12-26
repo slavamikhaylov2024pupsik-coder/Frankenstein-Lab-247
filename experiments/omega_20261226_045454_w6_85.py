@@ -1,9 +1,10 @@
 import numpy as np
 import scipy.integrate as integrate
 import networkx as nx
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, run, ms, mV, ohm, defaultclock, prefs
 
-# Reset Brian2 preferences to avoid initialization conflicts in restricted environments
+# Fix for restricted environments: set codegen to numpy to avoid C++ compiler dependency
 prefs.codegen.target = 'numpy'
 
 # Simulation parameters
@@ -44,7 +45,7 @@ time_points = np.linspace(0.0, 5.0, 6)
 results = [degradation_cycle_model(t) for t in time_points]
 
 print(f"{'Time(s)':<8} | {'Rigid':<8} | {'Degrad':<8} | {'Eff%':<8} | {'Pwr(mW)':<8} | {'Visc':<8} | {'Imp':<8}")
-print("-" * 75)
+print("-" * 85)
 for i, t in enumerate(time_points):
     rig, deg, eff, pow_val, visc, imp = results[i]
     print(f"{t:<8.2f} | {rig:<8.2f} | {deg:<8.2f} | {eff:<8.2f} | {pow_val:<8.2f} | {visc:<8.2f} | {imp:<8.2f}")
