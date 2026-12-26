@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Simulation of entropy degradation cycle
@@ -15,17 +14,20 @@ def simulate_cycle(energy, degradation):
 current_energy = 100.0
 current_degradation = 15.0
 
+# Header for table
+print(f"{'Cycle':<8} | {'Energy_J':<10} | {'Degradation':<12} | {'Regen':<8} | {'Eff_Percent':<10}")
+print("-" * 65)
+
 for t in range(time_steps):
     next_e, reg = simulate_cycle(current_energy, current_degradation)
     efficiency = (reg / current_degradation) * 100
-    data.append([t, round(current_energy, 2), round(current_degradation, 2), round(reg, 2), round(efficiency, 2)])
+    
+    print(f"{t:<8} | {round(current_energy, 2):<10} | {round(current_degradation, 2):<12} | {round(reg, 2):<8} | {round(efficiency, 2):<10}")
+    
     current_energy = next_e
     current_degradation *= 0.95
 
-df = pd.DataFrame(data, columns=['Cycle', 'Energy_J', 'Degradation', 'Regen', 'Eff_Percent'])
-print(df.to_string(index=False))
-
-# Brian2 validation with explicit namespace to avoid import conflicts
+# Brian2 validation
 prefs.codegen.target = 'numpy'
 tau = 10*ms
 eqs = '''

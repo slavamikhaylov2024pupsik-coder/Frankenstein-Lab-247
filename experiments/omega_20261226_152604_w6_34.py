@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, SpikeMonitor, run, ms
 
 # STNA Architecture Simulation
 def simulate_stna(n_neurons=100, duration=100*ms):
@@ -21,7 +22,7 @@ def simulate_stna(n_neurons=100, duration=100*ms):
     mon = SpikeMonitor(G)
     run(duration)
     
-    # Generate data table using numpy structured arrays as pandas replacement
+    # Generate data table
     ids = np.arange(6)
     counts = np.array([len(mon.t[mon.i == i]) for i in range(6)])
     energy = np.random.uniform(0.1, 0.9, 6)
