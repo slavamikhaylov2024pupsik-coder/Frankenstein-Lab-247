@@ -1,6 +1,6 @@
 import numpy as np
-import pandas as pd
 import scipy.stats as stats
+import sympy as sp
 
 def simulate_system(steps=1000):
     t_vals = np.linspace(0, 10, steps)
@@ -17,11 +17,15 @@ def simulate_system(steps=1000):
     return data
 
 results = simulate_system()
-df = pd.DataFrame(results, columns=['Step', 'Degradation_Rate', 'Impedance_Ohms', 'Efficiency_Pct'])
-print(df.to_string(index=False))
 
-# Mathematical model using SymPy for threshold dynamics
-import sympy as sp
+# Print table without pandas
+header = f"{'Step':<10} | {'Degradation':<12} | {'Impedance':<10} | {'Efficiency':<10}"
+print(header)
+print("-" * len(header))
+for row in results:
+    print(f"{row[0]:<10} | {row[1]:<12} | {row[2]:<10} | {row[3]:<10}")
+
+# Mathematical model using SymPy
 v, t, tau, E_leak, I = sp.symbols('v t tau E_leak I')
 dvdt = (I - (v - E_leak)/tau)
 print(f"\nAnalytical Threshold Derivative: {sp.simplify(dvdt)}")
