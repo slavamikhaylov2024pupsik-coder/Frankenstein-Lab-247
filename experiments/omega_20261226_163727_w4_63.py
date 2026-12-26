@@ -15,9 +15,8 @@ def calculate_efficiency(cycles):
 # Spiking Neural Architecture
 start_scope()
 eqs = '''
-dv/dt = (I - v + 0.1 * noise_term) / tau : 1
+dv/dt = (I - v + 0.1 * xi) / tau : 1
 I : 1
-noise_term : 1
 tau : second
 '''
 group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
