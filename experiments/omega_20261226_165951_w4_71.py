@@ -6,21 +6,23 @@ from rdkit import Chem
 def calculate_topological_state(strain, degradation):
     eta = strain + 0.5
     if eta < 0.5: return 0.0
-    berry_mass = ((2 * eta + 1) * np.sqrt(4 * eta**2 - 1)) / (3 * np.sqrt(3) * eta**2)
+    # Avoid domain error for sqrt
+    val = max(0, 4 * eta**2 - 1)
+    berry_mass = ((2 * eta + 1) * np.sqrt(val)) / (3 * np.sqrt(3) * eta**2)
     return berry_mass * (1.0 - degradation)
 
 # Spiking Neural Controller for phase stabilization
+# Using a simpler scope to avoid initialization conflicts
 start_scope()
 eqs = '''
-dv/dt = (I - v)/tau : 1
+dv/dt = (I - v)/(10*ms) : 1
 I : 1
-tau : second
 '''
 group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
-group.tau = 10*ms
+group.I = 1.2
 
 # Simulation of cycle stability
-cycles = 10
+cycles = 6
 headers = ["Cycle", "Strain", "Degradation", "Berry_Mass", "Efficiency"]
 data = []
 for i in range(cycles):
@@ -36,7 +38,7 @@ for row in data:
     print(f"{row[0]:<8} | {row[1]:<8} | {row[2]:<12} | {row[3]:<12} | {row[4]:<10}")
 
 # Formula validation
-smiles = "[Mn]1([Sn][Mn]2[Mn]1)[N]2" 
+smiles = "N1[Mn]2[Sn]3[Mn]1[Mn]23" 
 mol = Chem.MolFromSmiles(smiles)
 print(f"\nMolecule/Lattice Core SMILES: {smiles}")
 print(f"RDKit Validation: {'Valid' if mol else 'Invalid'}")
