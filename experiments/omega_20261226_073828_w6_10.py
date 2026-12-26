@@ -1,10 +1,13 @@
 import numpy as np
 import brian2 as b2
 
-# Fix: Brian2 requires explicit preference settings in some environments to avoid import conflicts
+# Set preference to avoid compilation overhead and ensure compatibility
 b2.prefs.codegen.target = 'numpy'
 
 def simulate_asnm_layer():
+    # Reset Brian2 state to prevent memory/import conflicts
+    b2.defaultclock.dt = 0.1 * b2.ms
+    
     # Model parameters
     n_neurons = 100
     tau = 4.6 * b2.ms
