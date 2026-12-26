@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy import stats
 
 # Simulation of synaptic weight evolution driven by degradation (neutron flux)
 def simulate_degradation_cycle(fluence_steps, annealing_efficiency):
@@ -16,7 +16,7 @@ steps = 10
 eff = 0.82
 data = simulate_degradation_cycle(steps, eff)
 
-# Validation Table using numpy structured arrays instead of pandas
+# Validation Table using numpy structured arrays
 cycle_ids = np.arange(1, steps + 1)
 fluence = np.linspace(1e9, 1e10, steps)
 sfq_eff = [eff * 100 - np.random.uniform(1, 5) for _ in range(steps)]
