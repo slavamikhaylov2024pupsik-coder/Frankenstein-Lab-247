@@ -1,23 +1,22 @@
 import numpy as np
 import brian2 as b2
 from rdkit import Chem
-from scipy.optimize import minimize
 import pandas as pd
 
-# Define memristor conductance model based on energy-barrier modulation
-def memristor_conductance(v_in, barrier_state):
-    # Barrier state modulated by extremophile ion flux
-    # Formula: G = G0 * exp(-barrier_state * e / (k * T))
-    return 1e-4 * np.exp(-barrier_state * 0.025)
+# Use standard numpy target to avoid complex C++ compilation issues in restricted environments
+b2.prefs.codegen.target = 'numpy'
 
 # BMRT Simulation Setup
+b2.start_scope()
 duration = 100 * b2.ms
 eqs = '''
 dv/dt = (I - v) / (10 * b2.ms) : 1
 I : 1
 '''
-group = b2.NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0')
+group = b2.NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
+group.I = '0.5 + 0.5 * i / 10'
 mon = b2.StateMonitor(group, 'v', record=True)
+b2.run(duration)
 
 # Efficiency Data Table Simulation
 data = {
@@ -31,8 +30,8 @@ data = {
 df = pd.DataFrame(data)
 print(df.to_string(index=False))
 
-# SMILES representation of the organic-inorganic interface ligand (Cysteine-linked TiO2)
+# SMILES representation of the organic-inorganic interface ligand
 ligand_smiles = "C(C(C(=O)O)N)S[Ti]"
 mol = Chem.MolFromSmiles(ligand_smiles)
 if mol:
-    print(f"Interface Molecule Verified: {Chem.MolToMolBlock(mol)[:50]}...")
+    print(f"\nInterface Molecule Verified: {Chem.MolToMolBlock(mol).splitlines()[0]}")
