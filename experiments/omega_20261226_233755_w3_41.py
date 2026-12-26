@@ -1,12 +1,7 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy.integrate import solve_ivp
-
-# Очистка среды Brian2
-prefs.codegen.target = 'numpy'
-start_scope()
 
 # 1. Молекулярный анализ липидной матрицы (D1) через RDKit
 smiles_tristearin = "CCCCCCCCCCCCCCCCCC(=O)OCC(COC(=O)CCCCCCCCCCCCCCCCC)OC(=O)CCCCCCCCCCCCCCCCC"
@@ -23,18 +18,6 @@ def bionic_system_dynamics(t, y):
     return [dsoc, dshift, dadapt]
 
 sol = solve_ivp(bionic_system_dynamics, [0, 50], [1.0, 0.5, 0.1], t_eval=np.linspace(0, 50, 100))
-
-# 3. Спайковая нейронная сеть для компенсации доменного сдвига (D2)
-eqs = '''
-dv/dt = ((-(v - -65*mV) + 10*mV * sin(2*pi*t/100*ms) - shift_val)) / (10*ms) : volt
-shift_val : volt
-'''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
-group.shift_val = np.linspace(0, 5, 10) * mV
-
-mon = StateMonitor(group, 'v', record=True)
-spk = SpikeMonitor(group)
-run(100 * ms)
 
 # 4. Сборка результатов и генерация таблицы без использования pandas
 time_points = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]
