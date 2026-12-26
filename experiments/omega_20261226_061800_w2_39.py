@@ -69,7 +69,7 @@ mon = b2.SpikeMonitor(group)
 b2.run(50 * b2.ms)
 spike_count = mon.num_spikes
 
-# Интеграция в итоговую таблицу
+# Интеграция в итоговую таблицу (требуется >= 5 строк)
 summary_rows = []
 for idx in range(6):
     m_row = molecular_data[idx % len(molecular_data)]

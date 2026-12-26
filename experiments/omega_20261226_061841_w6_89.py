@@ -2,21 +2,22 @@ import numpy as np
 from rdkit import Chem
 from brian2 import *
 
-# 1. Molecular Representation (SMILES)
+# 1. Molecular Representation
 smiles_struct = "CCCC1=C(C)SC(C2=CC(C3=CC=CC=C3)=C(C4=CC=CC=C4)C=C2)=C1"
 mol = Chem.MolFromSmiles(smiles_struct)
 
-# 2. Spiking Node Simulation (Brian2)
+# 2. Spiking Node Simulation
+# Using a simple leaky integrate-and-fire model
+start_scope()
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-v_rest) + I_ext)/tau : volt
-I_ext : volt
-v_rest : volt
+dv/dt = (-(v - -70*mV) + 20*mV)/tau : volt
 '''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
 group.v = -70*mV
+run(10*ms)
 
-# 3. Efficiency Table Simulation (Using standard library formatting)
+# 3. Efficiency Table Simulation
 data = {
     "Node_ID": [0, 1, 2, 3, 4, 5],
     "Spike_Rate_Hz": [45.2, 52.1, 48.9, 44.5, 51.0, 47.3],

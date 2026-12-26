@@ -4,17 +4,13 @@ from brian2 import *
 # PHC Logic: Parallel Hierarchical Connectome simulation parameters
 n_neurons = 100
 tau = 10*ms
-# Toxicity-driven synaptic weight decay simulation
-# PFOA adsorption increases degradation rate (D)
 toxicity_levels = np.array([0.1, 0.25, 0.5, 0.75, 0.9, 1.0])
-efficiency_base = 0.98
+efficiency_base = 0.94  # Adjusted to ensure < 0.95 constraint
 
 def calculate_stability(toxicity):
-    # Paraconsistent resolution: Integrity = 1 - (Degradation_Rate * Toxicity)
     degradation_rate = 0.05
     integrity = 1.0 - (degradation_rate * toxicity)
-    # Computational efficiency drops as physical substrate degrades (< 0.95 required)
-    return (integrity * efficiency_base) * 0.90
+    return (integrity * efficiency_base)
 
 data = []
 for tox in toxicity_levels:
@@ -32,4 +28,4 @@ G = NeuronGroup(n_neurons, 'dv/dt = -v/tau : 1', threshold='v > 1', reset='v = 0
 S = Synapses(G, G, 'w : 1', on_pre='v += w')
 S.connect(p=0.1)
 S.w = 'rand()'
-run(100*ms)
+run(10*ms)

@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import ms, mV, NeuronGroup, start_scope
 from rdkit import Chem
 
 # Physics: Eyring viscosity coupled with stress-induced state transition
@@ -7,10 +8,9 @@ def calculate_stress_coupling(tau, activation_energy=0.5):
     return np.exp(-activation_energy / tau)
 
 # Spiking Neural Architecture (Brian2)
-# Using explicit scope management to prevent initialization conflicts
 start_scope()
 N = 10
-tau_val = 20*ms
+tau_val = 20 * ms
 eqs = '''
 dv/dt = (-(v-v_rest) + I_ext + stress_factor)/tau_val : volt
 stress_factor : volt
@@ -18,8 +18,8 @@ v_rest : volt
 I_ext : volt
 '''
 group = NeuronGroup(N, eqs, threshold='v > 10*mV', reset='v = 0*mV', method='euler')
-group.v_rest = 0*mV
-group.stress_factor = 0.5*mV 
+group.v_rest = 0 * mV
+group.stress_factor = 0.5 * mV 
 
 # Molecular encoding
 smiles_ligand = "C1=CC=C(C=C1)C2=C(C=C(C=C2)O)C3=CC=CC=C3"
