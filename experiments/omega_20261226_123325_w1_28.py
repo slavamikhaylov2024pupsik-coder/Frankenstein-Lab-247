@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, mV, volt, NeuronGroup, SpikeMonitor, run, start_scope
 
 # SMILES of the Cu2+ Biomass-Derived Photothermal Ligand
 smiles_ligand = "CC(=O)O[Cu]12(OC(=O)C)N3=C(C=C4C=C3)C=C5C=N1C(=C5)C6=CC=C(C=C6)C7=CC=N2C=C7"
@@ -20,7 +21,7 @@ neurons.I = [0.1, 0.2, 0.15, 0.3, 0.12, 0.25] * volt
 mon = SpikeMonitor(neurons)
 run(100*ms)
 
-# Data Table: Performance Projection of 3D Fractal Lattice (Manual formatting to avoid pandas)
+# Data Table: Performance Projection of 3D Fractal Lattice
 headers = ["Node_ID", "Voltage_mV", "Conductivity_S", "Efficiency_Percent", "Thermal_Noise_pA"]
 data = [
     [1, 42.1, 0.082, 84.2, 12.4],

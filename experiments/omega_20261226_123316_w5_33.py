@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import networkx as nx
+from scipy.stats import norm
 
 def simulate_interface_cycle(t_steps=1000):
     efficiency_base = 0.92
@@ -24,5 +25,6 @@ for i in indices:
     state = 'Fluid' if eff < 0.85 else 'Rigid'
     print(f"{i:<12} | {eff:<12.4f} | {cond:<12.4f} | {state:<10}")
 
-smiles_molecule = "C1=CC(=C(C=C1CCN)O)O.C=CC(=O)NCC" 
-print(f"\nInterface Molecule SMILES: {smiles_molecule}")
+G = nx.erdos_renyi_graph(n=5, p=0.5)
+print(f"\nInterface Topology Nodes: {G.number_of_nodes()}, Edges: {G.number_of_edges()}")
+print(f"System Stability Score: {norm.cdf(0.92):.4f}")
