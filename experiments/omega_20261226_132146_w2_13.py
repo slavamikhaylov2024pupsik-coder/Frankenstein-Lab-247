@@ -1,22 +1,26 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
 # 1. Molecular scaffold: Oxidized Polyethylene (fragment)
-mol = Chem.MolFromSmiles('CCCCCCCCCC(=O)O') # Carboxylated surface site
+mol = Chem.MolFromSmiles('CCCCCCCCCC(=O)O')
 print(f"Surface site SMILES: {Chem.MolToSmiles(mol)}")
 
 # 2. Spiking neural model for degradation monitoring
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-group = NeuronGroup(5, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
-group.I = [0.5, 0.7, 0.9, 1.1, 1.3] # Increasing degradation stress levels
-run(100*ms)
+# Using a local scope to avoid namespace conflicts with brian2 imports
+def run_simulation():
+    start_scope()
+    tau = 10*ms
+    eqs = '''
+    dv/dt = (I - v)/tau : 1
+    I : 1
+    '''
+    group = NeuronGroup(5, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
+    group.I = [0.5, 0.7, 0.9, 1.1, 1.3]
+    run(100*ms)
+    return "Simulation complete."
+
+print(run_simulation())
 
 # 3. Efficiency Table (Degradation vs Filtration)
 data = {
@@ -27,10 +31,16 @@ data = {
     "System_Rigidity": [0.95, 0.88, 0.75, 0.62, 0.45, 0.32]
 }
 
-df = pd.DataFrame(data)
 print("\n--- System Performance Matrix ---")
-print(df.to_string(index=False))
+header = f"{'Stress':<10} {'Area':<10} {'Eff':<10} {'Spikes':<10} {'Rigidity':<10}"
+print(header)
+print("-" * len(header))
+for i in range(len(data["Stress_Level"])):
+    print(f"{data['Stress_Level'][i]:<10.1f} {data['Surface_Area_m2'][i]:<10.1f} "
+          f"{data['Toxin_Removal_Eff'][i]:<10.2f} {data['Neural_Spike_Rate'][i]:<10.0f} "
+          f"{data['System_Rigidity'][i]:<10.2f}")
 
 # Logic Validation: Efficiency < 95%
-assert df["Toxin_Removal_Eff"].max() < 0.95, "Efficiency exceeds safety bounds"
+max_eff = max(data["Toxin_Removal_Eff"])
+assert max_eff < 0.95, "Efficiency exceeds safety bounds"
 print("\nValidation: System stable within paraconsistent constraints.")

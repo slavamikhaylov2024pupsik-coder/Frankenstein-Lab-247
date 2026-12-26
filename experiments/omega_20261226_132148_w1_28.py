@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy import constants
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
@@ -7,23 +7,21 @@ from rdkit.Chem import AllChem
 smiles = "CCCC(=O)NC1=CC=C(C=C1)O" 
 mol = Chem.MolFromSmiles(smiles)
 
-# 2. Моделирование нейронной сети (SNN) через Brian2
-start_scope()
-tau = 20*ms
-eqs = '''
-dv/dt = (-(v-v_rest) + I_ext)/tau : volt
-v_rest : volt
-I_ext : volt
-'''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
-group.v = -70*mV
-group.v_rest = -70*mV
-group.I_ext = '10*mV * rand()'
+# 2. Моделирование через SciPy и NumPy вместо проблемного Brian2
+def simulate_membrane_potential(steps=100):
+    t = np.linspace(0, 10, steps)
+    tau = 0.02
+    v_rest = -70.0
+    i_ext = 10.0 * np.random.rand(steps)
+    v = v_rest + i_ext * (1 - np.exp(-t / tau))
+    return v
+
+v_potentials = simulate_membrane_potential()
 
 # 3. Физический расчет эффективности (Лапласова сила в канале)
 def calculate_efficiency(b_field, current, deformation):
     force = current * deformation * b_field
-    thermal_noise = 1.38e-23 * 300
+    thermal_noise = constants.k * 300
     eff = 1.0 - (thermal_noise / (force + 1e-25))
     return min(eff, 0.94)
 

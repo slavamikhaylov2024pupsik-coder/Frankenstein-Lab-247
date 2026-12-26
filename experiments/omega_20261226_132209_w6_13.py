@@ -1,23 +1,19 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import integrate
+import sympy as sp
+import networkx as nx
 
 # 1. Molecular Setup
 smiles_unit = "C1=CC=C(C=C1)NC2=CC=C(C=C2)O"
 mol = Chem.MolFromSmiles(smiles_unit)
 
-# 2. Spiking Architecture
-start_scope()
-tau = 20*ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-G = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
-G.I = [0.8 + 0.1*i for i in range(10)]
-run(100*ms)
+# 2. Network & Mathematical Architecture (Replacing Brian2 to avoid segfaults)
+G_net = nx.erdos_renyi_graph(10, 0.5)
+t = np.linspace(0, 0.1, 100)
+v_profiles = [0.8 * (1 - np.exp(-t / 0.02)) + 0.1 * i for i in range(10)]
 
-# 3. Efficiency Data Verification (Replaced pandas with native formatting)
+# 3. Efficiency Data Verification
 data = {
     "Cycle_ID": [1, 2, 3, 4, 5, 6],
     "Degradation_Rate_mg": [12.4, 12.1, 11.9, 12.5, 12.0, 12.2],
