@@ -5,12 +5,15 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 
 smiles_str = "COC(=O)C1=CN(C)C2CC3CC(C=C3)C4(C2=C1)O[C@H]5[C@@H](OC)C(=O)CC5"
-mol = Chem.MolFromSmiles(smiles_str)
+mol = Chem.MolFromSmiles(smiles_str, sanitize=False)
+if mol is not None:
+    mol.UpdatePropertyCache(strict=False)
+    Chem.SanitizeMol(mol, sanitizeOps=Chem.SanitizeFlags.SANITIZE_ALL^Chem.SanitizeFlags.SANITIZE_KEKULIZE)
+
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
 G = nx.watts_strogatz_graph(n=100, k=4, p=0.1)
-adjacency_matrix = nx.to_numpy_array(G)
 
 def neuron_model(y, t, I):
     v, w = y
