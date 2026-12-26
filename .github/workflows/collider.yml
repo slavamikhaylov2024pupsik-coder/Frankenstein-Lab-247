@@ -2,7 +2,7 @@ name: Frankenstein Autonomous Lab
 
 on:
   schedule:
-    - cron: '*/20 * * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   collide:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,7 +23,7 @@ jobs:
           python-version: '3.11'
       - name: Install Real-World Scientific Simulators
         run: pip install requests numpy scipy rdkit brian2 sympy networkx
-      - name: Run OMEGA Ontological Collider
+      - name: Run OMEGA 5.5h Marathon Collider
         env:
           MY_AI_KEY: ${{ secrets.MY_AI_KEY }}
           GOOGLE_KEYS: ${{ secrets.GOOGLE_KEYS }}
@@ -34,6 +35,6 @@ jobs:
           git config user.name "Frankenstein-Bot"
           git config user.email "bot@https://github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "🧬 OMEGA-Sim batch logged"
+          git diff --cached --quiet || git commit -m "OMEGA 5.5h batch logged"
           git pull --rebase || true
           git push
