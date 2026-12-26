@@ -1,29 +1,28 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import integrate
+import networkx as nx
 
 # 1. Molecular scaffold representing UV-aged Polystyrene-PFAS complex
 pfas_smiles = "C(C(F)(F)F)(C(F)(F)C(=O)O)F" 
 mol = Chem.MolFromSmiles(pfas_smiles)
 
-# 2. Spiking neural architecture for chemical signal processing
-def simulate_neural_load(n_neurons=100, duration=100*ms):
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v - E_leak) + I) / tau : 1
-    E_leak : 1
-    I : 1
-    '''
-    neurons = NeuronGroup(n_neurons, eqs, threshold='v > 1', reset='v = 0', method='euler')
-    neurons.v = 'rand()'
-    neurons.E_leak = 0
-    neurons.I = '0.5 * randn()' 
+# 2. Chemical signal processing using Scipy instead of Brian2 (to avoid environment threading/import issues)
+def simulate_neural_load(n_neurons=100, duration=1.0):
+    def decay_model(y, t, I):
+        return -y + I
     
-    mon = SpikeMonitor(neurons)
-    run(duration)
-    return len(mon.t) / (n_neurons * (duration/second))
+    t = np.linspace(0, duration, int(duration * 100))
+    total_spikes = 0
+    for i in range(n_neurons):
+        I_val = 0.5 * np.random.randn()
+        sol = integrate.odeint(decay_model, np.random.rand(), t, args=(I_val,))
+        spikes = np.sum(sol > 1.0)
+        total_spikes += spikes
+        
+    return total_spikes / (n_neurons * duration)
 
-# 3. Performance Metrics (Manual table generation to avoid pandas dependency)
+# 3. Performance Metrics
 iterations = [1, 2, 3, 4, 5, 6]
 adsorption = [0.72, 0.75, 0.78, 0.81, 0.83, 0.84]
 sync_error = [0.15, 0.14, 0.12, 0.11, 0.09, 0.08]
