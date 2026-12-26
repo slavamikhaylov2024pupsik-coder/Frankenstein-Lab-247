@@ -8,7 +8,8 @@ def simulate_system():
     impurity_drift = np.linspace(0.01, 0.08, time_steps) # PFOA accumulation
     imp_feedback = np.exp(-impurity_drift * 5) # Domain shift factor
     
-    # Brian2 Spike Dynamics
+    # Brian2 Spike Dynamics (Isolated scope to prevent namespace pollution)
+    start_scope()
     tau = 10*ms
     eqs = '''
     dv/dt = (-(v - 0*mV) + I)/tau : volt
@@ -20,7 +21,7 @@ def simulate_system():
     efficiency = 94.2 - (impurity_drift * 100)
     latency = 2.5 + (impurity_drift * 20)
     
-    # Data structure using numpy arrays instead of pandas
+    # Data structure using numpy arrays
     time_step = np.arange(1, 7)
     pfoa_load = impurity_drift[:6] * 100
     impedance_z = imp_feedback[:6] * 1000
@@ -28,7 +29,7 @@ def simulate_system():
     sys_eff = efficiency[:6]
     lat_ms = latency[:6]
     
-    # Print table manually to avoid pandas dependency
+    # Print table manually
     header = f"{'Time':<8} | {'PFOA':<8} | {'Imp_Z':<8} | {'Err%':<8} | {'Eff%':<8} | {'Lat_ms':<8}"
     print(header)
     print("-" * len(header))
