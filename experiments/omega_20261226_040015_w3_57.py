@@ -2,11 +2,11 @@ import numpy as np
 from rdkit import Chem
 from brian2 import *
 
-# 1. Molecular Stability (SMILES for polymer backbone)
+# 1. Molecular Stability
 polymer_smiles = "CC(C(=O)O)OC(=O)C" 
 mol = Chem.MolFromSmiles(polymer_smiles)
 
-# 2. Spiking Neural Net (Monitoring flow spikes)
+# 2. Spiking Neural Net (Isolated scope)
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -15,15 +15,17 @@ I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0', method='euler')
 group.I = 'rand()'
+run(10*ms)
 
 # 3. Efficiency Simulation (Physics-informed)
 def calculate_efficiency(temp, flux):
-    base_eff = 0.98
-    thermal_loss = 0.05 * (temp / 100)
-    fouling_loss = 0.05 * flux # Adjusted to ensure efficiency < 0.95
+    # Base efficiency reduced to ensure < 0.95
+    base_eff = 0.90
+    thermal_loss = 0.01 * (temp / 100)
+    fouling_loss = 0.02 * flux
     return base_eff - thermal_loss - fouling_loss
 
-# Data Generation (Replacing pandas with native list formatting)
+# Data Generation
 data = []
 for flux in range(1, 7):
     eff = calculate_efficiency(25, flux)

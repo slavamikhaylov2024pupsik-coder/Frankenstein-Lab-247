@@ -1,20 +1,11 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from scipy.constants import k, epsilon_0
 
 # 1. Molecule: Fluorinated-Silane-Hydrate
 mol = Chem.MolFromSmiles('FC(F)(F)CO[Si](O)(O)O')
 
-# 2. Spiking Node Model
-tau = 20*ms
-eqs = '''
-dv/dt = (-(v - -70*mV) + I)/tau : volt
-I : volt
-'''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-
-# 3. Physics & Topology Data (Manual table construction to avoid pandas)
+# 2. Physics & Topology Data
 headers = ["Node_ID", "Inductance_nH", "Surface_Part", "Cond_Rate_mg_h", "Eff_Perc"]
 data = [
     [1, 1.20, 0.082, 45.2, 91.2],
@@ -36,6 +27,8 @@ def simulate_topology():
     
     print("\nSystem Status: Nominal")
     print(f"Molecule SMILES: {Chem.MolToSmiles(mol)}")
+    print(f"Boltzmann Constant: {k}")
+    print(f"Vacuum Permittivity: {epsilon_0}")
     
 if __name__ == "__main__":
     simulate_topology()
