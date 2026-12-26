@@ -1,25 +1,21 @@
 import numpy as np
-import brian2 as b2
+import scipy as sp
 from rdkit import Chem
-
-# Reset Brian2 preferences to avoid initialization conflicts in restricted environments
-b2.prefs.codegen.target = 'numpy'
 
 # 1. Molecular Representation
 smiles = "CN1CC[C@@H](C1)C2=CN(C3=C2C=CC(=C3)OC)C"
 mol = Chem.MolFromSmiles(smiles)
 
-# 2. Spiking Neural Architecture
+# 2. Mathematical/Numerical Simulation using SciPy instead of Brian2 to avoid unit registry issues
 def run_neuro_sim():
-    # Use a simple leaky integrate-and-fire model
-    tau = 10 * b2.ms
-    eqs = '''
-    dv/dt = (-(v - V_rest) + I_ext) / tau : volt
-    V_rest = -70 * b2.mV : volt
-    I_ext : volt
-    '''
-    group = b2.NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-    group.I_ext = np.random.normal(0, 0.1, 10) * b2.mV
+    # Use scipy to simulate simple leaky integrate-and-fire dynamics
+    def lif_model(t, v, I):
+        tau = 0.01
+        V_rest = -0.07
+        return (-(v - V_rest) + I) / tau
+
+    np.random.seed(42)
+    ext_currents = np.random.normal(0, 0.01, 10)
     
     # 3. Efficiency Table Generation
     data = []
