@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Simulation of phase transition thermodynamics
@@ -15,8 +14,11 @@ def simulation_cycle():
     return data
 
 results = simulation_cycle()
-df = pd.DataFrame(results, columns=['Cycle', 'Active_Phase', 'Efficiency_Pct', 'Rigidity_GPa', 'Entropy_J_K'])
-print(df.to_string(index=False))
+header = ['Cycle', 'Active_Phase', 'Efficiency_Pct', 'Rigidity_GPa', 'Entropy_J_K']
+print(f"{header[0]:<7} | {header[1]:<12} | {header[2]:<15} | {header[3]:<14} | {header[4]}")
+print("-" * 68)
+for row in results:
+    print(f"{row[0]:<7} | {row[1]:<12} | {row[2]:<15} | {row[3]:<14} | {row[4]}")
 
 # Brian2 Spiking Neural Network for structural stability
 # Using explicit scope management to prevent initialization errors
