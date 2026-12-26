@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, run, ms, start_scope
 import pandas as pd
 
 # Reset Brian2 scope to prevent memory/import conflicts
@@ -12,7 +13,7 @@ mol = Chem.MolFromSmiles(smiles)
 
 # Spiking Neural Network Architecture
 N = 10
-tau = 10*ms
+tau = 10 * ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
@@ -23,7 +24,7 @@ synapses = Synapses(neurons, neurons, on_pre='v += 0.2')
 synapses.connect(condition='i!=j', p=0.1)
 
 # Simulation
-run(50*ms)
+run(50 * ms)
 
 # Data Table generation
 data = {

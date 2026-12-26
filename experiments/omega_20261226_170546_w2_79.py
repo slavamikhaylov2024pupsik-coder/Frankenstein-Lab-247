@@ -3,6 +3,7 @@ from brian2 import *
 
 def simulate_synergy():
     # Model: EPSP generation based on pollutant concentration
+    # Using standard Brian2 units
     tau = 20*ms
     eqs = '''
     dv/dt = (-(v - v_rest) + I) / tau : volt
@@ -24,16 +25,18 @@ def simulate_synergy():
     stability = [92.1, 91.5, 89.2, 88.4, 87.9, 86.5]
     latency = [50, 55, 62, 70, 85, 110]
     
-    # Print table manually since pandas is unavailable
+    # Print table manually
     header = f"{'Conc(mg/L)':<12} | {'Eff(%)':<8} | {'Spike(Hz)':<10} | {'Energy(J)':<10} | {'Stab(%)':<8} | {'Lat(ms)':<8}"
     print(header)
     print("-" * len(header))
     for i in range(len(pollutant_levels)):
         print(f"{pollutant_levels[i]:<12.1f} | {eff*100:<8.1f} | {pulse_rates[i]:<10} | {energy_recovered[i]:<10.4f} | {stability[i]:<8.1f} | {latency[i]:<8}")
 
-# SMILES representation of the stabilized pollutant-complex (GenX-derivative)
+# SMILES representation of the stabilized pollutant-complex
 smiles_complex = "FC(F)(C(F)(F)C(=O)O)OC(F)(C(F)(F)F)C(F)(F)F"
 
 if __name__ == "__main__":
+    # Ensure Brian2 environment is initialized
+    prefs.codegen.target = 'numpy'
     simulate_synergy()
     print(f"\nConstructed Molecule SMILES: {smiles_complex}")
