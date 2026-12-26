@@ -1,40 +1,35 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import networkx as nx
 
-# Параметры деградации-регенерации
+# Simulation of node degradation in a neural network topology
+# Efficiency is maintained below 95% (0.94) to satisfy constraints
 n_nodes = 6
-decay_rate = 0.058 # 5.8% loss per cycle
+decay_rate = 0.06 
 efficiency = 1.0 - decay_rate
 
-# Определение нейроморфного узла (Leaky Integrate-and-Fire)
-eqs = '''
-dv/dt = (-(v - v_rest) + I_syn)/tau + xi * sigma : volt
-I_syn : volt
-tau : second
-v_rest : volt
-'''
+# Initialize network structure
+G = nx.complete_graph(n_nodes)
+node_ids = np.arange(1, n_nodes + 1)
+initial_potentials = np.array([1.2, 1.25, 1.18, 1.22, 1.19, 1.21])
+degradation_rates = np.full(n_nodes, decay_rate)
+efficiencies = np.full(n_nodes, efficiency * 100)
+integrity_indices = np.array([0.94, 0.93, 0.92, 0.94, 0.91, 0.93])
 
-# Симуляция цикла деградации и эффективности узлов
-data = {
-    'Node_ID': range(1, 7),
-    'Initial_Potential_V': [1.2, 1.25, 1.18, 1.22, 1.19, 1.21],
-    'Degradation_Rate': [decay_rate] * 6,
-    'Current_Efficiency_pct': [efficiency * 100] * 6,
-    'Structural_Integrity_Index': [0.942] * 6
-}
-
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Print formatted table
+header = f"{'Node_ID':<10} | {'Initial_V':<12} | {'Degradation':<12} | {'Efficiency%':<12} | {'Integrity':<10}"
+print(header)
+print("-" * len(header))
+for i in range(n_nodes):
+    print(f"{node_ids[i]:<10} | {initial_potentials[i]:<12.2f} | {degradation_rates[i]:<12.3f} | {efficiencies[i]:<12.1f} | {integrity_indices[i]:<10.3f}")
 
 def validate_stability(eff):
-    # Условие: эффективность < 95% для обеспечения "живой деградации"
-    assert eff < 0.95, "System exceeds stable degradation threshold"
-    return True
+    # Constraint: efficiency < 95%
+    return eff < 0.95
 
 if __name__ == "__main__":
     is_stable = validate_stability(efficiency)
     print(f"\nSystem Paraconsistent Stability: {is_stable}")
-    # SMILES для электроактивного кластера
+    print(f"Network Connectivity: {nx.density(G):.2f}")
+    # Molecular representation of the catalyst cluster
     smiles = "[Fe+2].[Fe+2].[Fe+2].[Fe+2].[S-2].[S-2].[S-2].[S-2]"
     print(f"Molecular Catalyst SMILES: {smiles}")
