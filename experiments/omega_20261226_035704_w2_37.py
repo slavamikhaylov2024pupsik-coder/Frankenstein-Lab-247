@@ -1,12 +1,13 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+from rdkit.Chem import Descriptors
+import brian2
+from brian2 import NeuronGroup, start_scope, run, ms
 
-# Define molecule interface (SMILES for oxidized PET fragment)
+# Define molecule interface
 mol = Chem.MolFromSmiles('C1=CC=C(C=C1)C(=O)OCC(=O)O')
 
-# Spiking Neural Network simulation of sensor node
+# Spiking Neural Network simulation
 start_scope()
 eqs = '''
 dv/dt = (I - v)/tau : 1
@@ -21,17 +22,15 @@ run(100*ms)
 # Efficiency Calculation
 nodes = np.arange(1, 7)
 eff = 94.2 - (nodes * 2.1) + np.random.normal(0, 0.5, 6)
+ads = [88.5, 86.2, 84.1, 82.5, 80.3, 78.9]
+freq = [45, 52, 38, 59, 41, 35]
 
-data = {
-    "Node_ID": nodes,
-    "Adsorption_Rate_mg_g": [88.5, 86.2, 84.1, 82.5, 80.3, 78.9],
-    "Spike_Frequency_Hz": [45, 52, 38, 59, 41, 35],
-    "System_Efficiency_Pct": eff
-}
-
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Print table using standard formatting
+print(f"{'Node_ID':<10} | {'Adsorption':<12} | {'Frequency':<10} | {'Efficiency':<10}")
+print("-" * 55)
+for i in range(len(nodes)):
+    print(f"{nodes[i]:<10} | {ads[i]:<12} | {freq[i]:<10} | {eff[i]:.2f}%")
 
 # Formula validation
 if mol:
-    print(f"Molecular weight: {Chem.Descriptors.MolWt(mol):.2f} Da")
+    print(f"\nMolecular weight: {Descriptors.MolWt(mol):.2f} Da")
