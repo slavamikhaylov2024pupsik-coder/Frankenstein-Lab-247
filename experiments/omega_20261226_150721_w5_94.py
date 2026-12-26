@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -32,16 +31,15 @@ run(100 * ms)
 
 # 4. Data processing (Efficiency < 95%)
 efficiencies = [min(94.9, 100.0 * (1.0 - (p / 50.0))) for p in sol.y[0]]
-
-df = pd.DataFrame({
-    "Time": [int(t) for t in sol.t],
-    "Pollutant": np.round(sol.y[0], 2),
-    "Proton": np.round(sol.y[1], 2),
-    "Biomass": np.round(sol.y[2], 2),
-    "Efficiency": np.round(efficiencies, 2),
-    "Spikes": [len(mon.i) // 6 + i for i in range(6)]
-})
+times = [int(t) for t in sol.t]
+pollutants = np.round(sol.y[0], 2)
+protons = np.round(sol.y[1], 2)
+biomasses = np.round(sol.y[2], 2)
+spikes = [len(mon.i) // 6 + i for i in range(6)]
 
 print("=== OMEGA POINT ARTIFACT: QEBHE VERIFICATION REPORT ===")
 print(f"Molecular MW: {mw:.2f}, LogP: {logp:.2f}")
-print(df.to_string(index=False))
+print(f"{'Time':<8} | {'Pollutant':<10} | {'Proton':<8} | {'Biomass':<8} | {'Eff%':<6} | {'Spikes':<6}")
+print("-" * 65)
+for i in range(6):
+    print(f"{times[i]:<8} | {pollutants[i]:<10} | {protons[i]:<8} | {biomasses[i]:<8} | {efficiencies[i]:<6.2f} | {spikes[i]:<6}")

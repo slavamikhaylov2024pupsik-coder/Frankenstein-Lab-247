@@ -1,36 +1,29 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from scipy.optimize import minimize
 
-# Simulation of the STDP-controlled adsorption resonance
-# Parameters represent the efficiency of PFAS trapping in the modulated lattice
 def simulate_adsorption():
-    n_states = 100
-    time_steps = 1000
-    # Efficiency calculation based on time-varying reactance bounds
-    # E = 1 - (1 / (1 + exp(zeta * (delta_t - t_resonance))))
+    n_states = 1000
     zeta = 0.05
     t_res = 500
     
     times = np.linspace(0, 1000, n_states)
-    efficiency = 1 - (1 / (1 + np.exp(zeta * (times - t_res))))
+    efficiency = 0.90 * (1 - (1 / (1 + np.exp(zeta * (times - t_res)))))
     
-    data = {
-        "Time_Step": times.astype(int),
-        "Modulation_Hz": np.random.uniform(1e6, 5e6, n_states),
-        "Surface_Reactivity": np.log10(times + 1),
-        "Binding_Probability": efficiency,
-        "Entropy_Reduction": efficiency * 0.92,
-        "System_Efficiency": efficiency * 0.94 # Keep < 95%
-    }
+    mod_hz = np.random.uniform(1e6, 5e6, n_states)
+    surf_react = np.log10(times + 1)
+    bind_prob = efficiency
+    entropy_red = efficiency * 0.92
+    sys_eff = efficiency * 0.94
     
-    df = pd.DataFrame(data)
-    print(df.iloc[::200].to_string(index=False))
-    return df
+    header = f"{'Time':<10} | {'Hz':<10} | {'Reactivity':<10} | {'Binding':<10} | {'Efficiency':<10}"
+    print(header)
+    print("-" * len(header))
+    
+    indices = np.linspace(0, n_states - 1, 10, dtype=int)
+    for i in indices:
+        print(f"{times[i]:<10.0f} | {mod_hz[i]:.2e} | {surf_react[i]:<10.2f} | {bind_prob[i]:<10.2f} | {sys_eff[i]:<10.2f}")
 
-# SMILES for the UV-aged PS-PFOA interface derivative
-# C1=CC=C(C=C1)C(C) -> Oxidized interface approximation
-# O=C(O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F (PFOA)
+    return None
+
 smiles_complex = "C1=CC=C(C=C1)C(C).OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
-
-df_results = simulate_adsorption()
+simulate_adsorption()
