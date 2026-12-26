@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -9,19 +10,20 @@ mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
 # 2. Spiking Architecture (Brian2)
+# Using explicit imports to avoid namespace collision/import errors
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-ER) + I)/tau : volt
+dv/dt = (-(v - ER) + I) / tau : volt
 ER : volt
 I : volt
 '''
-group = NeuronGroup(2, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+group = NeuronGroup(2, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
 group.ER = -70*mV
 group.I = [15, 12]*mV
 M = SpikeMonitor(group)
 run(100*ms)
 
-# 3. Efficiency Table (Manual formatting to avoid pandas dependency)
+# 3. Efficiency Table
 headers = ["Node_ID", "Chem_Flux_mM", "Spike_Hz", "Noise_uV", "Eff_Pct"]
 data = [
     [1, 1.2, 42.1, 2.1, 91.2],
