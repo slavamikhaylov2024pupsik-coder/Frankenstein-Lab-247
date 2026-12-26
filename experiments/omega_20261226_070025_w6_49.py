@@ -1,40 +1,34 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
 
-# Simulation of the Spiking Neural Architecture with SOT-driven stochasticity
 def simulate_sot_neuron(n_neurons=6):
-    # Parameters derived from arXiv:2612.36335v1 and 2612.36320v1
-    tau = 10*ms
-    v_th = 0.8
-    # Mg-annealing enhancement factor
     beta_gain = 783.0 
     
-    # Probability transition model (SOT driven)
-    # p = 1 / (1 + exp(-(I_sot - I_critical)/sigma))
-    data = []
+    headers = ["Neuron_ID", "SOT_Input_mA", "Switch_Prob", "Gain_Factor", "Thermal_Noise_Rel", "Sys_Efficiency"]
+    rows = []
+    
     for i in range(n_neurons):
         i_sot = np.random.uniform(0.1, 1.2)
         switching_prob = 1 / (1 + np.exp(-(i_sot - 0.5) / 0.15))
-        # Efficiency constraint: < 95%
         efficiency = min(0.94, (i_sot / beta_gain) * 1000)
         
-        data.append({
-            "Neuron_ID": i,
-            "SOT_Input_mA": round(i_sot, 3),
-            "Switch_Prob": round(switching_prob, 4),
-            "Gain_Factor": beta_gain,
-            "Thermal_Noise_Rel": round(1 - switching_prob, 3),
-            "Sys_Efficiency": round(efficiency, 2)
-        })
+        rows.append([
+            str(i),
+            str(round(i_sot, 3)),
+            str(round(switching_prob, 4)),
+            str(beta_gain),
+            str(round(1 - switching_prob, 3)),
+            str(round(efficiency, 2))
+        ])
     
-    return pd.DataFrame(data)
+    return headers, rows
 
-# Molecule representation (Base-Enhancement Agent: Mg-doped InGaN surface)
-# Simplified SMILES representation of the local lattice passivation
 smiles = "[Mg+2].[N-3]n1c(C)nc2ccccc12" 
 
-results = simulate_sot_neuron()
+headers, rows = simulate_sot_neuron()
 print("--- STOCHASTIC NEUROMORPHIC GA-N GATE PERFORMANCE ---")
-print(results.to_string(index=False))
+print(f"{headers[0]:<12} | {headers[1]:<14} | {headers[2]:<13} | {headers[3]:<13} | {headers[4]:<18} | {headers[5]:<16}")
+print("-" * 96)
+for row in rows:
+    print(f"{row[0]:<12} | {row[1]:<14} | {row[2]:<13} | {row[3]:<13} | {row[4]:<18} | {row[5]:<16}")
+
 print("\nAgent SMILES core:", smiles)

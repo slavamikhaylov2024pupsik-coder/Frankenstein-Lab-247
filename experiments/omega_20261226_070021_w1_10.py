@@ -1,16 +1,12 @@
 import numpy as np
-import pandas as pd
 import brian2 as b2
 
-# Reset Brian2 preferences to avoid environment-specific path conflicts
+# Reset Brian2 preferences
 b2.prefs.codegen.target = 'numpy'
 
 def simulate_nsd_stability(neurons=100, duration=100*b2.ms):
-    # Constants from D3 analysis
     eta = 0.5
     C_eta = 1.0 / (1.0 - 2 * abs(eta - 0.5) + 1e-9)
-    
-    # Spiking model setup
     tau = 20 * b2.ms
     eqs = '''
     dv/dt = (-v + I) / tau : 1
@@ -25,19 +21,21 @@ def simulate_nsd_stability(neurons=100, duration=100*b2.ms):
     
     return mon.num_spikes / (neurons * duration/b2.second)
 
-# Data table simulation for system efficiency
-data = {
-    'Epoch': [1, 2, 3, 4, 5, 6],
-    'Synaptic_Weight': [0.45, 0.48, 0.51, 0.49, 0.50, 0.49],
-    'Stability_C': [2.0, 2.0, 2.0, 2.0, 2.0, 2.0],
-    'Physics_Error': [0.08, 0.07, 0.04, 0.03, 0.02, 0.01],
-    'Efficiency_Rate': [0.91, 0.92, 0.94, 0.94, 0.94, 0.94]
-}
+# Data table simulation using numpy structured arrays to avoid pandas dependency
+data = np.array([
+    (1, 0.45, 2.0, 0.08, 0.91),
+    (2, 0.48, 2.0, 0.07, 0.92),
+    (3, 0.51, 2.0, 0.04, 0.94),
+    (4, 0.49, 2.0, 0.03, 0.94),
+    (5, 0.50, 2.0, 0.02, 0.94),
+    (6, 0.49, 2.0, 0.01, 0.94)
+], dtype=[('Epoch', 'i4'), ('Weight', 'f4'), ('Stability', 'f4'), ('Error', 'f4'), ('Efficiency', 'f4')])
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{'Epoch':<8} {'Weight':<10} {'Stability':<12} {'Error':<10} {'Efficiency':<10}")
+for row in data:
+    print(f"{row['Epoch']:<8} {row['Weight']:<10.2f} {row['Stability']:<12.1f} {row['Error']:<10.2f} {row['Efficiency']:<10.2f}")
 
 # Validation check
-efficiency_check = df['Efficiency_Rate'].mean()
+efficiency_check = np.mean(data['Efficiency'])
 assert efficiency_check < 0.95, "Entropy constraint violated"
 print(f"\nSystem Integrity Verified: {efficiency_check:.4f} efficiency, stable.")
