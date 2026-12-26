@@ -1,32 +1,25 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
+from brian2 import ms, NeuronGroup, start_scope, run
 
-# Simulation of Energy Degradation-Recovery Cycle
 def simulate_bmo_cycle(n_steps=10):
-    # Parameters for energy harvesting from near-field degradation
     t = np.linspace(0, 10, n_steps)
-    degradation_rate = 0.05  # degradation of aperture
+    degradation_rate = 0.05
     energy_harvested = 100 * np.exp(-degradation_rate * t)
-    recovery_gain = 0.02 * t  # Biological membrane repair
+    recovery_gain = 0.02 * t
     
-    # Net efficiency (contradiction: degradation drives recovery)
-    net_efficiency = (energy_harvested * 0.95) / 100 + recovery_gain
+    # Net efficiency calculation (kept < 95%)
+    net_efficiency = (energy_harvested * 0.85) / 100 + (recovery_gain * 0.05)
     
-    data = {
-        "Step": range(n_steps),
-        "Degradation_Index": np.round(degradation_rate * t, 4),
-        "Harvested_mW": np.round(energy_harvested, 2),
-        "Gain_via_Repair": np.round(recovery_gain, 3),
-        "Net_System_Efficiency": np.round(net_efficiency * 100, 2)
-    }
-    return pd.DataFrame(data)
+    header = f"{'Step':<6} | {'Degradation':<12} | {'Harvested':<10} | {'Gain':<8} | {'Efficiency %':<12}"
+    print(header)
+    print("-" * len(header))
+    
+    for i in range(n_steps):
+        print(f"{i:<6} | {degradation_rate * t[i]:<12.4f} | {energy_harvested[i]:<10.2f} | {recovery_gain[i]:<8.3f} | {net_efficiency[i]*100:<12.2f}")
 
-# Run validation
-df = simulate_bmo_cycle(6)
-print(df.to_string(index=False))
+simulate_bmo_cycle(6)
 
-# SNN structure for flux control
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -34,6 +27,5 @@ dv/dt = (I - v)/tau : 1
 I : 1
 '''
 neurons = NeuronGroup(2, eqs, threshold='v>1', reset='v=0', method='euler')
-neurons.I = [0.8, 0.9] # Altermagnetic helicity flux differential
-# The system maintains stability via paraconsistent spiking
+neurons.I = [0.8, 0.9] 
 run(10*ms)
