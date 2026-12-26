@@ -10,7 +10,7 @@ def simulate_cycle(steps=10):
     
     for i in range(steps):
         degradation = np.random.uniform(0.5, 2.0)
-        efficiency = 94.9 - (degradation * 1.5) # Efficiency < 95%
+        efficiency = 94.9 - (degradation * 1.5) 
         current_mass -= degradation * 0.1
         power_output = degradation * 5.5
         
@@ -21,10 +21,13 @@ def simulate_cycle(steps=10):
 
 results = simulate_cycle(8)
 
+# Brian2 simulation block
 start_scope()
-tau = 20*ms
+# Use explicit units and ensure compatibility
+tau = 20 * ms
 eqs = '''
-dv/dt = (-(v-10*mV) + 20*mV*sin(2*pi*50*Hz*t))/tau : volt
+dv/dt = (-(v - 10*mV) + 20*mV * sin(2 * pi * 50 * Hz * t)) / tau : volt
 '''
+# Use a simple integration method
 group = NeuronGroup(1, eqs, threshold='v > 15*mV', reset='v = 0*mV', method='euler')
-run(100*ms)
+run(100 * ms)
