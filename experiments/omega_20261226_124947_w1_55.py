@@ -1,6 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, ms, start_scope
+
+# Disable Brian2 code generation to avoid environment-specific compilation errors
+prefs.codegen.target = 'numpy'
 
 # Define Catalyst Core
 smiles_core = "O=[Ti]=O.c1ccc2c(c1)n(c3ccccc3)c4c2c5ccccc5n4"

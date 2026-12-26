@@ -1,8 +1,6 @@
 import numpy as np
-import pandas as pd
 from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, prefs
 
-# Suppress Brian2 compilation overhead and warnings
 prefs.codegen.target = 'numpy'
 
 def simulate_neural_bridge(n_neurons=100, duration=100*ms):
@@ -20,7 +18,6 @@ def simulate_neural_bridge(n_neurons=100, duration=100*ms):
     mon = SpikeMonitor(G)
     run(duration, report=None)
     
-    # Efficiency calculation constrained to < 95%
     efficiency = 0.94 - (np.var(mon.t / ms) / 10000)
     return efficiency
 
@@ -35,8 +32,11 @@ for i in range(6):
         "Noise_Ratio": round(0.12 - (i * 0.005), 3)
     })
 
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
+header = f"{'Iteration':<10} | {'Entropy':<10} | {'Latency':<10} | {'Efficiency':<12} | {'Noise':<10}"
+print(header)
+print("-" * len(header))
+for row in results:
+    print(f"{row['Iteration']:<10} | {row['Signal_Entropy']:<10} | {row['Latency_ms']:<10} | {row['Efficiency']:<12} | {row['Noise_Ratio']:<10}")
 
 print("\nSMILES Stabilizer Link:")
 print("C1=C2C(=C(S1)OCCN)SC2")
