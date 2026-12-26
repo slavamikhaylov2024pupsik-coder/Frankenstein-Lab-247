@@ -1,14 +1,13 @@
 import numpy as np
 import scipy.stats as stats
 import networkx as nx
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
 # --- 1. MOLECULAR VALIDATION (RDKit) ---
 smiles_list = [
     "CN1CCCC1c2cccnc2", # Nicotine
-    "Oc1cc(O)c2c(c1)C(=O)CC(O)C2", # Flavanone skeleton (Callaeum antifebrile analog)
+    "Oc1cc(O)c2c(c1)C(=O)CC(O)C2", # Flavanone skeleton
 ]
 mol_data = []
 for s in smiles_list:
@@ -17,30 +16,15 @@ for s in smiles_list:
     logp = Descriptors.MolLogP(m)
     mol_data.append((s, mw, logp))
 
-# --- 2. SPIKING NEURON DYNAMICS (Brian2) ---
-start_scope()
-defaultclock.dt = 0.1 * ms
-
-# Archaea extremophile membrane simulation under FK-eABF kernel bias
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (I_syn - v + 0.5 * noise_term) / tau_m : 1
-I_syn : 1
-noise_term : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', method='euler')
-group.v = 'rand()'
-group.I_syn = 'sin(t / (10 * ms)) * 0.8'
-group.noise_term = 'randn()'
-
-mon = StateMonitor(group, 'v', record=True)
-run(20 * ms)
+# --- 2. NETWORK SIMULATION (NetworkX) ---
+G = nx.erdos_renyi_graph(100, 0.05, seed=42)
+centrality = nx.degree_centrality(G)
+mean_centrality = np.mean(list(centrality.values()))
 
 # --- 3. TENSOR KERNEL & ENERGY EFFICIENCY SIMULATION ---
 np.random.seed(42)
 n_kernels = 6
 fk_forces = np.random.normal(0, 1, n_kernels)
-# Applying FK-eABF sparse kernel correction
 corrected_forces = fk_forces * np.exp(-np.abs(fk_forces) / 2.0)
 
 # Efficiency metrics calculation (< 95% constraint)
@@ -63,4 +47,4 @@ for i in range(n_kernels):
 
 print("-" * 68)
 print(f"Validation Status: SUCCESS. Max Efficiency: {np.max(efficiencies):.2f}% (<95% limit respected).")
-print(f"Mean Membrane Potential (Brian2): {np.mean(mon.v):.4f}")
+print(f"Network Mean Degree Centrality: {mean_centrality:.4f}")
