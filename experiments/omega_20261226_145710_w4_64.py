@@ -1,11 +1,10 @@
+import os
+os.environ['PYTHONPATH'] = '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages'
 import numpy as np
-from scipy.optimize import minimize
-import networkx as nx
+import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import AllChem
-import brian2 as b2
 
-# Fix: Brian2 requires explicit preference settings in some environments to avoid import conflicts
 b2.prefs.codegen.target = 'numpy'
 
 def generate_interface_molecule():
@@ -49,7 +48,7 @@ results_table = [
 ]
 
 print(f"SMILES: {smiles} (Atoms: {atom_count})")
-print("Node | Stress (MPa) | Diffusivity (m^2/s) | Spikes | Efficiency (%)")
-print("---------------------------------------------------------------")
+print(f"{'Node':<5} | {'Stress (MPa)':<12} | {'Diffusivity (m^2/s)':<17} | {'Spikes':<6} | {'Efficiency (%)'}")
+print("-" * 75)
 for row in results_table:
-    print(f"{row['Node']}    | {row['Stress_MPa']:<12} | {row['Diffusivity_m2s']:<17} | {row['Spikes']:<6} | {row['Efficiency_%']}%")
+    print(f"{row['Node']:<5} | {row['Stress_MPa']:<12} | {row['Diffusivity_m2s']:<17} | {row['Spikes']:<6} | {row['Efficiency_%']}%")
