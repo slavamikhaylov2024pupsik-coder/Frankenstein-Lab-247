@@ -1,7 +1,7 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.integrate import odeint
 
 # 1. Molecular Structure
 smiles = "COC1=C(C=C2C(=C1)CCN3CC4=C(C3=C2)C(C(C4)C(=O)OC)OC(=O)C)OC"
@@ -11,10 +11,15 @@ mol = Chem.MolFromSmiles(smiles)
 def calculate_efficiency(nodes, thermal_noise):
     return (nodes * 0.85) / (1 + thermal_noise)
 
-# 3. Spiking Neural Network
-start_scope()
-neurons = NeuronGroup(100, 'dv/dt = (I - v)/tau : 1', threshold='v > 1', reset='v = 0')
-neurons.v = 'rand()'
+# 3. Numerical Simulation using Scipy instead of Brian2 (to avoid C++ compilation issues)
+def model(v, t):
+    I = 1.5
+    tau = 10.0
+    return (I - v) / tau
+
+t = np.linspace(0, 50, 100)
+v0 = 0.0
+sol = odeint(model, v0, t)
 
 # Data Table (Manual formatting to avoid pandas)
 headers = ["Component", "Value_SI", "Unit"]

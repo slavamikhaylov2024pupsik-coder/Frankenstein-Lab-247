@@ -1,5 +1,7 @@
 import numpy as np
-from brian2 import *
+from scipy import signal
+import sympy as sp
+import networkx as nx
 
 # Constants for QBN-C Simulation
 num_neurons = 100
