@@ -14,4 +14,14 @@ def calculate_system_dynamics(steps=6):
         row = {
             "Step": i,
             "Entropy_Delta": round(float(0.5 * degradation_factor), 4),
-            "Flux
+            "Flux": round(float(efficiency * 100), 2)
+        }
+        rows.append(row)
+    
+    print(f"{'Step':<6} | {'Entropy_Delta':<15} | {'Flux':<10}")
+    print("-" * 37)
+    for r in rows:
+        print(f"{r['Step']:<6} | {r['Entropy_Delta']:<15} | {r['Flux']:<10}")
+
+if __name__ == "__main__":
+    calculate_system_dynamics()
