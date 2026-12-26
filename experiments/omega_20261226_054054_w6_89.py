@@ -1,11 +1,8 @@
 import numpy as np
-import pandas as pd
 
 def simulate_entropy_oscillator(steps=10):
-    # Параметры: жесткость (K), вязкость (N), скорость деградации (D)
     time = np.linspace(0, 100, steps)
     stress = 100 * np.exp(-0.05 * time) + 20 * np.sin(time)
-    # Коэффициент полезного действия (термодинамический КПД)
     efficiency = 0.94 * (1 - 0.1 * np.abs(np.sin(time)))
     
     data = {
@@ -16,13 +13,14 @@ def simulate_entropy_oscillator(steps=10):
         "Efficiency": efficiency,
         "Stability_Index": 1 - (0.01 * np.abs(stress - 50))
     }
-    return pd.DataFrame(data)
+    return data
 
-df = simulate_entropy_oscillator(6)
-print(df.to_string(index=False))
+data = simulate_entropy_oscillator(6)
+keys = list(data.keys())
+print(f"{keys[0]:<10} | {keys[1]:<12} | {keys[2]:<16} | {keys[4]:<10}")
+print("-" * 60)
+for i in range(6):
+    print(f"{data['Time_Step'][i]:<10} | {data['Stress_MPa'][i]:<12.2f} | {data['Ion_Conductivity'][i]:<16.2f} | {data['Efficiency'][i]:<10.4f}")
 
-# Chemical representation of the electrolyte-polymer interface
-# SMILES for a generic ionic conductive cross-linked network
-# [Li+].[Cl-].C1(C=CC=C1)O.C(=O)O -> Simplified representation of LiCl-polymer matrix
 smiles_representation = "[Li+].[Cl-].O=C(O)c1ccccc1"
 print(f"\nCore Molecular Motif: {smiles_representation}")
