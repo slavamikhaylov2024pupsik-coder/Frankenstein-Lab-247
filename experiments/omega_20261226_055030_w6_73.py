@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Constants for thermodynamic limit and degradation cycle
@@ -18,32 +17,33 @@ def simulate_device_cycle():
     energy_harvested = 100 * (1 - degradation_rate) * efficiency
     viscosity_shift = 0.12 * degradation_rate
     
-    data = {
-        "Cycle_ID": cycles,
-        "Degradation_Index": degradation_rate,
-        "Harvested_pJ": energy_harvested,
-        "Viscosity_Pa_s": 0.5 + viscosity_shift,
-        "Neural_Threshold_mV": 15 + (degradation_rate * 2),
-        "System_Efficiency": [efficiency]*6
-    }
+    # Manual table formatting
+    header = f"{'Cycle_ID':<10} | {'Degradation':<12} | {'Harvested_pJ':<12} | {'Viscosity':<10} | {'Efficiency':<10}"
+    print(header)
+    print("-" * len(header))
     
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
-    return df
+    for i in range(len(cycles)):
+        print(f"{cycles[i]:<10} | {degradation_rate[i]:<12.2f} | {energy_harvested[i]:<12.2f} | {0.5 + viscosity_shift[i]:<10.2f} | {efficiency:<10.2f}")
 
 # SNN setup for intention recognition
 def setup_snn():
     # Integrate-and-Fire neurons
+    # Using standard Brian2 units
     tau = 20 * ms
     eqs = '''
     dv/dt = (-(v - 10*mV) + I)/tau : volt
     I : volt
     '''
-    G = NeuronGroup(10, eqs, threshold='v > 20*mV', reset='v = 0*mV')
+    # Initialize with a seed to ensure stability
+    seed(42)
+    G = NeuronGroup(10, eqs, threshold='v > 20*mV', reset='v = 0*mV', method='euler')
     return G
 
 if __name__ == "__main__":
-    df = simulate_device_cycle()
+    simulate_device_cycle()
     # RDKit representation of the polymer matrix (simplified PVDF repeating unit)
     smiles = "C(C(F)F)C"
     print(f"\nPolymer Matrix SMILES: {smiles}")
+    # Verify SNN initialization
+    net = setup_snn()
+    print(f"SNN initialized with {net.N} neurons.")
