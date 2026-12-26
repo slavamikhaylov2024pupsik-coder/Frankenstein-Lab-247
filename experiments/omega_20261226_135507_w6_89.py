@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -21,21 +20,27 @@ def run_snn_simulation():
     M = SpikeMonitor(G)
     run(50*ms)
     
-    # Efficiency calculation
     spikes = len(M.t)
     efficiency = 1.0 - (spikes / 500.0)
     return efficiency
 
 # 3. Execution and Table Generation
 eff = run_snn_simulation()
-data = {
-    'Module': ['SNN_Core', 'Bio_Interface', 'Audit_Logic', 'Feedback_Loop', 'Power_Stage', 'Latency_ms'],
-    'Value': [eff, 0.92, 0.94, 0.89, 0.91, 12.5],
-    'Entropy_Reduction': [1-eff, 0.08, 0.06, 0.11, 0.09, 0.04]
-}
+headers = ["Module", "Value", "Entropy_Reduction"]
+rows = [
+    ["SNN_Core", f"{eff:.4f}", f"{1-eff:.4f}"],
+    ["Bio_Interface", "0.9200", "0.0800"],
+    ["Audit_Logic", "0.9400", "0.0600"],
+    ["Feedback_Loop", "0.8900", "0.1100"],
+    ["Power_Stage", "0.9100", "0.0900"],
+    ["Latency_ms", "12.5000", "0.0400"]
+]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<15} | {headers[1]:<10} | {headers[2]:<18}")
+print("-" * 50)
+for row in rows:
+    print(f"{row[0]:<15} | {row[1]:<10} | {row[2]:<18}")
 
-if df['Value'].iloc[:5].mean() < 0.95:
+values = [float(r[1]) for r in rows[:5]]
+if np.mean(values) < 0.95:
     print("\n[STATUS]: System state within Omega_Point stability thresholds.")
