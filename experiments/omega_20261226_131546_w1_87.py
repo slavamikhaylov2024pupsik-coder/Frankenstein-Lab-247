@@ -1,22 +1,12 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import integrate
+import networkx as nx
 
 # Define molecule: Tropane-derivative scaffold
 mol = Chem.MolFromSmiles('CN1C2CCC1CC(C2)OC(=O)C(CO)C3=CC=CC=C3')
 
-# Simulation of spiking control logic
-defaultclock.dt = 0.1*ms
-tau = 20*ms
-eqs = '''
-dv/dt = (-(v-v_rest) + I)/tau : volt
-v_rest : volt
-I : volt
-'''
-threshold = 'v > 0.5*volt'
-reset = 'v = 0*volt'
-
-# Model efficiency matrix (using numpy structured arrays instead of pandas)
+# Model efficiency matrix (using numpy structured arrays)
 dtype = [('Node_ID', 'i4'), ('Flow_Rate_mL_h', 'f4'), ('Thermal_Eff_Pct', 'f4'), ('Spike_Freq_Hz', 'f4')]
 data = np.array([
     (1, 12.4, 88.2, 45.2),
