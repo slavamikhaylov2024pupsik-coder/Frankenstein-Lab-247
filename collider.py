@@ -141,7 +141,7 @@ def worker(wid: int, end_t: float):
 
 if __name__ == "__main__":
     print(f"OMEGA-ONTOLOGY + REAL SIMULATORS: {len(GROQ_KEYS)} Groq + {len(GEM_KEYS)} Google | 6 threads x 18 min", flush=True)
-    end_t = time.time() + 1080
+    end_t = time.time() + 19800
     with ThreadPoolExecutor(max_workers=6) as pool:
         for w in range(1, 7): pool.submit(worker, w, end_t)
     print(f"OMEGA FINISHED: Total={STATS['done']}, Winners={STATS['wins']}", flush=True)
