@@ -9,6 +9,8 @@ def calculate_power_efficiency(depth_mm, freq_ghz):
     return 0.94 * loss_factor
 
 # Spiking Neural Network for info retention
+# Use prefs to avoid potential initialization conflicts in restricted environments
+prefs.codegen.target = 'numpy'
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -29,4 +31,5 @@ for depth in [1, 5, 10, 15, 20, 25]:
 
 # Molecular scaffold for antenna coating
 mol = Chem.MolFromSmiles('CCN(CC)CC1=CC=C(C=C1)O')
-print(f"\nScaffold SMILES: {Chem.MolToSmiles(mol)}")
+if mol:
+    print(f"\nScaffold SMILES: {Chem.MolToSmiles(mol)}")
