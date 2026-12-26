@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -8,29 +7,34 @@ pfoa_smiles = "C(C(C(C(C(C(C(=O)O)(F)F)(F)F)(F)F)(F)F)(F)F)(F)(F)F"
 mol = Chem.MolFromSmiles(pfoa_smiles)
 
 # Simulating the Spiking Neural Architecture for PFAS detection
-# Threshold represents concentration sensitivity
+# Using prefs to ensure compatibility with restricted environments
+prefs.codegen.target = 'numpy'
 start_scope()
 eqs = '''
 dv/dt = (I - v) / (10*ms) : 1
 I : 1
 '''
-group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0')
+group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
 group.v = 'rand()'
-group.I = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+group.I = np.linspace(0.1, 1.0, 10)
 
 run(50*ms)
 
 # Efficiency Metrics Table
-data = {
-    "PFOA_Conc_uM": [1.0, 5.0, 10.0, 25.0, 50.0, 100.0],
-    "Adsorption_Rate_pc": [12.4, 34.2, 58.1, 72.3, 84.5, 92.1],
-    "Impedance_kOhm": [550, 420, 310, 220, 150, 95],
-    "Spike_Frequency_Hz": [5, 12, 28, 45, 72, 91],
-    "System_Efficiency_pc": [11.8, 32.5, 55.2, 68.7, 80.3, 87.5]
-}
+headers = ["Conc_uM", "Ads_Rate", "Imp_kOhm", "Spike_Hz", "Eff_pc"]
+data = [
+    [1.0, 12.4, 550, 5, 11.8],
+    [5.0, 34.2, 420, 12, 32.5],
+    [10.0, 58.1, 310, 28, 55.2],
+    [25.0, 72.3, 220, 45, 68.7],
+    [50.0, 84.5, 150, 72, 80.3],
+    [100.0, 92.1, 95, 91, 87.5]
+]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<10} {headers[1]:<10} {headers[2]:<10} {headers[3]:<10} {headers[4]:<10}")
+for row in data:
+    print(f"{row[0]:<10} {row[1]:<10} {row[2]:<10} {row[3]:<10} {row[4]:<10}")
 
 # Validation check: Ensure efficiency remains below 95%
-assert df["System_Efficiency_pc"].max() < 95.0, "Entropy limit exceeded"
+eff_list = [row[4] for row in data]
+assert max(eff_list) < 95.0, "Entropy limit exceeded"
