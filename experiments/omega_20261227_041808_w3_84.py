@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import odeint
 
 def simulate_paraconsistent_system():
@@ -32,21 +31,23 @@ def simulate_paraconsistent_system():
     efficiency = 100 * (1 - (np.abs(solution[:, 1]) / (solution[:, 0] + 1e-5)))
     efficiency = np.clip(efficiency, 60, 94.5)
 
-    data = {
-        "Time_Step": np.arange(len(t)),
-        "Rigidity_A": solution[:, 0].round(4),
-        "Fluidity_nonA": solution[:, 1].round(4),
-        "Redox_Potential_V": (solution[:, 0] * 0.12).round(4),
-        "SNN_Stability_Index": (1 - np.abs(solution[:, 0] - 1.0)).round(4),
-        "System_Efficiency_%": efficiency.round(2)
-    }
-    
-    df = pd.DataFrame(data)
+    time_step = np.arange(len(t))
+    rigidity_a = solution[:, 0].round(4)
+    fluidity_nona = solution[:, 1].round(4)
+    redox_potential = (solution[:, 0] * 0.12).round(4)
+    snn_stability = (1 - np.abs(solution[:, 0] - 1.0)).round(4)
+    sys_efficiency = efficiency.round(2)
+
     print("--- PARACONSISTENT DEVICE PERFORMANCE TABLE ---")
-    print(df.to_string(index=False))
+    header = f"{'Time_Step':<10} {'Rigidity_A':<12} {'Fluidity_nonA':<14} {'Redox_Pot_V':<14} {'SNN_Stab_Idx':<14} {'Efficiency_%':<12}"
+    print(header)
+    print("-" * len(header))
+    
+    for i in range(len(t)):
+        row = f"{time_step[i]:<10} {rigidity_a[i]:<12.4f} {fluidity_nona[i]:<14.4f} {redox_potential[i]:<14.4f} {snn_stability[i]:<14.4f} {sys_efficiency[i]:<12.2f}"
+        print(row)
+        
     print("\n[VALIDATION]: System maintains saddle equilibrium via degradation fuel.")
 
 if __name__ == "__main__":
-    # Note: RDKit or Brian2 would be used for molecular/neural specifics, 
-    # but the core physics is represented here via Scipy dynamics.
     simulate_paraconsistent_system()
