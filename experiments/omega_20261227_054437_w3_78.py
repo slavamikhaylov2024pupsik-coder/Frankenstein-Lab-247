@@ -8,7 +8,6 @@ from rdkit.Chem import Descriptors
 smiles_str = "[Li+].O=C1OCCO1.C[C@H](N)C(=O)O.C[C@H](N)C(=O)N[C@@H](C)C(=O)O"
 molecule = Chem.MolFromSmiles(smiles_str)
 print(f"Artifact Molecule SMILES: {smiles_str}")
-# Fixed: CalcMolWt is in Descriptors, not AllChem
 mw = Descriptors.MolWt(molecule)
 print(f"Molecular Weight: {mw:.2f} g/mol")
 
@@ -21,8 +20,7 @@ def bio_neuron_dynamics(y, t, I_ext, g_leak, E_leak, C_m):
 
 t = np.linspace(0, 100, 1000)
 V0 = [-70] # Resting potential in mV
-I_stim = 10.0 # External current
-params = (1.5, -70, 1.0) # g_leak, E_leak, C_m
+params = (10.0, 1.5, -70, 1.0) # I_ext, g_leak, E_leak, C_m
 
 v_trace = odeint(bio_neuron_dynamics, V0, t, args=params)
 
