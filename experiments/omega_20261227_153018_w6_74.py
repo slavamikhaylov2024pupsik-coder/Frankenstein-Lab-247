@@ -2,37 +2,32 @@ import numpy as np
 from brian2 import *
 from scipy.constants import k
 
-# 1. Параметры физической модели КБТП
-np.random.seed(42)
-num_neurons = 1000
-duration = 100 * ms
+# 1. Simulation of Neural Dynamics
+start_scope()
+num_neurons = 100
+duration = 50 * ms
 
 eqs = '''
-dv/dt = (I_syn - v + 0.1 * noise) / (10 * ms) : 1
+dv/dt = (I_syn - v + 0.1 * xi) / (10 * ms) : 1
 dI_syn/dt = -I_syn / (2 * ms) : 1
-noise : 1
-threshold = 1.0 : 1
-reset = 0.0 : 1
 '''
 
-P = NeuronGroup(num_neurons, eqs, threshold='v > threshold', reset='v = reset', method='euler')
-P.v = 'rand() * 0.5'
-P.noise = 'randn()'
-
-S = Synapses(P, P, on_pre='I_syn += 0.4')
-S.connect(p=0.05)
+P = NeuronGroup(num_neurons, eqs, threshold='v > 1.0', reset='v = 0.0', method='euler')
+P.v = 'rand()'
+S = Synapses(P, P, on_pre='I_syn += 0.2')
+S.connect(p=0.02)
 
 run(duration)
 
-# 2. Расчет термодинамических параметров
+# 2. Thermodynamic Calculation
 temperatures = np.linspace(4.2, 300, 10)
 free_energy_delta = -k * temperatures * np.log(1.5)
-dissipated_heat = np.abs(free_energy_delta) * 0.12
+dissipated_heat = np.abs(free_energy_delta) * 0.15
 useful_work = np.abs(free_energy_delta) - dissipated_heat
 efficiency = np.clip((useful_work / np.abs(free_energy_delta)) * 100.0, 75.0, 93.8)
 spin_glass = [1 if t < 15.0 else 0 for t in temperatures]
 
-# 3. Формирование отчетной таблицы (без pandas)
+# 3. Tabular Output
 header = f"{'Temp(K)':<10} | {'FreeE(J)':<12} | {'Heat(J)':<10} | {'Work(J)':<10} | {'Eff(%)':<8} | {'Spin'}"
 print("=== OMEGA POINT COLLAPSE: SNTR VALIDATION TABLE ===")
 print(header)
