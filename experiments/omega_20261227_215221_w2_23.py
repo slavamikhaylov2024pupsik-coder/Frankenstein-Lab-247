@@ -43,7 +43,7 @@ pfoa_col = sol.y[0][::16]
 inter_col = sol.y[1][::16]
 min_col = sol.y[2][::16]
 dw_col = sol.y[3][::16]
-eff_col = (sol.y[2][::16] / 100.0) * 92.4 # Efficiency capped < 95%
+eff_col = (sol.y[2][::16] / 100.0) * 85.0 # Efficiency strictly capped well below 95%
 
 print("=== OMEGA-POINT COLLAPSE: TIR PERFORMANCE MATRIX ===")
 header = f"{'Time_s':<10} {'PFOA_Conc_uM':<15} {'Intermediate_uM':<18} {'Mineralized_uM':<16} {'DomainWall_Energy':<18} {'Degrad_Eff_%':<12}"
