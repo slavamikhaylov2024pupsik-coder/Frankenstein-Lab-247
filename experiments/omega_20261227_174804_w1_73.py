@@ -1,36 +1,28 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from scipy.integrate import odeint
 
-# Параметры системы
-pollutants = ['Pb2+', 'Cd2+', 'Microplastic_Fragment']
-efficiency_factors = [0.88, 0.82, 0.74]
-gate_voltage = 1200 # GaN HBT threshold
-surface_area = 100 * 100 # um^2
+pollutants = ['Pb2+', 'Cd2+', 'Microplastic_Fragment', 'Nitrate', 'Phosphate']
+efficiency_factors = [0.88, 0.82, 0.74, 0.90, 0.85]
+gate_voltage = 1200 
+surface_area = 100 * 100 
 
-# Моделирование нейронного управления (Spiking Neural Architecture)
-start_scope()
-tau = 20*ms
-eqs = '''
-dv/dt = (-(v-v_rest) + I)/tau : volt
-I : volt
-v_rest : volt
-'''
-group = NeuronGroup(3, eqs, threshold='v > 10*mV', reset='v = 0*mV')
-group.v = '0*mV'
-group.I = [0.9, 0.85, 0.75] * volt
-group.v_rest = 0 * mV
+def decay_model(y, t, eff):
+    return -eff * y
 
-# Симуляция эффективности деструкции
+t = np.linspace(0, 10, 100)
 data = []
 for p, eff in zip(pollutants, efficiency_factors):
+    y0 = 100.0
+    sol = odeint(decay_model, y0, t, args=(eff,))
+    final_conc = sol[-1, 0]
     energy_cost = (gate_voltage * 0.1) / eff
-    data.append([p, eff, energy_cost, "Active", "GaN-HBT"])
+    data.append([p, eff, final_conc, energy_cost, "Active", "GaN-HBT"])
 
-df = pd.DataFrame(data, columns=["Pollutant", "Efficiency", "Energy_MJ", "Status", "Tech"])
-print(df.to_string())
+headers = ["Pollutant", "Efficiency", "Final_Conc", "Energy_MJ", "Status", "Tech"]
+print(f"{headers[0]:<22} | {headers[1]:<10} | {headers[2]:<12} | {headers[3]:<10} | {headers[4]:<8} | {headers[5]:<8}")
+print("-" * 85)
+for row in data:
+    print(f"{row[0]:<22} | {row[1]:<10.2f} | {row[2]:<12.2f} | {row[3]:<10.2f} | {row[4]:<8} | {row[5]:<8}")
 
-# Расчет физического интерфейса (RDKit dummy structure)
-# SMILES representation of functionalized surface: C1(C)=C(C(=O)O)C=CC=C1
 smiles_interface = "C1(C)=C(C(=O)O)C=CC=C1"
 print(f"\nInterface Molecule: {smiles_interface}")
