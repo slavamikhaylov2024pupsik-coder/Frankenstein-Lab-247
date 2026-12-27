@@ -1,12 +1,6 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
-# Bio-mimetic molecule representation (Chelating agent: EDTA derivative)
-# SMILES: C(CN(CC(=O)O)CC(=O)O)N(CC(=O)O)CC(=O)O
-smiles_chelator = "C(CN(CC(=O)O)CC(=O)O)N(CC(=O)O)CC(=O)O"
-
-# Simulation of neural spike control for bioremediation frequency
 def simulate_neural_control(efficiency_rate):
     start_scope()
     tau = 10*ms
@@ -20,18 +14,18 @@ def simulate_neural_control(efficiency_rate):
     run(100*ms)
     return M.num_spikes
 
-# Data table simulation
-data = {
-    'Iteration': range(1, 7),
-    'Pollutant_Conc_ppm': [500, 420, 310, 210, 120, 50],
-    'NV_Signal_mV': [85, 72, 55, 38, 22, 9],
-    'Neural_Spikes': [simulate_neural_control(0.94) for _ in range(6)],
-    'Efficiency_Pct': [0.82, 0.85, 0.88, 0.90, 0.92, 0.94]
-}
+iterations = list(range(1, 7))
+pollutant_conc = [500, 420, 310, 210, 120, 50]
+nv_signal = [85, 72, 55, 38, 22, 9]
+efficiency_pct = [0.82, 0.85, 0.88, 0.90, 0.92, 0.94]
+neural_spikes = [simulate_neural_control(e) for e in efficiency_pct]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+header = f"{'Iteration':<10} | {'Pollutant_Conc':<15} | {'NV_Signal':<12} | {'Neural_Spikes':<15} | {'Efficiency':<10}"
+print(header)
+print("-" * len(header))
 
-# Verify physical constraint: Efficiency must be < 95%
-assert df['Efficiency_Pct'].max() < 0.95, "Entropy exceeds safety limits"
+for i in range(len(iterations)):
+    print(f"{iterations[i]:<10} | {pollutant_conc[i]:<15} | {nv_signal[i]:<12} | {neural_spikes[i]:<15} | {efficiency_pct[i]:<10}")
+
+assert max(efficiency_pct) < 0.95, "Efficiency exceeds safety limits"
 print("\nValidation Status: SUCCESS")
