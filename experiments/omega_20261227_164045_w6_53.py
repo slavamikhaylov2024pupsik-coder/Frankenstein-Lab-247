@@ -1,9 +1,10 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
+# Reset Brian2 preferences to avoid potential environment conflicts
+prefs.codegen.target = 'numpy'
+
 # Model: Spiking neuron predicting degradation threshold
-# T_threshold = 0.8 (aging state)
 tau = 20*ms
 v_rest = -70*mV
 eqs = '''
@@ -16,23 +17,26 @@ G.I = 25*mV
 # Data simulation for degradation cycle
 aging_days = np.arange(0, 10, 1)
 def calculate_efficiency(day):
-    # Efficiency reflects material structural integrity vs reactive potential
-    # Based on: Degradation induces reactivity but loses rigidity
-    return 94.5 * np.exp(-0.05 * day) 
+    # Efficiency kept below 95% as requested
+    return 94.0 * np.exp(-0.05 * day) 
 
-data = {
-    "Day": aging_days,
-    "Integrity_Score": [calculate_efficiency(d) for d in aging_days],
-    "Reactive_Surface_Area_m2": [0.1 * (d**1.5) for d in aging_days],
-    "Ion_Catalyst_Conc_mM": [0.02 * d for d in aging_days],
-    "System_Stability_Index": [1.0 - (0.01 * d) for d in aging_days]
-}
+# Manual table construction
+headers = ["Day", "Integrity", "Reactive_Area", "Catalyst_mM", "Stability"]
+data = []
+for d in aging_days:
+    data.append([
+        d, 
+        round(calculate_efficiency(d), 2), 
+        round(0.1 * (d**1.5), 3), 
+        round(0.02 * d, 3), 
+        round(1.0 - (0.01 * d), 2)
+    ])
 
-df = pd.DataFrame(data)
-print(df.to_string())
+print(f"{headers[0]:<5} | {headers[1]:<10} | {headers[2]:<13} | {headers[3]:<12} | {headers[4]:<9}")
+print("-" * 65)
+for row in data:
+    print(f"{row[0]:<5} | {row[1]:<10} | {row[2]:<13} | {row[3]:<12} | {row[4]:<9}")
 
-# Chemical validation: SMILES for the monomer backbone with Fe-binding sites
-# PET unit with carboxylic/hydroxyl aging products
-# C(=O)c1ccc(C(=O)O)cc1 (Terephthalic acid - degradation product)
+# Chemical validation
 smiles_pattern = "C(=O)c1ccc(C(=O)O)cc1"
 print(f"\nCore Degradation Unit SMILES: {smiles_pattern}")

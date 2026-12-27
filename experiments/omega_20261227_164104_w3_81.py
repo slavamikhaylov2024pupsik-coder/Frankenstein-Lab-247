@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Simulation of the Entropy-Driven Oscillator cycle efficiency
@@ -11,18 +10,23 @@ def simulate_cycle(degradation_rate):
     return base_efficiency - recombination_loss
 
 rates = np.linspace(0.1, 1.0, 6)
-data = []
+
+# Print table header
+print(f"{'Degradation':<12} | {'Efficiency %':<12} | {'Power (mW)':<12} | {'State':<8} | {'Mode':<8}")
+print("-" * 65)
 
 for r in rates:
     eff = simulate_cycle(r)
-    power_mw = 1200 * 0.001 * r # Simplified GaN HBT power output
-    data.append([r, round(eff * 100, 2), round(power_mw, 3), "Stable", "Active"])
-
-df = pd.DataFrame(data, columns=["Degradation_Rate", "Efficiency_Pct", "Power_Output_mW", "State", "Fusion_Mode"])
-print(df.to_string(index=False))
+    power_mw = 1200 * 0.001 * r
+    # Print table rows
+    print(f"{r:<12.2f} | {eff*100:<12.2f} | {power_mw:<12.3f} | {'Stable':<8} | {'Active':<8}")
 
 # SOT Switching Probability Model (Brian2 Spike Generator)
+# Using explicit namespace to avoid import conflicts
+prefs.codegen.target = 'numpy'
 start_scope()
+tau = 10*ms
+I = 0.6
 G = NeuronGroup(1, 'dv/dt = (I - v)/tau : 1', threshold='v > 0.5', reset='v = 0', method='euler')
 G.v = 0
 mon = StateMonitor(G, 'v', record=True)
