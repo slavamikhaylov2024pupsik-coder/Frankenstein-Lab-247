@@ -1,37 +1,40 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from rdkit import Chem
 
 # Define the degradation-power cycle parameters
-n_oscillators = 10
-degradation_rate = 0.08  # 8% per cycle
-recovery_efficiency = 0.92 # 92% efficiency
+degradation_rate = 0.08
+recovery_efficiency = 0.92
 
 def simulate_cycle(steps):
-    data = []
+    cycles = np.arange(1, steps + 1)
+    rigidity = np.zeros(steps)
+    flux = np.zeros(steps)
+    status = []
+    
     current_state = 1.0
     for i in range(steps):
-        # Physical degradation reduces rigidity
         current_state -= degradation_rate
-        # Moiré layer breathing mode triggers recovery
         energy_release = (1.0 - current_state) * 0.85
         current_state += energy_release
         
-        data.append({
-            "Cycle": i + 1,
-            "Rigidity_Index": round(current_state, 4),
-            "Degradation": round(degradation_rate * 100, 2),
-            "Recovery_Eff": round(recovery_efficiency * 100, 2),
-            "Flux_Energy": round(energy_release * 100, 2),
-            "Stability_Status": "Stable" if current_state > 0.5 else "Critical"
-        })
-    return pd.DataFrame(data)
+        rigidity[i] = round(current_state, 4)
+        flux[i] = round(energy_release * 100, 2)
+        status.append("Stable" if current_state > 0.5 else "Critical")
+        
+    return cycles, rigidity, flux, status
 
 # Run simulation
-results = simulate_cycle(6)
-print(results.to_string(index=False))
+steps = 6
+cycles, rigidity, flux, status = simulate_cycle(steps)
 
-# SMILES representation of the core active molecule (TMD-functionalized monomer)
-# [Mo](Se)(Se) structure interacting with polymer matrix
+# Print table using standard formatting
+print(f"{'Cycle':<8} | {'Rigidity':<10} | {'Flux':<8} | {'Status':<10}")
+print("-" * 45)
+for i in range(steps):
+    print(f"{cycles[i]:<8} | {rigidity[i]:<10} | {flux[i]:<8} | {status[i]:<10}")
+
+# RDKit validation of the core active molecule
 smiles_core = "[Mo](Se)(Se).C1=CC=C(C=C1)C=C"
-print(f"\nMolecular Scaffold: {smiles_core}")
+mol = Chem.MolFromSmiles(smiles_core)
+if mol:
+    print(f"\nMolecular Scaffold Validated: {Chem.MolToSmiles(mol)}")
