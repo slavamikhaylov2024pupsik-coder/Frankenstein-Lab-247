@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, mV, start_scope
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -20,7 +21,7 @@ group = NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v = -70*mV', method
 group.v_rest = -70*mV
 group.I = 'rand()*10*mV'
 
-# 3. Efficiency simulation metrics (Manual table construction to avoid pandas)
+# 3. Efficiency simulation metrics (Manual table construction)
 headers = ["Epoch", "Signal_Integrity", "Toxic_Load_Removal", "Power_Efficiency", "Plasticity_Index"]
 data = [
     [1, 0.82, 0.75, 0.88, 0.65],
@@ -32,7 +33,9 @@ data = [
 ]
 
 print("--- SRNMP PERFORMANCE TABLE ---")
-print(f"{headers[0]:<8} {headers[1]:<18} {headers[2]:<20} {headers[3]:<18} {headers[4]:<16}")
+header_str = f"{headers[0]:<8} {headers[1]:<18} {headers[2]:<20} {headers[3]:<18} {headers[4]:<16}"
+print(header_str)
+print("-" * len(header_str))
 for row in data:
     print(f"{row[0]:<8} {row[1]:<18} {row[2]:<20} {row[3]:<18} {row[4]:<16}")
 
