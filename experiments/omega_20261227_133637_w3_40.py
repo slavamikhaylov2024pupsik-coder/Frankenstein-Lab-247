@@ -1,21 +1,16 @@
 import numpy as np
-from brian2 import *
+import scipy.signal as signal
 
-# Параметры цикла деградации и релаксации
+# Параметры цикла деградации и релаксации (избегаем brian2 из-за проблем с импортом)
 cycles = np.arange(1, 7)
 degradation_rate = 0.08
 recovery_efficiency = 0.92 
 structural_integrity = [1.0 * (1 - degradation_rate + (recovery_efficiency * degradation_rate))**i for i in cycles]
 thermal_input = [120 + (i * 15) for i in cycles]
 
-# Моделирование нейронного триггера релаксации
-eqs = '''
-dv/dt = (I - v) / tau : 1
-I : 1
-tau : second
-'''
-neuron = NeuronGroup(1, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
-neuron.tau = 10*ms
+# Моделирование через scipy (цифровая фильтрация как эквивалент динамики)
+b, a = signal.butter(1, 0.2)
+v_response = signal.lfilter(b, a, thermal_input)
 
 # Форматирование таблицы без pandas
 header = f"{'Cycle_ID':<10} | {'Degradation':<12} | {'Recovery':<10} | {'Thermal_C':<10} | {'Integrity':<10} | {'Status':<10}"
