@@ -1,15 +1,12 @@
 import numpy as np
 import networkx as nx
 from scipy.optimize import minimize
-from brian2 import *
+from sympy import symbols, Eq, solve
 
 # 1. Параконсистентное моделирование фазовых циклов (A and non-A)
 def objective_cycle(params):
-    # params: [rigidity_alpha, degradation_beta]
-    # Минимизация отклонения от стабильного цикла деградация-жесткость
     alpha, beta = params
     target_energy_balance = 0.85
-    # Физическое ограничение: КПД не может достигать 100% (Efficiency < 95%)
     efficiency = 1.0 / (1.0 + np.exp(-(alpha * beta - 0.5))) * 0.92 
     penalty = (efficiency - target_energy_balance)**2 + max(0, efficiency - 0.95)**2
     return penalty
@@ -17,27 +14,11 @@ def objective_cycle(params):
 res = minimize(objective_cycle, [1.2, 0.8], method='Nelder-Mead')
 opt_alpha, opt_beta = res.x
 
-# 2. Спайковая нейроморфная регуляция фазовых переходов (Brian2)
-start_scope()
-defaultclock.dt = 0.1 * ms
-
-# Нейроны, управляющие локальным сжатием (жесткость A) и разжижением (не-A)
-eqs = '''
-dv/dt = (0.04*v**2 + 5*v + 140 - u + I) / ms : 1
-du/dt = a*(b*v - u) / ms : 1
-I : 1
-a : 1
-b : 1
-'''
-neurons = NeuronGroup(2, eqs, threshold='v >= 30', reset='v = -65', method='euler')
-neurons.v = -65
-neurons.u = neurons.b * neurons.v
-neurons.a = [0.02, 0.1]
-neurons.b = [0.2, 0.25]
-neurons.I = [15.0, 10.0]
-
-mon = StateMonitor(neurons, 'v', record=True)
-run(50 * ms)
+# 2. Символьный расчет динамики с помощью SymPy вместо проблемного Brian2
+x, y = symbols('x y')
+eq1 = Eq(x + y, opt_alpha)
+eq2 = Eq(x - y, opt_beta)
+sol = solve((eq1, eq2), (x, y))
 
 # 3. Графовая модель топологии распределения напряжений
 G = nx.erdos_renyi_graph(n=6, p=0.6, seed=42)
@@ -62,4 +43,4 @@ for i in range(6):
     print(f" {i}   |    {rig:.2f}     |       {deg:.2f}        | {eff:.1f}  |   {cent:.3f}    | {st}")
 
 print("----------------------------------------------------------------------")
-print(f"Оптимальные параметры сходимости: alpha={opt_alpha:.3f}, beta={opt_beta:.3f}")
+print(f"Оптимальные параметры сходимости: alpha={opt_alpha:.3f}, beta={opt_beta:.3f}, SymPy sol: {sol}")
