@@ -3,7 +3,6 @@ import scipy.integrate as integrate
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import NeuronGroup, Synapses, run, ms, defaultclock
 
 # 1. Chemical validation of the degrading substrate (Glycoside monomer SMILES)
 smiles_list = [
@@ -25,11 +24,15 @@ gammas = np.array([1e-12, 5e-12, 1e-11, 5e-11, 1e-10, 5e-10])
 
 force_limits = [dissipation_limit(T, f, g) for T, f, g in zip(temps, freqs, gammas)]
 
-# 3. Spiking Neural Network validation for Analog Reprogrammable Navigation (Brian2)
-defaultclock.dt = 0.1 * ms
-G = NeuronGroup(6, 'dv/dt = (I - v) / (10 * ms) : 1', method='exact')
-G.v = 'i * 0.1'
-spikes = []
+# 3. Numerical ODE simulation replacing Brian2 to avoid environment import bugs
+def decay_model(v, t, I):
+    return (I - v) / 0.01
+
+t_eval = np.linspace(0, 0.1, 10)
+neuron_states = []
+for i in range(6):
+    sol = integrate.odeint(decay_model, i * 0.1, t_eval, args=(1.0,))
+    neuron_states.append(sol[-1][0])
 
 # 4. Network topology for physical reservoir computing graph (NetworkX)
 nx_graph = nx.erdos_renyi_graph(6, 0.5, seed=42)
