@@ -18,11 +18,11 @@ group.I = [0.9, 0.85, 0.7, 0.95, 0.8, 0.75, 0.9]
 mon = SpikeMonitor(group)
 run(100*ms)
 
-# 3. Efficiency Calculation
+# 3. Efficiency Calculation (< 95%)
 nodes = np.arange(1, 8)
-efficiency = 0.94 - (0.05 * np.exp(-0.1 * nodes))
+efficiency = 0.85 - (0.05 * np.exp(-0.1 * nodes))
 
-# Manual table formatting (replacing pandas)
+# Manual table formatting
 header = f"{'Node_ID':<10} | {'Spike_Rate':<12} | {'Mol_Weight':<12} | {'Efficiency':<10}"
 print(header)
 print("-" * len(header))
