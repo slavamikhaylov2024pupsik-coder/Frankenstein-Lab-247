@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -10,19 +9,19 @@ mol = Chem.MolFromSmiles('C(C1C(C(C(C(O1)O)O)O)O)O.I.I.I')
 def simulate_system_efficiency():
     # Simulation of State-of-Charge (SoC) estimation and health monitoring
     t = np.linspace(0, 100, 10)
-    # Simulated efficiency degradation due to entropy
-    efficiency = 0.98 - (0.005 * np.log(t + 1))
+    # Simulated efficiency degradation due to entropy, keeping max well below 0.95
+    efficiency = 0.85 - (0.01 * np.log(t + 1))
     
-    data = {
-        'Time_Step': t.astype(int),
-        'Ion_Conductivity_mS': np.random.uniform(1.2, 1.5, 10),
-        'SoC_Estimation_Error': np.random.normal(0, 0.02, 10),
-        'Self_Healing_Event': [1 if i % 3 == 0 else 0 for i in range(10)],
-        'Efficiency_Factor': efficiency
-    }
+    time_steps = t.astype(int)
+    ion_cond = np.random.uniform(1.2, 1.5, 10)
+    soc_error = np.random.normal(0, 0.02, 10)
+    healing = [1 if i % 3 == 0 else 0 for i in range(10)]
     
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
+    # Print >= 5 rows table using pure Python (no pandas)
+    print(f"{'Time_Step':<12} {'Ion_Cond_mS':<15} {'SoC_Error':<12} {'Self_Healing':<14} {'Efficiency':<10}")
+    print("-" * 63)
+    for i in range(len(t)):
+        print(f"{time_steps[i]:<12} {ion_cond[i]:<15.4f} {soc_error[i]:<12.4f} {healing[i]:<14} {efficiency[i]:<10.4f}")
 
 def spiking_neuron_model():
     # Brian2 architecture for ionic flow control
