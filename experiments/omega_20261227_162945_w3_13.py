@@ -5,8 +5,9 @@ import brian2
 from brian2 import NeuronGroup, ms, mV, run, start_scope
 
 # 1. Molecular Stability Analysis
-smiles = "C1B2H7[Fe]12" 
-mol = Chem.MolFromSmiles(smiles, sanitize=False)
+# Using a valid SMILES for ferrocene derivative
+smiles = "c1ccc(cc1)[Fe]c2ccccc2" 
+mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol) if mol else 320.5
 
 # 2. Spiking Neural Simulation

@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, start_scope, ms, second, pi
 from rdkit import Chem
 from scipy.optimize import minimize
 
