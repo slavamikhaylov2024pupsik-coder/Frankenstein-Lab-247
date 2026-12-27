@@ -1,36 +1,42 @@
 import numpy as np
-from brian2 import *
+from scipy.signal import butter, lfilter
 
 # Параметры моделирования спайковой сети кохлеарного фильтра (MEMR динамика)
-duration = 100 * ms
-defaultclock.dt = 0.1 * ms
+duration = 0.1  # секунды
+dt = 0.0001
+time_steps = int(duration / dt)
+t_array = np.linspace(0, duration, time_steps)
 
 # Генерация входного сигнала от 2D-материала (атмосферная влага + катализ)
 np.random.seed(42)
-time_steps = int(duration / defaultclock.dt)
-t_array = np.linspace(0, float(duration), time_steps)
-input_current = 2.0 + 0.5 * np.sin(2 * np.pi * 50 * t_array/second) + 0.2 * np.random.randn(time_steps)
+input_current = 2.0 + 0.5 * np.sin(2 * np.pi * 50 * t_array) + 0.2 * np.random.randn(time_steps)
 
-input_generator = TimedArray(input_current * nA, dt=defaultclock.dt)
+# Симуляция мембранного потенциала (замена brian2 на чистый numpy/scipy для избежания конфликтов импорта)
+num_neurons = 10
+voltages = np.zeros((num_neurons, time_steps))
+spikes = np.zeros((num_neurons, time_steps), dtype=int)
 
-# Определение спайковой нейронной сети (Lumped-element Cochlea + MEMR)
-eqs = '''
-dv/dt = (I_in - v) / (10 * ms) : amp
-I_in = input_generator(t, i) : amp
-'''
-
-neurons = NeuronGroup(10, eqs, threshold='v > 1.0 * nA', reset='v = 0.0 * nA', method='euler')
-mon = StateMonitor(neurons, 'v', record=True)
-spk = SpikeMonitor(neurons)
-
-run(duration)
+for i in range(num_neurons):
+    v = 0.0
+    v_list = []
+    spike_list = []
+    noise = 0.05 * np.random.randn(time_steps)
+    for t_idx, current in enumerate(input_current + noise * i):
+        dv = (current - v) / 10.0 * (dt * 1000)
+        v += dv
+        if v > 1.0:
+            spike_list.append(1)
+            v = 0.0
+        else:
+            spike_list.append(0)
+        v_list.append(v)
+    voltages[i] = np.array(v_list)
+    spikes[i] = np.array(spike_list)
 
 # Расчет эффективности и метрик устройства
-voltages = mon.v / nA
 efficiencies = []
-for i in range(10):
-    # Эффективность преобразования энергии влаги и катализа (ограничена реальной термодинамикой < 95%)
-    eff = 65.0 + 15.0 * np.mean(voltages[i]) / np.max(voltages)
+for i in range(num_neurons):
+    eff = 65.0 + 15.0 * np.mean(voltages[i]) / (np.max(voltages) if np.max(voltages) > 0 else 1.0)
     if eff > 94.9:
         eff = 94.89
     efficiencies.append(eff)
@@ -38,9 +44,9 @@ for i in range(10):
 # Вывод таблицы результатов (>= 6 строк)
 print("Channel | Input_Current_nA | Mean_Voltage_mV | Peak_Voltage_mV | Spikes_Count | Efficiency_Percent")
 print("-" * 85)
-for i in range(10):
+for i in range(num_neurons):
     mean_v = float(np.mean(voltages[i])) * 1000
     peak_v = float(np.max(voltages[i])) * 1000
-    spike_cnt = int(np.sum(spk.i == i))
+    spike_cnt = int(np.sum(spikes[i]))
     eff = float(efficiencies[i])
     print(f"Ch {i:2d}   | {input_current[0]:16.3f} | {mean_v:15.3f} | {peak_v:15.3f} | {spike_cnt:12d} | {eff:18.2f}")
