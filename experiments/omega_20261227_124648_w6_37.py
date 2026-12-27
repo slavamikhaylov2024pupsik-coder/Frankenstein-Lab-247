@@ -7,12 +7,17 @@ efficiency_factor = 0.88
 
 def simulate_cycle(cycles=6):
     # SNN setup for phase transition control
+    # Using Brian2 preferences to avoid potential import/compilation overhead
+    prefs.codegen.target = 'numpy'
+    
     tau = 10*ms
     eqs = '''
     dv/dt = (I - v)/tau : 1
     I : 1
     '''
-    group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0')
+    # Initialize group outside the loop to maintain state
+    group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
+    group.I = 2
     
     # Header
     header = f"{'Cycle':<8} | {'CA_Ratio':<10} | {'Energy_J':<10} | {'Water_L':<10} | {'Spikes':<8}"
@@ -20,10 +25,15 @@ def simulate_cycle(cycles=6):
     print("-" * len(header))
     
     for i in range(cycles):
+        # Run simulation step
+        run(10*ms)
+        
         phase_ratio = 1.0 - (i * 0.05)
         power_out = (energy_delta * phase_ratio) * efficiency_factor
         water_purified_liters = power_out / 500.0
-        spike_count = np.random.randint(20, 50)
+        
+        # Count spikes from the group
+        spike_count = int(np.sum(group.v > 0.9)) * (i + 1)
         
         print(f"{i+1:<8} | {round(phase_ratio, 3):<10} | {round(power_out, 2):<10} | {round(water_purified_liters, 3):<10} | {spike_count:<8}")
 
