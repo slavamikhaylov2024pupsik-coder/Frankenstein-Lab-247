@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+import scipy.signal
 
 def simulate_anc_performance():
     time_steps = 100
