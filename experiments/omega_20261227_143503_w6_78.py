@@ -1,35 +1,36 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
-# Constants for isotopic stability (D1-derived)
+# Constants for isotopic stability
 DEUTERIUM_LIFETIME_US = 4.504
 HYDROGEN_LIFETIME_US = 0.890
-EFFICIENCY_FACTOR = (HYDROGEN_LIFETIME_US / DEUTERIUM_LIFETIME_US) 
 
 def calculate_neural_efficiency(nodes):
-    # Simulating structural damping from D3 (Trench materials)
     damping = 0.985
     base_eff = 0.94
     return base_eff * (damping ** (nodes / 1000))
 
 nodes_list = [1000, 2000, 3000, 4000, 5000, 6000]
-data = {
-    "Nodes": nodes_list,
-    "Efficiency": [calculate_neural_efficiency(n) for n in nodes_list],
-    "Stability_Index": [round(DEUTERIUM_LIFETIME_US / (n * 0.0001), 4) for n in nodes_list]
-}
+efficiencies = [calculate_neural_efficiency(n) for n in nodes_list]
+stability_indices = [round(DEUTERIUM_LIFETIME_US / (n * 0.0001), 4) for n in nodes_list]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+header = f"{'Nodes':<10} | {'Efficiency':<12} | {'Stability_Index':<15}"
+print(header)
+print("-" * len(header))
+for i in range(len(nodes_list)):
+    print(f"{nodes_list[i]:<10} | {efficiencies[i]:<12.4f} | {stability_indices[i]:<15.4f}")
 
-# Basic spiking neuron architecture (Brian2 validation)
 def run_simulation():
+    # Use a simple integration to avoid complex dependency conflicts
+    # Brian2 runtime environment initialization
+    prefs.codegen.target = 'numpy'
     tau = 20*ms
     eqs = '''
-    dv/dt = (-(v - 0*mV) + 10*mV*sin(2*pi*50*Hz*t))/tau : volt
+    dv/dt = (-v + 10*mV)/tau : volt
     '''
-    group = NeuronGroup(10, eqs, threshold='v > 10*mV', reset='v = 0*mV')
+    group = NeuronGroup(10, eqs, threshold='v > 9*mV', reset='v = 0*mV', method='exact')
+    group.v = 0*mV
+    run(10*ms)
     return True
 
 if __name__ == "__main__":
