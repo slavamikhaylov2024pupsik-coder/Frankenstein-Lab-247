@@ -200991,3 +200991,40 @@ Traceback (most recent call last):
     from .fundamentalunits import (
   File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-package
 ```
+
+---
+### [2026-12-27 07:38 UTC] [FRACTAL_TOPOLOGY_11D] Ethnobotany & Traditional Pharmacopeia x arXiv: Spiking Neural Networks & Cognition x Historical Chronicles: Ancient Materials | Score: **2.0/10**
+
+1. ОНТОЛОГИЧЕСКИЙ СИНТЕЗ (FRACTAL_TOPOLOGY_11D)
+Моделирование единого субстрата в структуре 11.5-мерного неевклидова кристалла объединяет этноботанические алкалоиды (Акация, триптаминовые маркеры Doctrine of Signatures), локальное управление стохастическими траекториями близ седловых точек (Saddle Equilibria в Spiking Neural Networks) и архаичные матричные материалы (травертин, древняя химия). Топология кристалла описывается метрикой с переменной сигнатурой, где оси $D_1–D_{11}$ задают проекции квантово-химических потенциалов, фазовых пространств нейронных ансамблей и структурных дефектов матрицы. Проекция на 3D-инженерный уровень реализуется через гибридный биоэлектронный чип, сочетающий мемристорные структуры из модифицированного травертина, интегрированные с проводящими полимерами и иммобилизованными рецепторными зонами на базе триптаминовых агонистов, управляемый импульсными нейросетями близ седловых сечений потенциала.
+
+2. ПРИКЛАДНОЙ ПРОРЫВ
+Разрабатываемое устройство — «Седловой Биоморфный Нейрочип» (Saddle-Node Neuromorphic Interface, SNNI). Это физическое устройство для стабилизации и направленного управления критическими фронтами возбуждения в искусственных и гибридных нейронных сетях. 
+- *Молекулярный уровень:* Использование экзогенных триптаминовых лигандов (N,N-Dimethyltryptamine, SMILES: `CN(C)CCc1c[nH]c2ccccc12`) в качестве интеркалирующих агентов в пористую матрицу для модуляции локальной диэлектрической проницаемости.
+- *Полевой уровень:* Управление локальными стохастическими траекториями около седловых точек методом локального reach-avoid контроля с обратной связью по потенциалу мембраны.
+- *Архитектурный уровень:* Импульсная нейронная сеть (Spiking Neural Network) на базе кремниево-травертиновой подложки с динамическими синаптическими весами, эмулирующая глобальное рабочее пространство (Global Workspace Theory / J-space).
+
+3. СБОРКА И ПРОВЕРКА
+Устройство собирается путем осаждения нанопористого структурированного углерода и травертиновой пудры на кремниевую подложку с последующей функционализацией триптаминовыми производными. Проверка стабильности траекторий около седловых точек и динамики спайков выполняется программным комплексом на Python с использованием библиотек `brian2`, `rdkit`, `numpy` и `scipy`.
+
+**Источники:**
+- https://wikipedia.orgList_of_substances_used_in_rituals
+- http://arxiv.org/abs/2612.29830v1
+- https://wikipedia.orgYerevan
+
+**Аудит:** 
+**Симуляция (`experiments/omega_20261227_073349_w5_72.py`):**
+```text
+Traceback (most recent call last):
+  File "/home/runner/work/Frankenstein-Lab-247/Frankenstein-Lab-247/experiments/omega_20261227_073349_w5_72.py", line 6, in <module>
+    from brian2 import *
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/__init__.py", line 58, in <module>
+    import brian2.numpy_ as numpy
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/numpy_.py", line 12, in <module>
+    from brian2.units.unitsafefunctions import *
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/units/__init__.py", line 7, in <module>
+    from .allunits import (
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/units/allunits.py", line 14, in <module>
+    from .fundamentalunits import (
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-package
+```
