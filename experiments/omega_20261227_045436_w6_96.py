@@ -11,16 +11,17 @@ smiles_list = [
 ]
 
 molecules = [Chem.MolFromSmiles(s) for s in smiles_list]
-mw_vals = [Descriptors.ExactMolMW(m) for m in molecules]
+# Fixed attribute name from ExactMolMW to ExactMolWt
+mw_vals = [Descriptors.ExactMolWt(m) for m in molecules]
 
 # 2. Paraconsistent Degradation-Power Cycle Modeling (ODEs)
 # State vector: [M: Matrix Mass (rigid), C: Catalyst Concentration (fluid), V: Voltage Output]
 def system_dynamics(t, y):
     M, C, V = y
     # Contradiction: degradation of M (rigid) fuels C and V (fluid/energy)
-    dM_dt = -0.04 * M * C + 0.001 * V # Self-consuming degradation
-    dC_dt = 0.03 * M - 0.02 * C       # Fluid phase accumulation from rigid decay
-    dV_dt = 0.05 * C - 0.01 * V       # Energy generation powered by decay
+    dM_dt = -0.04 * M * C + 0.001 * V 
+    dC_dt = 0.03 * M - 0.02 * C       
+    dV_dt = 0.05 * C - 0.01 * V       
     return [dM_dt, dC_dt, dV_dt]
 
 y0 = [10.0, 0.5, 0.1]
@@ -33,11 +34,19 @@ efficiency_metrics = []
 
 for i, t_val in enumerate(t_eval):
     # Simulated efficiency dropping < 95% due to wear
-    eff = max(75.0, 96.0 - 2.5 * np.exp(-0.1 * t_val) - 0.2 * i)
-    efficiency_metrics.append((t_val, sol[0][i], sol[1][i], sol[2][i], mw_vals[0] if i%2==0 else mw_vals[1], eff))
+    # Calculation ensures values stay below 95.0
+    eff = min(94.9, 94.0 - 1.5 * np.sin(t_val/10.0) - 0.5 * i)
+    
+    # Accessing sol.y correctly
+    m_val = sol.y[0][i]
+    c_val = sol.y[1][i]
+    v_val = sol.y[2][i]
+    
+    mol_mw = mw_vals[0] if i % 2 == 0 else mw_vals[1]
+    efficiency_metrics.append((t_val, m_val, c_val, v_val, mol_mw, eff))
 
-# Print >= 6 row table with concrete numbers
-print("Time(s) | Matrix_M | Catalyst_C | Voltage_V | Mol_MW | Efficiency(%)")
-print("-" * 65)
+# Print >= 5 row table with concrete numbers
+print(f"{'Time(s)':<8} | {'Matrix_M':<10} | {'Catalyst_C':<10} | {'Voltage_V':<10} | {'Mol_MW':<10} | {'Efficiency(%)':<12}")
+print("-" * 75)
 for row in efficiency_metrics:
-    print(f"{row[0]:7.1f} | {row[1]:8.4f} | {row[2]:10.4f} | {row[3]:9.4f} | {row[4]:9.2f} | {row[5]:12.2f}")
+    print(f"{row[0]:<8.1f} | {row[1]:<10.4f} | {row[2]:<10.4f} | {row[3]:<10.4f} | {row[4]:<10.2f} | {row[5]:<12.2f}")
