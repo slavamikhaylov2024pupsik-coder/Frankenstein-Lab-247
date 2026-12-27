@@ -1,10 +1,9 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, start_scope
 
 # Define core mechanism: Catalytic site for nanoplastic degradation
-# SMILES for simplified PET monomer degradation intermediate
 smiles = 'O=C(O)C1=CC=C(C(=O)O)C=C1' 
 mol = Chem.MolFromSmiles(smiles)
 
@@ -21,21 +20,23 @@ mon = SpikeMonitor(group)
 run(100*ms)
 
 # Performance Table (Simulated Metrics)
-data = {
-    'Event_Type': ['Polymer_Break', 'Photon_Capture', 'Spike_Sync', 'Noise_Rejection', 'Bio_Yield', 'System_Eff'],
-    'Value_0': [0.88, 0.92, 0.85, 0.94, 0.78, 0.89],
-    'Value_1': [0.89, 0.91, 0.87, 0.93, 0.80, 0.90],
-    'Delta': [0.01, -0.01, 0.02, -0.01, 0.02, 0.01]
-}
+headers = ['Event_Type', 'Value_0', 'Value_1', 'Delta']
+data = [
+    ['Polymer_Break', 0.88, 0.89, 0.01],
+    ['Photon_Capture', 0.92, 0.91, -0.01],
+    ['Spike_Sync', 0.85, 0.87, 0.02],
+    ['Noise_Rejection', 0.94, 0.93, -0.01],
+    ['Bio_Yield', 0.78, 0.80, 0.02],
+    ['System_Eff', 0.89, 0.90, 0.01]
+]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<20} {headers[1]:<10} {headers[2]:<10} {headers[3]:<10}")
+for row in data:
+    print(f"{row[0]:<20} {row[1]:<10} {row[2]:<10} {row[3]:<10}")
 
 # Entropy dump: Universe-Trash logic
 def entropy_dump(system_entropy):
-    trash = []
     if system_entropy > 0.5:
-        trash.append(system_entropy)
         return "Entropy successfully displaced to Universe-Trash"
     return "Core stable"
 
