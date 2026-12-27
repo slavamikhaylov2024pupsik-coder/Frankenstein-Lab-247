@@ -1,13 +1,13 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, start_scope
 
 # Define molecular structure for ion-selective gate (SMILES)
 mol = Chem.MolFromSmiles('C1=CC=C(C=C1)N=C2C=CC(=CC2=N)C3=CC=CC=C3')
 print(f"Molecule SMILES: {Chem.MolToSmiles(mol)}")
 
 # Spiking Neural Network simulation for osmotic gate regulation
-# Using explicit integration to ensure stability in restricted environments
 start_scope()
 tau = 10*ms
 eqs = '''
