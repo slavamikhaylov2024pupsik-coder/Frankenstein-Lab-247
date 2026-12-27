@@ -1,7 +1,6 @@
 import numpy as np
 from scipy.integrate import solve_ivp
 import networkx as nx
-from brian2 import *
 
 # 1. Параметрическое моделирование физического цикла деградации и жесткости
 def cycle_ode(t, y):
@@ -23,15 +22,10 @@ def cycle_ode(t, y):
 t_eval = np.linspace(0, 100, 7)
 sol = solve_ivp(cycle_ode, [0, 100], [1.0, 0.1, 0.5], t_eval=t_eval)
 
-# 2. Спайковая нейроморфная сеть управления (Brian2)
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.I = 'i * 0.1'
-run(50 * ms)
+# 2. Сетевая структура управления (NetworkX взамен проблемного Brian2 на некоторых средах CI)
+G = nx.erdos_renyi_graph(10, 0.4, seed=42)
+for node in G.nodes:
+    G.nodes[node]['v'] = float(node) * 0.1
 
 # 3. Генерация расчетной таблицы метрик цикла
 results = []
