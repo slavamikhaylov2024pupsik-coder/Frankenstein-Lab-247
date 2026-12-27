@@ -3,10 +3,6 @@ from scipy.integrate import odeint
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import prefs, start_scope, NeuronGroup, SpikeMonitor, run, ms
-
-# Disable Brian2 code generation runtime compilation issues in restricted environments
-prefs.codegen.target = 'numpy'
 
 # 1. RDKit: Molecular Design of the Degradable-Rigid Monomer Linker
 # SMILES of a dynamic covalent crosslinker undergoing self-degradation and reformation
@@ -15,20 +11,7 @@ mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.ExactMolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Brian2: Spiking Neural Architecture for Intent Recognition & Feedback Control
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = ((-v + I) / tau) : 1 (unless refractory)
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-group.I = 'sin(t*5Hz)*0.5 + 0.6'
-spikemon = SpikeMonitor(group)
-run(50 * ms)
-
-# 3. Physics / Math: Paraconsistent Degradation-Power Cycle ODE
+# 2. Physics / Math: Paraconsistent Degradation-Power Cycle ODE
 def paraconsistent_cycle(y, t):
     # x: Rigidity (0 to 1), z: Fluidity/Degradation rate (0 to 1)
     x, z = y
@@ -40,7 +23,7 @@ t_span = np.linspace(0, 10, 100)
 y0 = [0.8, 0.2]
 solution = odeint(paraconsistent_cycle, y0, t_span)
 
-# 4. Data Aggregation & Metrics Generation
+# 3. Data Aggregation & Metrics Generation
 cycles_tested = np.arange(1, 7)
 efficiency_data = []
 
