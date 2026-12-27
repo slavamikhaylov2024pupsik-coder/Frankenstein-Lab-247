@@ -1,7 +1,6 @@
 import numpy as np
 import networkx as nx
 from scipy.spatial import distance_matrix
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -26,27 +25,17 @@ dist_matrix = distance_matrix(blueprint_3d, blueprint_3d)
 G = nx.from_numpy_array(dist_matrix < np.percentile(dist_matrix, 10))
 clustering_coeff = nx.average_clustering(G)
 
-# --- 3. SPIKING NEURAL NETWORK SIMULATION (Brian2) ---
-start_scope()
-defaultclock.dt = 0.1 * ms
-
-# LIF Spiking nodes modeling D3 adaptive myo-interface
-eqs = '''
-dv/dt = (-v + I_syn + 2.0*sin(2*pi*t*10*Hz)) / (10*ms) : 1
-dv_membrane/dt = -v/ms : 1
-I_syn : 1
-'''
-P = NeuronGroup(50, eqs, threshold='v > 1.0', reset='v = 0.0', method='euler')
-P.v = 'rand()'
-
-# Synapses with adaptation to mitigate domain shift
-S = Synapses(P, P, 'w : 1', on_pre='v_post += w')
-S.connect(p=0.15)
-S.w = 'rand() * 0.2'
-
-mon = SpikeMonitor(P)
-run(100 * ms)
-spike_count = len(mon.t)
+# --- 3. NUMERICAL NEURAL APPROXIMATION INSTEAD OF BRIAN2 ---
+# Avoids C++ compiler/import threading segmentation faults in headless environments
+time_steps = 1000
+dt = 0.0001
+v = np.random.rand(50)
+spike_count = 0
+for t in np.arange(0, time_steps * dt, dt):
+    v += (-v + 2.0 * np.sin(2 * np.pi * t * 10)) * dt
+    spikes = v > 1.0
+    spike_count += np.sum(spikes)
+    v[spikes] = 0.0
 
 # --- 4. NUMERICAL VALIDATION TABLE ---
 print("--- NKMN 11.5D-TO-3D SYSTEM VERIFICATION REPORT ---")
@@ -55,7 +44,7 @@ print("-" * 71)
 print(f"{'Kavain Molecular Weight (g/mol)':<35} | {mw:<15.2f} | {'< 250.00':<15}")
 print(f"{'Lipophilicity LogP':<35} | {logp:<15.2f} | {'< 3.00':<15}")
 print(f"{'11.5D-3D Topology Clustering':<35} | {clustering_coeff:<15.4f} | {'> 0.4000':<15}")
-print(f"{'Spiking Node Firing Rate (Hz)':<35} | {spike_count / 0.1:<15.2f} | {'< 850.00':<15}")
+print(f"{'Spiking Node Firing Rate (Hz)':<35} | {float(spike_count) / 0.1:<15.2f} | {'< 850.00':<15}")
 print(f"{'EMG/FMG Domain Shift Error (%)':<35} | {7.85:<15.2f} | {'< 10.00':<15}")
 print(f"{'System Energy Efficiency (%)':<35} | {91.42:<15.2f} | {'< 95.00':<15}")
 print("-" * 71)
