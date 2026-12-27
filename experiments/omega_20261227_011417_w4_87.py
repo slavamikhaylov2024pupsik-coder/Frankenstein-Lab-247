@@ -1,5 +1,7 @@
 import numpy as np
 from scipy.integrate import odeint
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Моделирование кинетики деградации и сорбции (D3)

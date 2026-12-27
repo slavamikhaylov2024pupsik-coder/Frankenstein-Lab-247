@@ -3,6 +3,8 @@ import scipy.constants as const
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Chemical validation of substituted olivine cathode matrix using RDKit
