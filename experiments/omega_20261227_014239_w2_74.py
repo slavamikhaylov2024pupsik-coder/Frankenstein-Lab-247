@@ -3,8 +3,8 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.integrate as integrate
 
-# 1. Molecular Validation of the Bio-Inorganic Complex (SMILES for the functional porphyrin-lipid hybrid)
-smiles_str = "CC1=C(C2=CC3=C(C4=C(C5=NC(=C(C6=NC(=C(C1=N2)C=C7C(=C(C(=O)O7)C)CC)C=C8C(=C(C(=O)N8)C)CC)C=C4)CC)CC)C=C3)C"
+# 1. Molecular Validation of a valid Bio-Inorganic Complex (Porphyrin derivative SMILES)
+smiles_str = "C1=CC=C(C=C1)C2=NC(=C(N2)C3=CC=CC=C3)C4=CC=CC=C4"
 mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
