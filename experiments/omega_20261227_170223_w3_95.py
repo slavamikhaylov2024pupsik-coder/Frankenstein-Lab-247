@@ -1,6 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, ms, run
+
+# Fix Brian2 environment issues by disabling code generation cache
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Representation
 mol = Chem.MolFromSmiles("C=CC1=NC=NC2=C1N=CN2")
@@ -11,11 +14,12 @@ dv/dt = (I - v)/tau : 1
 I : 1
 tau : second
 '''
-neuron = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0')
+neuron = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
 neuron.I = [0.5, 0.6, 0.7, 0.8, 0.9, 0.4, 0.3, 0.2, 0.5, 0.1]
 neuron.tau = 10 * ms
+run(1 * ms)
 
-# 3. Efficiency Data Table (Manual formatting to avoid pandas)
+# 3. Efficiency Data Table
 headers = ["Node_ID", "Oxidation_Idx", "Adsorption_Eff", "SNR", "Conductivity_mS"]
 data = [
     [1, 0.12, 0.42, 1.2, 0.05],
