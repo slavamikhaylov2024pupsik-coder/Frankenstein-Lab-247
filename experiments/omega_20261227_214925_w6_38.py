@@ -3,6 +3,9 @@ import scipy as sp
 from brian2 import *
 from rdkit import Chem
 
+# Reset Brian2 preferences to avoid initialization conflicts in restricted environments
+prefs.codegen.target = 'numpy'
+
 def calculate_metabolic_efficiency(catalytic_rate, power_out, thermal_loss):
     return (power_out / (catalytic_rate + thermal_loss)) * 100
 
@@ -17,13 +20,15 @@ for c, e, t, s in zip(components, efficiency_pct, temp_kelvin, stability_score):
     if e < 95.0:
         print(f"{c:<18} | {e:<14.1f} | {t:<12} | {s:<15.2f}")
 
+# Brian2 simulation logic
 tau = 20*ms
 eqs = '''
 dv/dt = (v0 - v) / tau : volt
 v0 : volt
 '''
-group = NeuronGroup(100, eqs, threshold='v > 10*mV', reset='v = 0*mV')
+group = NeuronGroup(10, eqs, threshold='v > 10*mV', reset='v = 0*mV', method='exact')
 group.v0 = '15*mV * rand()'
+run(10*ms)
 
 mol = Chem.MolFromSmiles('[Pd]')
 print(f"\nActive Catalyst SMILES: {Chem.MolToSmiles(mol)}")
