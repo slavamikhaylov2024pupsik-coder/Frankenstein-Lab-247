@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import ms, NeuronGroup, start_scope
 from rdkit import Chem
 
 def simulate_hydra_core():
@@ -18,7 +19,7 @@ def simulate_hydra_core():
     group.v0 = 0.5
     group.I_ext = 0.2
     
-    # Data generation without pandas
+    # Data generation
     headers = ["Cycle", "Efficiency", "Voltage", "Temp_K", "Water_L", "Max_Limit"]
     data = []
     for t in range(6):
