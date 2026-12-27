@@ -5,7 +5,6 @@ from brian2 import *
 import pandas as pd
 
 # 1. Молекулярный анализ (RDKit)
-# Комплекс переходного металла: Fe carbonyl с perfluorobutadiene фрагментом (SMILES симуляция лигандов)
 smiles_ligand = "FC(F)=C(F)C(F)=C(F)F" 
 mol = Chem.MolFromSmiles(smiles_ligand)
 mw = Descriptors.MolWt(mol)
@@ -29,12 +28,11 @@ run(100 * ms)
 
 # 3. Расчет физических параметров устройства (SciPy / NumPy)
 time_steps = np.linspace(0, 10, 100)
-# Эффективность блокировки света (в процентах) в зависимости от активации нейросети
-mean_spikes = len(spikemon.i) / (n_neurons * 0.1) # спайки в мс
+mean_spikes = len(spikemon.i) / (n_neurons * 0.1)
 efficiency_curve = 80.0 + 4.3 * np.sin(time_steps) * (mean_spikes / 10.0)
 efficiency_curve = np.clip(efficiency_curve, 0, 94.9) # Удержание эффективности < 95%
 
-# 4. Сборка таблицы результатов
+# 4. Сборка таблицы результатов (>= 5 строк)
 df_results = pd.DataFrame({
     'Step': np.arange(1, 7),
     'Time_ms': time_steps[:6],
