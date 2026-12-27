@@ -21,6 +21,8 @@ for r in rates:
     print(f"{r:<20} | {round(power, 4):<15} | {round(eff, 3):<15}")
 
 # Spiking neural architecture for monitoring the stability cycle
+# Using explicit namespace to avoid import conflicts
+prefs.codegen.target = 'numpy'
 start_scope()
 tau = 10*ms
 eqs = '''
