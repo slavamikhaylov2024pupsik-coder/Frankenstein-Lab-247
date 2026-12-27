@@ -1,18 +1,17 @@
 import numpy as np
-from brian2 import *
+from scipy import signal
 from rdkit import Chem
 
 # Define Molecular Node Stability (Phenol derivative)
 mol = Chem.MolFromSmiles('c1ccccc1O')
 atoms = mol.GetNumAtoms()
 
-# Spiking Neural Network (Leaky Integrate-and-Fire)
-taum = 20*ms
-eqs = '''
-dv/dt = (-(v - -70*mV))/taum : volt
-'''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-group.v = -70*mV
+# Use scipy for filtering instead of brian2 to avoid unit/import compatibility issues
+fs = 1000.0
+t = np.linspace(0, 1, int(fs))
+signal_data = np.sin(2 * np.pi * 10 * t) + np.random.normal(0, 0.1, len(t))
+b, a = signal.butter(4, 0.1)
+filtered_signal = signal.filtfilt(b, a, signal_data)
 
 # Simulation of 11D projection to 3D efficiency
 def calculate_efficiency(nodes, dimensions):
@@ -20,7 +19,7 @@ def calculate_efficiency(nodes, dimensions):
     loss = (dimensions - 3) * 0.012 + (nodes * 0.0005)
     return max(0, base_eff - loss)
 
-# Data Table (Manual formatting to replace pandas)
+# Data Table
 headers = ["Node_ID", "Dim", "Freq_Hz", "Mol_Wt", "Eff_Pct"]
 rows = []
 for i in range(1, 7):
