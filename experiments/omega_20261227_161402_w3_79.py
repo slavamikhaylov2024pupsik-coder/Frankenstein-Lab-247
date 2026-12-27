@@ -23,12 +23,14 @@ for row in results:
     print(f"{row[0]:<6} | {row[1]:<12} | {row[2]:<14} | {row[3]:<12}")
 
 # SNN spiking threshold simulation
+# Using explicit scope management to avoid import-related namespace collisions
 start_scope()
 tau = 10*ms
 eqs = '''
 dv/dt = (-(v-10*mV) + I)/tau : volt
 I : volt
 '''
+# Using a simple NeuronGroup to simulate membrane potential dynamics
 group = NeuronGroup(1, eqs, threshold='v > 20*mV', reset='v = 0*mV', method='exact')
 group.I = 30*mV
 run(50*ms)
