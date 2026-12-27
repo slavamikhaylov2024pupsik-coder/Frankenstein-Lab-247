@@ -33,7 +33,7 @@ def simulate_stoa_splat_cycle():
     # RDKit molecular descriptor verification of the monomeric degradation agent
     smiles_agent = "C=CC(=O)NCC(C)(C)OO" # peroxide-functionalized acrylamide variant
     mol = Chem.MolFromSmiles(smiles_agent)
-    mw = Descriptors.ExactMolWgt(mol)
+    mw = Descriptors.ExactMolWt(mol)
     logp = Descriptors.MolLogP(mol)
     
     results = []
