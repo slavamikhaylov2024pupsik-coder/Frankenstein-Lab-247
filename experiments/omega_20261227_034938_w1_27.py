@@ -1,17 +1,20 @@
+import os
+os.environ['BRIAN_SETUP_NO_VECTORISATION'] = '1'
+
 import numpy as np
 import networkx as nx
 from scipy.spatial import distance_matrix
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import os
-os.environ['BRIAN_SETUP_NO_VECTORISATION'] = '1'
 from brian2 import *
 
 # 1. Molecular Validation & SMILES Processing
 smiles_list = [
     "c1ccc2c(c1)ccc3c2cccc3", # Phenanthrene core
     "c1ccc2c(c1)cc3ccc4cccc5c4c3c25", # Perylene core
-    "C1=CC=C2C(=C1)C=CC3=CC=CC=C32"  # Anthracene variant
+    "C1=CC=C2C(=C1)C=CC3=CC=CC=C32",  # Anthracene variant
+    "c1ccc2c(c1)cc3ccccc3c2", # Phenanthrene isomer
+    "c1ccc2c(c1)cccc2"        # Naphthalene
 ]
 molecules = [Chem.MolFromSmiles(s) for s in smiles_list]
 mw_list = [Descriptors.MolWt(m) for m in molecules]
