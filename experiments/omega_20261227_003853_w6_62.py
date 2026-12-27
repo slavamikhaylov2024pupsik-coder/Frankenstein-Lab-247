@@ -6,7 +6,6 @@ from rdkit.Chem import Descriptors
 from brian2 import *
 
 # --- 1. MOLECULAR TOPOLOGY VALIDATION (RDKit) ---
-# Designing a catalytic monomer for microplastic interfacial interaction (SMILES)
 smiles_list = [
     "c1cc(O)c(O)cc1", # Catechol-based anchor
     "C=CC1=CC=C(C=C1)C(=O)NC2=CC=CC=C2", # Functional styrene derivative
@@ -22,20 +21,18 @@ for idx, smi in enumerate(smiles_list):
     molecular_data.append((f"Molecule_{idx+1}", mw, logp, tpsa))
 
 # --- 2. 11D NON-EUCLIDEAN TOPOLOGY & FIELD MATRIX (NumPy / SciPy) ---
-# Projecting 11.5D manifold onto 3D engineering metric tensor
 dim_manifold = 11.5
 coords = np.linspace(0, 2 * np.pi, 50)
 metric_tensor_3d = np.zeros((3, 3))
 
 for i in range(3):
     for j in range(3):
-        # Non-Euclidean curvature coupling from higher dimensions
         metric_tensor_3d[i, j] = np.sum(np.sin(coords) * np.cos(coords)) * (1.0 / dim_manifold) + (1.0 if i == j else 0.0)
 
 eigenvalues = np.linalg.eigvalsh(metric_tensor_3d)
 
 # --- 3. SPIKING NEURAL NETWORK NODE DYNAMICS (Brian2) ---
-# Modeling the adaptive control nodes for electrochemical degradation
+prefs.codegen.target = 'numpy'
 defaultclock.dt = 0.1 * ms
 eqs = '''
 dV/dt = (-(V - V_rest) + R_in * I_applied) / tau_mem : volt (unless refractory)
@@ -55,7 +52,6 @@ run(50 * ms)
 spikes_count = len(group.i)
 
 # --- 4. NETWORK TOPOLOGY (NetworkX) ---
-# Spiking node connectivity graph representing the 3D projection
 G = nx.erdos_renyi_graph(n=10, p=0.4, seed=42)
 clustering_coeff = nx.average_clustering(G)
 
