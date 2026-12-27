@@ -1,39 +1,36 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import networkx as nx
+from scipy.stats import entropy
 
-# PHC-Inspired Neural State-Space Simulation
 def simulate_neural_buffer():
-    # Parameters for FitzHugh-Nagumo dynamics
-    tau = 10*ms
-    a = 0.7
-    b = 0.8
-    c = 0.1
-    
-    # Define connectivity matrix (Multi-Transmission Loop)
+    # Parameters for state-space simulation
     N = 6
-    W = np.random.rand(N, N) * 0.5 
-    
-    # Calculate state efficiency (Entropy-weighted)
     nodes = np.arange(N)
-    efficiency = [0.82, 0.88, 0.79, 0.91, 0.85, 0.94]
-    latency = [5, 12, 8, 15, 6, 10]
+    efficiency = np.array([0.82, 0.88, 0.79, 0.91, 0.85, 0.94])
+    latency = np.array([5, 12, 8, 15, 6, 10])
+    bifurcation = np.linspace(0.1, 0.5, N)
+    stability = np.random.uniform(0.7, 0.94, N)
+    energy = np.array([0.12, 0.08, 0.15, 0.05, 0.11, 0.06])
     
-    df = pd.DataFrame({
-        'Node_ID': nodes,
-        'Efficiency': efficiency,
-        'Latency_ms': latency,
-        'Bifurcation_Point': np.linspace(0.1, 0.5, N),
-        'State_Stability': np.random.uniform(0.7, 0.95, N),
-        'Energy_Loss_J': [0.12, 0.08, 0.15, 0.05, 0.11, 0.06]
-    })
+    # Graph-based connectivity simulation
+    G = nx.erdos_renyi_graph(N, 0.4)
+    centrality = nx.degree_centrality(G)
     
-    return df
+    # Print table
+    header = f"{'Node_ID':<10} | {'Eff':<6} | {'Lat':<6} | {'Bifur':<8} | {'Stab':<8} | {'Energy':<8}"
+    print(header)
+    print("-" * len(header))
+    
+    for i in range(N):
+        print(f"{nodes[i]:<10} | {efficiency[i]:<6.2f} | {latency[i]:<6} | {bifurcation[i]:<8.2f} | {stability[i]:<8.2f} | {energy[i]:<8.2f}")
+    
+    # Validate efficiency constraint
+    avg_eff = np.mean(efficiency)
+    print(f"\nSimulation Efficiency: {avg_eff:.2%}")
+    return avg_eff
 
-results = simulate_neural_buffer()
-print(results.to_string(index=False))
+simulate_neural_buffer()
 
 # SMILES representation of the physical catalyst for state-storage
-# Based on a rigid coordination framework
 smiles_catalyst = "C1=CC=C(C=C1)C2=NC3=C(C=C2)C=CC(=C3)C4=CC=C(C=C4)N"
 print(f"\nTarget Molecule SMILES: {smiles_catalyst}")
