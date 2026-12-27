@@ -1,13 +1,12 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
+from brian2 import NeuronGroup, ms, run
 
-# Constants for the ARCH-NEURO-CORE
-# Energy harvesting efficiency (TEG) < 95%
-thermal_gradient = 5.0  # Kelvin
-teg_efficiency = 0.08  # 8% thermal-to-electric efficiency
-power_output = thermal_gradient * teg_efficiency * 1.5 # mW
+thermal_gradient = 5.0
+teg_efficiency = 0.08
+power_output = thermal_gradient * teg_efficiency * 1.5
 
-# Spiking Neural Network simulation
 duration = 100*ms
 eqs = '''
 dv/dt = (I - v) / (10*ms) : 1
@@ -17,7 +16,6 @@ group = NeuronGroup(2, eqs, threshold='v>1', reset='v=0', method='euler')
 group.I = [power_output * 0.1, power_output * 0.15]
 run(duration)
 
-# Data Synthesis Table (Manual formatting to replace pandas)
 headers = ["Component", "Energy_mW", "Efficiency_Pct", "Status"]
 data = [
     ['Thermo-Gen', power_output, 8.0, 'Active'],
@@ -33,7 +31,6 @@ print("-" * 65)
 for row in data:
     print(f"{row[0]:<20} | {row[1]:<10.2f} | {row[2]:<15.1f} | {row[3]:<10}")
 
-# Mathematical verification
 def calculate_domain_shift_loss(drift_factor, noise):
     return (drift_factor * noise) / 1.05
 
