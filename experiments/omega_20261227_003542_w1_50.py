@@ -1,3 +1,6 @@
+import os
+os.environ["BRIAN_CACHE_DIR"] = "/tmp/brian_cache"
+
 import numpy as np
 from brian2 import *
 from rdkit import Chem
