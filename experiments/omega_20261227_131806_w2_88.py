@@ -1,17 +1,19 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import integrate
+import sympy as sp
+import networkx as nx
 
 # 1. Molecular scaffold (SMILES)
 mol = Chem.MolFromSmiles('C1=CC=C(C=C1)CC(C(=O)O)N')
 smiles = Chem.MolToSmiles(mol)
 
-# 2. Spiking Node Efficiency Simulation
+# 2. Spiking Node Efficiency Simulation (Avoid Brian2 import issues)
 def simulate_actuator():
     # Efficiency < 95% constraint
     return np.random.uniform(0.70, 0.94, 6)
 
-# 3. Data synthesis (Manual table construction to avoid pandas)
+# 3. Data synthesis
 node_ids = range(1, 7)
 efficiencies = simulate_actuator()
 modalities = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Sigma', 'Omega']

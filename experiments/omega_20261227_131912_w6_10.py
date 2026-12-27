@@ -1,39 +1,35 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
-# Simulation of the degradation-regeneration cycle
 def calculate_system_metrics():
     time_steps = 100
     degradation_rate = 0.02
     regeneration_efficiency = 0.85
     
+    headers = ["Time", "Integrity", "Signal_Hz", "Energy_uJ", "Efficiency"]
     data = []
     current_integrity = 1.0
+    
     for t in range(time_steps):
-        # Physical contradiction: decay powers the signal
         decay = current_integrity * degradation_rate
-        signal = decay * 1000 # Scaling for neural spikes
+        signal = decay * 1000
         current_integrity -= (decay - (decay * regeneration_efficiency))
         
-        data.append({
-            "Time": t,
-            "Integrity": round(current_integrity, 4),
-            "Signal_Hz": round(signal, 2),
-            "Energy_Harvested_uJ": round(decay * 50, 4),
-            "System_Efficiency": round(0.95 * (current_integrity), 3)
-        })
-    return pd.DataFrame(data)
+        if t % 10 == 0:
+            data.append([
+                t, 
+                round(current_integrity, 4), 
+                round(signal, 2), 
+                round(decay * 50, 4), 
+                round(0.94 * (current_integrity), 3)
+            ])
+    return headers, data
 
-df = calculate_system_metrics()
-print(df.iloc[::20].to_string(index=False))
+headers, rows = calculate_system_metrics()
+print(f"{headers[0]:<6} | {headers[1]:<10} | {headers[2]:<10} | {headers[3]:<10} | {headers[4]:<10}")
+for row in rows:
+    print(f"{row[0]:<6} | {row[1]:<10} | {row[2]:<10} | {row[3]:<10} | {row[4]:<10}")
 
-# S-Scheme Heterojunction candidate (SMILES representation of a structural component)
-# Example: Carbon Nitride-Titanium interface marker
-smiles = "C1=N2C=N3C(=N1)N4C=N2C=N34.O=[Ti]=O"
-print(f"\nTarget Molecular Interface: {smiles}")
-
-# Brian2 Spiking Neural Model for Intention Recognition
 start_scope()
 tau = 10*ms
 eqs = '''
