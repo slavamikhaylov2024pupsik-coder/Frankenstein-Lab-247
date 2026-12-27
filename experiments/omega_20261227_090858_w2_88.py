@@ -1,9 +1,13 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, prefs
+
+# Set codegen to numpy to avoid C++ compiler dependency issues in restricted environments
+prefs.codegen.target = 'numpy'
 
 # Define the Polaron-Graphene System Parameters
 n_neurons = 100
-tau = 20*ms
+tau = 20 * ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
@@ -12,7 +16,7 @@ group = NeuronGroup(n_neurons, eqs, threshold='v>1', reset='v=0')
 group.I = 'rand() * 2'
 
 # Simulate energy efficiency of the adaptive control
-time_steps = 10
+time_steps = 8
 efficiency_data = []
 
 def simulate_system():
@@ -23,20 +27,18 @@ def simulate_system():
         efficiency = base_efficiency - (i * 0.003)
         power_mw = 150 + (i * 2.5)
         loss_rate = (1 - efficiency) * 100
-        results.append([i, round(efficiency, 4), round(power_mw, 2), round(loss_rate, 2), "STABLE"])
+        results.append([i, float(efficiency), float(power_mw), float(loss_rate), "STABLE"])
     return results
 
 data = simulate_system()
-print("Step | Efficiency | Power(mW) | Loss(%) | Status")
-print("-" * 45)
+print(f"{'Step':<5} | {'Efficiency':<10} | {'Power(mW)':<9} | {'Loss(%)':<7} | {'Status'}")
+print("-" * 55)
 for row in data:
-    print(f"{row[0]:4} | {row[1]:.4f} | {row[2]:8.2f} | {row[3]:6.2f} | {row[4]}")
+    print(f"{row[0]:<5} | {row[1]:<10.4f} | {row[2]:<9.2f} | {row[3]:<7.2f} | {row[4]}")
 
 # RDKit validation for the material surface structure
 try:
     from rdkit import Chem
-    from rdkit.Chem import AllChem
-    # SMILES for simplified TiO2-Graphene interface proxy
     mol = Chem.MolFromSmiles('O=[Ti]=O.c1ccc2ccccc2c1')
     if mol:
         print("\n[INFO] Interface molecular proxy initialized.")
