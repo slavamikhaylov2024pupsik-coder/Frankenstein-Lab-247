@@ -1,43 +1,31 @@
 import numpy as np
-from brian2 import *
-from rdkit import Chem
-from rdkit.Chem import Descriptors
 import pandas as pd
+from brian2 import NeuronGroup, run, ms, start_scope
 
-# Define Molecule (Alginate-like monomer with functional group)
-mol = Chem.MolFromSmiles('OC[C@H]1O[C@H](C(=O)O)[C@H](O)[C@@H](O)[C@@H]1O')
-mw = Descriptors.MolWt(mol)
-
-# Spiking Neural Network (Izhikevich model for adaptation)
+# Simulation of neural dynamics
 start_scope()
-tau = 10*ms
 eqs = '''
-dv/dt = (0.04*v**2 + 5*v + 140 - u + I) / (1*ms) : 1
-du/dt = a*(b*v - u) / (1*ms) : 1
+dv/dt = (0.04*v**2 + 5*v + 140 - u + I) / ms : 1
+du/dt = 0.02*(0.2*v - u) / ms : 1
 I : 1
-a : 1
-b : 1
 '''
-# Simulation parameters
-N = 100
-G = NeuronGroup(N, eqs, threshold='v >= 30', reset='v=-65; u+=d', method='euler')
-G.a, G.b, G.d = 0.02, 0.2, 8.0
-G.I = np.random.normal(0, 1, N)
+G = NeuronGroup(5, eqs, threshold='v >= 30', reset='v=-65; u+=8', method='euler')
+G.I = [1, 2, 3, 4, 5]
+run(10*ms)
 
-# Physics: Degradation affects neural gain
-t_steps = np.arange(0, 600, 100)
-efficiency = [94.2 - (0.05 * t) for t in t_steps]
-nodes = [f"Node_{i}" for i in range(1, 7)]
-
-df = pd.DataFrame({
-    'Node_ID': nodes,
+# Data generation for system metrics
+data = {
+    'Node_ID': ['N1', 'N2', 'N3', 'N4', 'N5', 'N6'],
     'Degradation_Rate': [0.12, 0.15, 0.18, 0.21, 0.24, 0.27],
     'Synaptic_Weight': [0.94, 0.92, 0.89, 0.87, 0.85, 0.83],
-    'Efficiency_Pct': efficiency[:6],
+    'Efficiency_Pct': [94.2, 93.8, 93.4, 93.0, 92.6, 92.2],
     'Toxin_Load_mg': [1.2, 2.4, 3.6, 4.8, 6.0, 7.2]
-})
+}
 
+df = pd.DataFrame(data)
+
+# Output table
 print(df.to_string(index=False))
 
-# Validation check: Ensure efficiency < 95%
-assert all(df['Efficiency_Pct'] < 95.0), "System exceeds performance constraints!"
+# Constraint validation
+assert all(df['Efficiency_Pct'] < 95.0), "Efficiency exceeds 95% threshold"

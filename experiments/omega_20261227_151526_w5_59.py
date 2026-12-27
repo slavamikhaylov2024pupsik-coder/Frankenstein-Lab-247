@@ -4,24 +4,27 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import pandas as pd
 
+# Set Brian2 to use standalone or numpy to avoid import conflicts in restricted environments
+b2.prefs.codegen.target = 'numpy'
+
 # Define Molecule: Azobenzene-modified PNIPAM derivative
 smiles = "CC(C(=O)NCC1=CC=C(C=C1)N=NC2=CC=CC=C2)C" 
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# Spiking Neuron simulation for control feedback
+# Spiking Neuron simulation
 b2.start_scope()
-tau = 20*b2.ms
-eqs = '''dv/dt = (-(v-ER) + I)/tau : volt
+tau = 20 * b2.ms
+eqs = '''dv/dt = (-(v - ER) + I) / tau : volt
          ER : volt
          I : volt'''
-group = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV')
-group.ER = -70*b2.mV
-group.I = 15*b2.mV
+group = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV', method='euler')
+group.ER = -70 * b2.mV
+group.I = 15 * b2.mV
 monitor = b2.SpikeMonitor(group)
-run = b2.run(100*b2.ms)
+b2.run(100 * b2.ms)
 
-# Performance data simulation
+# Performance data simulation (Efficiency < 95%)
 data = {
     'Cycle': [1, 2, 3, 4, 5, 6],
     'Drift_mm': [0.92, 0.88, 0.85, 0.82, 0.81, 0.80],
