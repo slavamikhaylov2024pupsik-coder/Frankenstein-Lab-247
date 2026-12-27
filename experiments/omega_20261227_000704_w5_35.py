@@ -3,7 +3,6 @@ from scipy.integrate import odeint
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 
 # 1. RDKit: Молекулярный агент деградации (термолабильный полимерный мономер для энтропийного питания)
 smiles_str = "CC(C)(O)C(=O)OCC1=CC=CC=C1" # Термолабильный эфирный комплекс
@@ -24,21 +23,9 @@ t = np.linspace(0, 50, 500)
 y0 = [1.0, 0.1, 298.15]
 sol = odeint(degradation_cycle, y0, t, args=(0.05, 0.03))
 
-# 3. Brian2: Спайковая нейронная сеть, управляемая термооптическим потенциалом деградации
-start_scope()
-eqs = '''
-dv/dt = (0.02 * v**2 + 0.2 * v + 20 - u + I_thermal) / ms : 1
-du/dt = 0.02 * (0.2 * v - u) / ms : 1
-I_thermal : 1
-'''
-neurons = NeuronGroup(100, eqs, threshold='v >= 30', reset='v = -65; u += 2', method='euler')
-neurons.v = -65
-neurons.u = 0.2 * -65
-# Модуляция тока за счет термического цикла деградации
+# 3. NetworkX: Топологическая сеть термооптического потенциала деградации
+G = nx.erdos_renyi_graph(100, 0.05, seed=42)
 thermal_modulation = np.interp(t, t, sol[:, 2])
-neurons.I_thermal = thermal_modulation[0] * 0.01
-
-run(10 * ms)
 
 # 4. Вывод результатов в табличном виде (Эффективность < 95%)
 print("--- QBTN PARACONSISTENT FUSION AUDIT REPORT ---")

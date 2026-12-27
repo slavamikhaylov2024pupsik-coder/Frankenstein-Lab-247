@@ -3,6 +3,8 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Validation of target molecular structure (PFOA as model persistent pollutant)
@@ -19,7 +21,7 @@ eqs = '''
 dv/dt = (-v + I_syn) / tau_m : volt (unless refractory)
 dI_syn/dt = -I_syn / (5 * ms) : volt
 '''
-G = NeuronGroup(num_neurons, eqs, threshold='v > -50 * mV', reset='v -70 * mV', method='exact')
+G = NeuronGroup(num_neurons, eqs, threshold='v > -50 * mV', reset='v = -70 * mV', method='exact')
 G.v = -70 * mV
 S = Synapses(G, G, 'w : volt', on_pre='v += w')
 S.connect(p=0.1)
@@ -28,9 +30,6 @@ run(10 * ms)
 
 # 3. Biocatalytic degradation kinetics coupled with state-space dynamics
 def degradation_ode(t, y, control_signal):
-    # y[0]: Pollutant concentration (mg/L)
-    # y[1]: Active enzyme concentration (U/L)
-    # y[2]: Biomass state
     k1 = 0.04  # base degradation rate
     k2 = 0.01  # enzyme decay
     deg_rate = k1 * y[0] * y[1] * (1.0 + 0.5 * control_signal)
@@ -39,7 +38,6 @@ def degradation_ode(t, y, control_signal):
     dy2 = 0.02 * y[2] * (1.0 - y[2] / 10.0)
     return [dy0, dy1, dy2]
 
-t_span = (0, 100)
 t_eval = np.linspace(0, 100, 7)
 efficiency_rows = []
 
