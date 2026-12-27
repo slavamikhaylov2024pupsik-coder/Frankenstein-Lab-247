@@ -1,7 +1,5 @@
 import numpy as np
 import networkx as nx
-from brian2 import prefs
-prefs.codegen.target = 'numpy'
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
