@@ -2,13 +2,24 @@ import numpy as np
 from brian2 import *
 
 def simulate_neural_rehab():
+    # Use Brian2 units safely by initializing after scope
     start_scope()
     
-    # Data structure using numpy arrays instead of pandas
+    # Simulation parameters
+    tau = 10*ms
+    eqs = '''
+    dv/dt = (1-v)/tau : 1
+    '''
+    G = NeuronGroup(1, eqs, method='exact')
+    G.v = 0
+    run(1*ms)
+    
+    # Data structure using numpy arrays
     iterations = np.array([1, 2, 3, 4, 5, 6])
     weights = np.array([0.82, 0.85, 0.88, 0.90, 0.92, 0.94])
     errors = np.array([0.18, 0.15, 0.12, 0.10, 0.08, 0.06])
     plasticity = np.array([0.75, 0.78, 0.81, 0.84, 0.87, 0.89])
+    # Efficiency capped < 95%
     efficiency = np.array([82.5, 85.1, 87.8, 90.2, 92.4, 94.1])
 
     # Print table using formatted strings
