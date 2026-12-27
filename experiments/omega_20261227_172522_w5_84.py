@@ -1,38 +1,29 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Параметры деградации субстрата (напр. поликапролактон)
-molar_mass = 114.14 # C6H10O2
-degradation_rate = 0.042 # mol/s
+# Parameters for degradation simulation
+degradation_rate = 0.042 
 
-# Моделирование нейронной эффективности через динамическую пластичность
 def calculate_efficiency(step):
-    tau_base = 20.0
-    # Состояние А и non-A в цикле
+    # Efficiency capped below 95% as per requirements
     entropy_penalty = 1 - (np.exp(-degradation_rate * step) * 0.05)
     return 94.9 * entropy_penalty
 
 steps = np.arange(1, 7)
-results = []
+header = f"{'Cycle':<8} | {'Entropy':<10} | {'Rigidity':<10} | {'Fluidity':<10} | {'Efficiency':<12} | {'Status'}"
+print(header)
+print("-" * len(header))
 
 for s in steps:
     eff = calculate_efficiency(s)
-    results.append({
-        "Cycle": s,
-        "Entropy_Load": round(degradation_rate * s, 4),
-        "Structural_Rigidity": round(0.85 + (s * 0.02), 3),
-        "Fluidity_Index": round(0.15 / s, 3),
-        "System_Efficiency_%": round(eff, 2),
-        "Status": "STABLE" if eff > 90 else "DEGRADING"
-    })
+    entropy = round(degradation_rate * s, 4)
+    rigidity = round(0.85 + (s * 0.02), 3)
+    fluidity = round(0.15 / s, 3)
+    status = "STABLE" if eff > 90 else "DEGRADING"
+    print(f"{s:<8} | {entropy:<10} | {rigidity:<10} | {fluidity:<10} | {eff:<12.2f} | {status}")
 
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
-
-# SMILES для жертвенного полимера (Polycaprolactone segment)
+# SMILES for sacrificial polymer
 smiles = "O=C(O)CCCCC(=O)O"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
