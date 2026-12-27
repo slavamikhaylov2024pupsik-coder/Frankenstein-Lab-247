@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import solve_ivp
 
 def mdfs_joint_model(t, y):
@@ -25,23 +24,19 @@ t_eval = np.linspace(0, 50, 7)
 
 sol = solve_ivp(mdfs_joint_model, t_span, y0, t_eval=t_eval)
 
-# Compute metrics for table
-data = []
+# Manual table formatting to replace pandas
+header = f"{'Time_s':<8} {'Solid_A':<10} {'Liquid_notA':<12} {'Mag_Energy':<12} {'State_Topology':<16} {'Cycle_Eff_pct':<15}"
+print(header)
+print("-" * len(header))
+
 for i, time_val in enumerate(sol.t):
     s = sol.y[0][i]
     l = sol.y[1][i]
     m = sol.y[2][i]
+    
     # Efficiency calculation (bounded < 95%)
     eff = min(92.5, float((m / (s + l + 1e-5)) * 85.0 + 10.0))
     state_desc = "Solid_Dominant" if s > l else "Fluid_Dominant"
-    data.append({
-        "Time_s": round(time_val, 2),
-        "Solid_A": round(s, 4),
-        "Liquid_notA": round(l, 4),
-        "Mag_Energy": round(m, 4),
-        "State_Topology": state_desc,
-        "Cycle_Efficiency_pct": round(eff, 2)
-    })
-
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+    
+    row = f"{time_val:<8.2f} {s:<10.4f} {l:<12.4f} {m:<12.4f} {state_desc:<16} {eff:<15.2f}"
+    print(row)
