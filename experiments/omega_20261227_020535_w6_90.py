@@ -3,8 +3,9 @@ from scipy.signal import find_peaks
 import rdkit
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import *
-prefs.codegen.target = 'numpy'
 
 # 1. Химический анализ ядра (SMILES для PFOA)
 smiles_pfoa = "C(=O)(C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)O"
