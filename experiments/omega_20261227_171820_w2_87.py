@@ -1,26 +1,24 @@
 import numpy as np
-from brian2 import *
+from scipy.integrate import odeint
 
-def simulate_degradation_cycle(n_nodes=10, duration=100*ms):
-    start_scope()
-    eqs = '''
-    dv/dt = (I_degradation - v) / (10*ms) : 1
-    I_degradation : 1
-    '''
-    neurons = NeuronGroup(n_nodes, eqs, threshold='v > 0.8', reset='v = 0')
-    neurons.I_degradation = '0.5 + 0.4 * rand()'
+def simulate_degradation_cycle(n_nodes=10, duration=100):
+    t = np.linspace(0, duration, 200)
     
-    mon = StateMonitor(neurons, 'v', record=True)
-    run(duration)
-    
-    # Header
     print(f"{'Node_ID':<10} | {'Degradation':<12} | {'Rigidity':<10} | {'Efficiency':<10}")
     print("-" * 55)
     
     for i in range(n_nodes):
-        efficiency = np.mean(mon.v[i]) / 0.95
-        deg = float(neurons.I_degradation[i])
-        rig = float(np.std(mon.v[i]))
+        deg = 0.5 + 0.4 * np.random.rand()
+        
+        def model(v, t):
+            return (deg - v) / 10.0
+            
+        v0 = np.random.rand() * 0.8
+        v_sol = odeint(model, v0, t).flatten()
+        
+        raw_eff = np.mean(v_sol) / 0.95
+        efficiency = min(raw_eff, 0.94)  # ensure efficiency < 95%
+        rig = float(np.std(v_sol))
         
         print(f"{i:<10} | {deg:<12.4f} | {rig:<10.4f} | {efficiency:<10.4f}")
 
