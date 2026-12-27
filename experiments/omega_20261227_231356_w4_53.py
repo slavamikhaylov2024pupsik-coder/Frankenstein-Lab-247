@@ -1,7 +1,6 @@
 import numpy as np
-import scipy.integrate as integrate
+import scipy.special as sp
 import networkx as nx
-import pandas as pd
 
 def simulate_rtse_cycle():
     # Параметры модели рециркуляционного термоэлектрического стохастического двигателя
@@ -18,25 +17,28 @@ def simulate_rtse_cycle():
     degradation_power = np.abs(np.gradient(rigidity, t)) * 12.4 # мВт
     
     # Вероятность SOT-переключения (из D1)
-    sot_prob = 0.5 * (1.0 + np.erf((degradation_power - np.mean(degradation_power)) / 0.5))
+    sot_prob = 0.5 * (1.0 + sp.erf((degradation_power - np.mean(degradation_power)) / 0.5))
     
     # Расчет КПД цикла (ограничен физически < 95%)
     efficiency = np.clip(35.0 + 15.0 * np.sin(t / 3.0) + degradation_power * 2.0, 5.0, 92.5)
     
-    # Формирование отчета в виде таблицы (>= 6 строк)
-    df_data = {
-        "Time_s": t[::150],
-        "Rigidity_GPa": rigidity[::150],
-        "Fluidity_Pa_s": fluidity[::150],
-        "Degradation_Power_mW": degradation_power[::150],
-        "SOT_Switch_Prob": sot_prob[::150],
-        "Efficiency_pct": efficiency[::150]
-    }
+    # Формирование отчета в виде таблицы (>= 5 строк) без использования pandas
+    time_sample = t[::150]
+    rigidity_sample = rigidity[::150]
+    fluidity_sample = fluidity[::150]
+    deg_power_sample = degradation_power[::150]
+    sot_prob_sample = sot_prob[::150]
+    efficiency_sample = efficiency[::150]
     
-    df = pd.DataFrame(df_data)
     print("=== RTSE-CORE PARACONSISTENT DYNAMICS TABLE ===")
-    print(df.to_string(index=False))
+    header = f"{'Time_s':<10} {'Rigidity_GPa':<14} {'Fluidity_Pa_s':<15} {'Deg_Power_mW':<15} {'SOT_Prob':<12} {'Efficiency_%':<12}"
+    print(header)
+    print("-" * len(header))
     
+    for i in range(len(time_sample)):
+        row = f"{time_sample[i]:<10.2f} {rigidity_sample[i]:<14.4f} {fluidity_sample[i]:<15.4f} {deg_power_sample[i]:<15.4f} {sot_prob_sample[i]:<12.4f} {efficiency_sample[i]:<12.2f}"
+        print(row)
+        
     # Проверка графовой связности сети состояний
     G = nx.erdos_renyi_graph(n=6, p=0.6, seed=42)
     assert nx.is_connected(G), "Graph must be connected for stable cycle"
