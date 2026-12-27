@@ -1,6 +1,9 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, Synapses, SpikeMonitor, run, start_scope, ms
+
+# Fix Brian2 environment issues by disabling code generation cache
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular scaffold (RDKit SMILES)
 mol = Chem.MolFromSmiles('C1CCN(CC1)CC(C2=CC=CC=C2)C3=CC=CC=C3')
@@ -32,7 +35,7 @@ for i in range(6):
         round(stability, 4)
     ])
 
-# Manual table printing to avoid pandas dependency
+# Manual table printing
 header = f"{'Iteration':<10} | {'Nodes':<6} | {'Mass':<8} | {'Rate':<8} | {'Efficiency':<10}"
 print(header)
 print("-" * len(header))
