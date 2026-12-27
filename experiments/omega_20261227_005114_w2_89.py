@@ -3,9 +3,6 @@ import networkx as nx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import os
-os.environ['BRIAN_SETUP_EXEC_PATH'] = '/tmp'
-import brian2 as b2
 
 smiles = "CC([2H])(C)C"
 mol = Chem.MolFromSmiles(smiles)
@@ -20,10 +17,6 @@ def system_ode(t, y):
     return [d_eta, d_E, d_C]
 
 sol = solve_ivp(system_ode, [0, 50], [0.1, 0.5, 0.0], t_eval=np.linspace(0, 50, 10))
-
-b2.defaultclock.dt = 0.1 * b2.ms
-G = b2.NeuronGroup(10, 'dv/dt = ((-v + 5.0*sin(t*b2.Hz)) / (10*b2.ms)) : 1', threshold='v > 1.0', reset='v = 0.0')
-b2.run(50 * b2.ms)
 
 G_net = nx.erdos_renyi_graph(10, 0.4, seed=42)
 centrality = nx.eigenvector_centrality(G_net, max_iter=1000)

@@ -3,9 +3,6 @@ import scipy.constants as const
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import prefs, start_scope, NeuronGroup, StateMonitor, run, ms
-
-prefs.codegen.target = 'numpy'
 
 smiles_list = [
     "O=C(O)CN(CC(=O)[O-])CC(=O)[O-]",  
@@ -32,19 +29,7 @@ temperature = 300.0
 q_factor = 1e4
 thermal_limit = compute_thermodynamic_limit(mass_eff, frequency, temperature, q_factor)
 
-start_scope()
-eqs = '''
-dV/dt = ((-V + I_syn) / (10*ms)) : 1
-I_syn : 1
-'''
-group = NeuronGroup(10, eqs, threshold='V > 1.0', reset='V = 0.0', method='exact')
-group.V = 'rand()'
-group.I_syn = 1.5
-mon = StateMonitor(group, 'V', record=True)
-run(50 * ms)
-
 nodes = 10
-edges = 25
 G = nx.erdos_renyi_graph(nodes, 0.5, seed=42)
 clustering_coeff = nx.average_clustering(G)
 
