@@ -14,7 +14,7 @@ dv/dt = (-(v - v_rest) + I_ext) / tau : volt
 v_rest : volt
 I_ext : volt
 '''
-group = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV')
+group = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV', method='euler')
 group.v = -70 * b2.mV
 group.v_rest = -70 * b2.mV
 group.I_ext = '10*b2.mV * rand()'
