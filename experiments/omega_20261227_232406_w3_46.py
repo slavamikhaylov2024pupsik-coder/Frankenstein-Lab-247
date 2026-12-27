@@ -1,7 +1,7 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import networkx asnx
+import networkx as nx
 import scipy.sparse
 
 # 1. Molecular Validation (SMILES & Properties via RDKit)

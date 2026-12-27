@@ -1,6 +1,8 @@
 import numpy as np
 import scipy.constants as const
 import networkx as nx
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # Physical constants and parameters
