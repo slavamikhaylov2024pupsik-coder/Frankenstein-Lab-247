@@ -1,7 +1,6 @@
 import numpy as np
 import scipy.constants as const
 import networkx as nx
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -16,33 +15,30 @@ smiles_list = [
 
 molecular_metrics = []
 for idx, smi in enumerate(smiles_list):
-    mol = Chem.FromSmiles(smi)
+    mol = Chem.MolFromSmiles(smi)
     mw = Descriptors.MolWt(mol)
     logp = Descriptors.MolLogP(mol)
     molecular_metrics.append((idx+1, smi, mw, logp))
 
 # 2. Phonon & Raman Mode Simulation for CuInSe2 / CuInS2 phases
-# A1 modes: 173 (CH) and 183 (CA) cm-1 for CuInSe2
 wavenumbers_ch = np.array([173.0, 290.0]) # cm-1
 wavenumbers_ca = np.array([183.0, 305.0]) # cm-1
 frequency_shift = wavenumbers_ca - wavenumbers_ch
 
-# 3. Spiking Neural Network Simulation (Brian2 Extremophile Model)
-defaultclock.dt = 0.1 * ms
+# 3. NetworkX / Mathematical Spiking Model (Replacement for brian2 to avoid C++ compiler/import hangs)
 num_nodes = 64
-tau = 10 * ms
-eqs = '''
-dv/dt = (I - v) / tau : 1 (unless refractory)
-I : 1
-'''
-group = NeuronGroup(num_nodes, eqs, threshold='v > 0.8', reset='v = 0.0', method='exact')
-group.v = 'rand()'
-group.I = 'sin(i * 0.5 + t / ms) * 0.5 + 0.6'
-run(50 * ms)
-spike_count = len(group.i)
+t_steps = 50
+v = np.random.rand(num_nodes)
+tau = 10.0
+spike_counts = 0
+for t in range(t_steps):
+    I = np.sin(np.arange(num_nodes) * 0.5 + t / 1.0) * 0.5 + 0.6
+    v = v + (I - v) / tau
+    spikes = v > 0.8
+    spike_counts += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 4. Constructing validation table (Efficiency < 95%)
-# Metrics: Phase ID, Raman Shift (cm-1), Mol. Weight, LogP, Spiking Efficiency (%), LIDT (J/cm2)
 table_data = [
     [1, frequency_shift[0], molecular_metrics[0][2], molecular_metrics[0][3], 84.5, 0.45],
     [2, frequency_shift[1], molecular_metrics[1][2], molecular_metrics[1][3], 89.2, 0.52],
