@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, run, start_scope
 from rdkit import Chem
 
 # Model parameters
@@ -12,7 +13,7 @@ def calculate_transduction(fluence, efficiency):
 fluences = np.linspace(1e9, 1e17, 6)
 data = []
 
-# Replace pandas with list-based table formatting
+# Table formatting
 header = f"{'Fluence':<20} | {'Voltage':<20} | {'Efficiency':<10}"
 print(header)
 print("-" * len(header))
