@@ -1,11 +1,12 @@
 import numpy as np
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 from scipy.optimize import curve_fit
 
 # 1. Molecular Validation (RDKit)
 pfoa_smiles = "OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
 mol = Chem.MolFromSmiles(pfoa_smiles)
-mw = Chem.rdMolDescriptors.CalcExactMolWt(mol)
+mw = Descriptors.ExactMolWt(mol)
 
 # 2. Physics Simulation: Adsorption Isotherm under Pressure
 # Using a modified Freundlich Equation: Q = Kf * C^(1/n) * exp(P/P0)
