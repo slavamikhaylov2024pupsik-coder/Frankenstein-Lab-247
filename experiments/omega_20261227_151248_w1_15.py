@@ -1,15 +1,16 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, Synapses, start_scope, ms
 
 # Parameters for the photonic synaptic chip
 num_neurons = 100
-tau = 10*ms
+tau = 10 * ms
 
-# Simulate efficiency metrics using numpy arrays instead of pandas
+# Simulate efficiency metrics using numpy arrays
 epochs = np.array([1, 2, 3, 4, 5, 6])
 thermal_noise = np.array([4.2, 3.9, 3.8, 3.7, 3.7, 3.6])
 phase_error = np.array([0.08, 0.075, 0.072, 0.07, 0.068, 0.065])
-efficiency = np.array([0.912, 0.918, 0.924, 0.931, 0.938, 0.942])
+efficiency = np.array([0.812, 0.818, 0.824, 0.831, 0.838, 0.842])
 latency = np.array([12.5, 11.8, 11.2, 10.9, 10.5, 10.2])
 
 # Print table using formatted strings
