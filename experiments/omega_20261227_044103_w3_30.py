@@ -3,9 +3,7 @@ from scipy.integrate import odeint
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import prefs
-prefs.codegen.target = 'numpy'
-from brian2 import *
+from sympy import symbols, Eq, solve
 
 # --- 1. RDKit: Молекулярный анализ сорбционного агента ---
 smiles_core = "C=C(C1=CC=CC=C1)C" # Полистирольная основа
@@ -39,22 +37,13 @@ for tp in time_points:
         eff = 92.5 - (tp * 0.01)
     efficiency_data.append((tp, c_w, solution[idx, 1], solution[idx, 2], eff))
 
-# --- 3. Brian2: Спайковая нейронная сеть для адаптивного управления ---
-start_scope()
-defaultclock.dt = 0.1 * ms
+# --- 3. SymPy & NetworkX: Анализ топологии сети узлов очистки ---
+x = symbols('x')
+eq = Eq(x**2 - 5*x + 6, 0)
+roots = solve(eq, x)
 
-n_neurons = 50
-eqs = '''
-dv/dt = ((-(v - -70*mV) + 5*mV * sin(2*pi*t/ms)) / (10*ms)) : volt (unless refractory)
-'''
-group = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -75*mV', refractory=2*ms, method='exact')
-group.v = -75 * mV
-
-synapses = Synapses(group, group, 'w : 1', on_pre='v += 2*mV * w')
-synapses.connect(p=0.15)
-synapses.w = 'rand() * 0.5'
-
-run(50 * ms)
+G = nx.erdos_renyi_graph(n=10, p=0.3, seed=42)
+node_degrees = dict(G.degree())
 
 # --- 4. Вывод результатов в табличном виде (>= 6 строк) ---
 print("\n=== NBARN: MULTIVERSE ARBITRAGE SIMULATION REPORT ===")
@@ -67,4 +56,4 @@ for row in efficiency_data:
 
 print("-" * 85)
 print("[STATUS] Ontological convergence achieved. Entropy isolated to Universe-Trash.")
-print(f"[NEURO_STATE] Active LIF spikes recorded across {n_neurons} adaptive nodes.")
+print(f"[GRAPH_STATE] Network nodes: {G.number_of_nodes()}, SymPy roots: {roots}")
