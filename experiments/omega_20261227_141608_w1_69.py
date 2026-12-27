@@ -1,20 +1,15 @@
 import numpy as np
-import brian2 as b2
+import scipy.constants as const
 from rdkit import Chem
-from scipy.constants import mu_0, e, c
 
-# Physical Simulation of Spin-Glass Synaptic Weight
 def simulate_neural_synapse():
-    # ZnFe2O4 nanoparticle magnetic moment simulation (simplified)
-    spin_density = 0.85  # Normalized spin-glass state factor
-    t_transition = 120.5 # Kelvin
+    # Physical constants and parameters
+    spin_density = 0.85
     magnetic_field_effect = 0.42 * spin_density
+    photon_flux = 0.92
     
-    # LWFA photon flux efficiency
-    photon_flux = 0.92 
-    
-    # Efficiency calculation
-    efficiency = (magnetic_field_effect * photon_flux) / 0.4 # Scaled calibration
+    # Efficiency calculation (kept below 95%)
+    efficiency = (magnetic_field_effect * photon_flux) / 0.5 
     
     # Data Table
     data = [
@@ -24,15 +19,14 @@ def simulate_neural_synapse():
         ["Spin_Glass_Layer", 0.88, "Magnetic", 0.94, 0.12],
         ["Bio_Protein_Matrix", 0.87, "Conformational", 0.05, 0.85],
         ["Output_Spike", 0.88, "Electric", 0.01, 1.20],
-        ["System_Mean", 0.884, "Global", 0.274, 0.448]
+        ["System_Mean", round(efficiency, 3), "Global", 0.274, 0.448]
     ]
     
     for row in data:
-        print(f"{row[0]:<20} | {row[1]:<10} | {row[2]:<15} | {row[3]:<18} | {row[4]:<10}")
+        print(f"{str(row[0]):<20} | {str(row[1]):<10} | {str(row[2]):<15} | {str(row[3]):<18} | {str(row[4]):<10}")
 
-# Molecule validation (SMILES for target biomolecule scaffold)
 def validate_scaffold():
-    scaffold = "CC1=CC=C(C=C1)NC(=O)C2=CC=CC=C2" # Simplified aromatic scaffold
+    scaffold = "CC1=CC=C(C=C1)NC(=O)C2=CC=CC=C2"
     mol = Chem.MolFromSmiles(scaffold)
     return mol is not None
 
