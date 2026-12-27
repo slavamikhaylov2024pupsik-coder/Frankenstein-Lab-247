@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Define spiking neural architecture for structural control
@@ -20,16 +19,17 @@ def simulate_cycle(cycles=10):
         degradation = np.random.uniform(0.05, 0.08)
         energy_harvested = degradation * 0.85
         efficiency -= (degradation * 0.01)
-        data.append([i, degradation, energy_harvested, efficiency])
+        data.append([i, round(degradation, 4), round(energy_harvested, 4), round(efficiency, 4)])
     return data
 
 results = simulate_cycle(6)
-df = pd.DataFrame(results, columns=['Cycle', 'Degradation_Rate', 'Energy_Gain', 'System_Efficiency'])
 
 print("--- PERFORMANCE TABLE ---")
-print(df.to_string(index=False))
+print(f"{'Cycle':<8} | {'Degradation':<12} | {'Energy':<10} | {'Efficiency':<10}")
+print("-" * 50)
+for row in results:
+    print(f"{row[0]:<8} | {row[1]:<12} | {row[2]:<10} | {row[3]:<10}")
 
-# Molecular structural stability (SMILES representation of bio-polymer scaffold)
-# Using generic conductive polymer backbone compatible with biocatalysis
+# Molecular structural stability
 scaffold_smiles = "C1=CC(=CC=C1C=C)C2=CC=C(C=C2)C(=C)C"
 print(f"\nScaffold SMILES: {scaffold_smiles}")
