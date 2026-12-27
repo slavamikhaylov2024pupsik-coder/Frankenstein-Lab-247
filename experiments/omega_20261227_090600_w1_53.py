@@ -1,32 +1,35 @@
 import numpy as np
-import pandas as pd
 
-# Constants for the Dissipative Oscillator
-# Efficiency refers to (Data rate correction / Toxin degradation flux)
 def simulate_oscillator(n_steps=6):
     data = []
+    headers = ["Step", "Toxin_Mg_L", "PCD_Curvature_mm", "THz_Bandwidth_GHz", "System_Efficiency"]
+    
     for i in range(n_steps):
-        toxin_conc = 100 - (i * 12.5)  # Degradation gradient
-        # Efficiency = (Mechanical coupling * Biological efficiency)
-        # Paraconsistent constraint: efficiency < 0.95
+        toxin_conc = 100 - (i * 12.5)
         coupling_efficiency = 0.82 - (i * 0.03) 
         thz_bandwidth_ghz = 250 + (i * 15.2)
         
-        data.append({
-            "Step": i + 1,
-            "Toxin_Mg_L": toxin_conc,
-            "PCD_Curvature_Radius_mm": 5.0 + (i * 0.4),
-            "THz_Bandwidth_GHz": thz_bandwidth_ghz,
-            "System_Efficiency": round(coupling_efficiency, 3)
-        })
+        data.append([
+            i + 1,
+            round(toxin_conc, 2),
+            round(5.0 + (i * 0.4), 2),
+            round(thz_bandwidth_ghz, 2),
+            round(coupling_efficiency, 3)
+        ])
     
-    return pd.DataFrame(data)
+    return headers, data
 
-df = simulate_oscillator()
-print(df.to_string(index=False))
+headers, table_data = simulate_oscillator()
 
-# SMILES representation of the synthetic ligand for PFAS capture
-# Functionalized scaffold: Boron-doped diamond surface modified with amine-rich peptide
-# SMILES: NCCCC(=O)Nc1ccc(cc1)B(O)O (simplified model)
+# Manual table formatting to avoid external dependencies
+def print_table(headers, data):
+    fmt = "{:<6} | {:<12} | {:<18} | {:<18} | {:<17}"
+    print(fmt.format(*headers))
+    print("-" * 80)
+    for row in data:
+        print(fmt.format(*row))
+
+print_table(headers, table_data)
+
 smiles = "NCCCC(=O)Nc1ccc(cc1)B(O)O"
 print(f"\nSynthetic Ligand SMILES: {smiles}")
