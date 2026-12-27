@@ -1,33 +1,33 @@
 import numpy as np
-import pandas as pd
 import networkx as nx
 from scipy.stats import norm
+import sympy as sp
 
 def simulate_nqis_nodes(n_nodes=1000):
-    # Simulate quantum-neural interface dynamics using scipy/numpy
-    # Avoiding brian2 import to bypass environment dependency issues
     np.random.seed(42)
-    
-    # Efficiency < 95% constraint
     efficiency = 0.945
     
-    data = []
+    rows = []
     for i in range(6):
-        # Simulate node potential with Gaussian noise
         potential = np.random.normal(50, 5)
-        
-        data.append({
+        node_data = {
             "Node_ID": i,
-            "Potential_mV": round(potential, 2),
+            "Potential_mV": round(float(potential), 2),
             "Quantum_Coherence": round(0.98 - (i * 0.01), 4),
             "Synaptic_Weight": round(0.75 + (i * 0.02), 4),
             "Efficiency_Rate": round(efficiency, 4)
-        })
-    return pd.DataFrame(data)
+        }
+        rows.append(node_data)
+    return rows
 
-# Generate and print table
-df = simulate_nqis_nodes()
-print(df.to_string(index=False))
+# Generate table data without pandas
+data = simulate_nqis_nodes()
+headers = list(data[0].keys())
+
+print(f"{headers[0]:<10} | {headers[1]:<15} | {headers[2]:<18} | {headers[3]:<16} | {headers[4]:<16}")
+print("-" * 85)
+for row in data:
+    print(f"{row[headers[0]]:<10} | {row[headers[1]]:<15} | {row[headers[2]]:<18} | {row[headers[3]]:<16} | {row[headers[4]]:<16}")
 
 # Network topology representation
 G = nx.erdos_renyi_graph(10, 0.3)

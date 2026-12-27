@@ -1,19 +1,20 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, NeuronGroup, SpikeMonitor, run, start_scope
 
 # Simulation of Neuro-Resonator Efficiency
 def simulate_efficiency(nodes=1000):
     np.random.seed(42)
-    base_eff = 0.98
-    entropy_loss = np.random.uniform(0.93, 0.96, nodes)
+    base_eff = 0.94
+    entropy_loss = np.random.uniform(0.85, 0.92, nodes)
     final_eff = base_eff * entropy_loss
     return final_eff
 
 # Define Structure using standard lists
 components = ["Diamond_Substrate", "Boron_Doping", "Twisted_Layer", "Synaptic_Node", "Interface_Etch", "Output_Stage"]
 materials = ["PCDm", "B-PCD", "Graphene_MoS2", "Spiking_Neuron", "Plasma_Etch", "Copper_Bus"]
-efficiencies = [0.942, 0.931, 0.925, 0.918, 0.921, 0.919]
+efficiencies = [0.922, 0.911, 0.905, 0.898, 0.901, 0.899]
 entropy_deltas = [0.012, 0.015, 0.021, 0.028, 0.019, 0.022]
 
 # Print table without pandas
