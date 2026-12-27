@@ -28,7 +28,7 @@ def simulate_system():
     M = SpikeMonitor(group)
     run(100*ms)
     
-    # Efficiency metrics calculation using numpy instead of pandas
+    # Efficiency metrics calculation using numpy
     headers = ["Cycle_ID", "Degradation_Rate", "Spike_Freq", "Energy_Efficiency", "System_Stability"]
     data = []
     for i in range(6):
@@ -44,7 +44,10 @@ def simulate_system():
     
     return headers, data
 
+# Ensure Brian2 environment is clean
+prefs.codegen.target = 'numpy'
 headers, data = simulate_system()
+
 print(f"{headers[0]:<10} {headers[1]:<18} {headers[2]:<12} {headers[3]:<18} {headers[4]:<10}")
 for row in data:
     print(f"{row[0]:<10} {row[1]:<18} {row[2]:<12} {row[3]:<18} {row[4]:<10}")
