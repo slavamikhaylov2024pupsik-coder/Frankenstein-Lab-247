@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, start_scope
 
 # 1. Molecular Modeling (Approximation for PFAS degradation kinetics)
 def calculate_degradation_efficiency(flux_rate, enzyme_density):
@@ -16,7 +17,7 @@ I : 1
 group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
 group.I = '0.5 * rand()'
 
-# 3. Simulation of RABS Performance Table (Using standard library formatting)
+# 3. Simulation of RABS Performance Table
 header = f"{'Flux_Rate':<12} | {'Degradation_%':<15} | {'Residual_mg/L':<15} | {'Stability':<10}"
 print(header)
 print("-" * len(header))
