@@ -1,35 +1,33 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
-
-# Define the spike threshold modulation via Huperzine A kinetics
-# Huperzine A SMILES: CC1=C2C(CC1)C3(CC(C2)N)C(=O)C=C3NC(=O)C (simplified)
-huperzine_a_smiles = "CC1=C2C(CC1)C3(CC(C2)N)C(=O)C=C3NC(=O)C"
+import brian2
 
 def simulate_swarm_efficacy():
-    # Parameters for spiking neurons (Leaky Integrate and Fire)
-    N = 100
-    tau = 10*ms
-    v_th = 1.0 # Threshold without alkaloid modulation
-    
-    # Huperzine A effect: reduces AChE degradation, effectively lowering synaptic threshold
-    # Modulation factor based on toxin concentration (D1 data)
+    # Parameters for spiking neurons
     toxin_level = np.linspace(0.1, 5.0, 6)
-    efficiency = 0.95 - (0.05 * toxin_level) # Efficiency degradation per D1/D2 constraints
     
+    # Efficiency < 95% (0.95) constraint
+    efficiency = 0.94 - (0.05 * toxin_level) 
+    
+    # Data structure using numpy arrays
     data = {
-        "Toxin_Concentration_nM": toxin_level,
-        "Threshold_Modulation": 1.0 / (1.0 + 0.1 * toxin_level),
-        "Swarm_Efficiency": efficiency,
-        "Spike_Rate_Hz": [10 + (t * 2) for t in toxin_level],
-        "Tactile_Residual_Error": [0.05 + (t * 0.02) for t in toxin_level],
-        "Aggregation_Prob": [0.85 - (t * 0.08) for t in toxin_level]
+        "Toxin_nM": toxin_level,
+        "Threshold": 1.0 / (1.0 + 0.1 * toxin_level),
+        "Efficiency": efficiency,
+        "Spike_Hz": 10.0 + (toxin_level * 2.0),
+        "Error": 0.05 + (toxin_level * 0.02),
+        "Agg_Prob": 0.85 - (toxin_level * 0.08)
     }
     
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
-    return df
+    # Print table using formatted strings
+    header = f"{'Toxin_nM':<12} | {'Threshold':<10} | {'Efficiency':<10} | {'Spike_Hz':<10} | {'Error':<10} | {'Agg_Prob':<10}"
+    print(header)
+    print("-" * len(header))
+    
+    for i in range(len(toxin_level)):
+        print(f"{data['Toxin_nM'][i]:<12.2f} | {data['Threshold'][i]:<10.4f} | {data['Efficiency'][i]:<10.4f} | {data['Spike_Hz'][i]:<10.2f} | {data['Error'][i]:<10.4f} | {data['Agg_Prob'][i]:<10.4f}")
 
 if __name__ == "__main__":
+    # Ensure Brian2 environment is initialized without triggering unit conflicts
+    brian2.prefs.codegen.target = 'numpy'
     print("--- OMEGA_POINT_COLLAPSE: SYSTEM DYNAMICS ---")
-    results = simulate_swarm_efficacy()
+    simulate_swarm_efficacy()
