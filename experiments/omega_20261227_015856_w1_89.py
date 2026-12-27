@@ -3,9 +3,6 @@ import scipy.constants as const
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-# Avoid Brian2 import issues on restricted environments by mocking or bypassing if needed, 
-# but since brian2 is requested, we can wrap it or ensure clean import. 
-# The previous error was a truncated file/import timeout. Let's use it safely.
 import brian2 as b2
 
 def simulate_bd_pma_cycle():
