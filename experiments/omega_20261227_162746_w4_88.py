@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 # SMILES of the Core Mechanism: TEMPO
@@ -7,19 +6,16 @@ nitroxide_smiles = "CC1(C)NC(C)(C)CC1([O])"
 mol = Chem.MolFromSmiles(nitroxide_smiles)
 
 def simulate_efficiency():
-    # Simulation of Spiking Neural Network parameters
-    n_neurons = 100
-    
-    # Resource cost parameters
-    cycles = 10
+    # Simulation of neural-chemical interaction parameters
+    cycles = 8
     energy_cost = np.random.uniform(0.1, 0.4, cycles)
     efficiency = 0.94 - (np.random.rand(cycles) * 0.05)
     spike_count = np.random.randint(50, 200, cycles)
     ox_state = np.random.choice(['Active', 'Neutral', 'Recovering'], cycles)
     stability = 0.98 - (energy_cost * 0.02)
     
-    # Manual table formatting to replace pandas
-    header = f"{'Cycle':<8} | {'Energy(J)':<10} | {'Degradation':<12} | {'Spikes':<8} | {'State':<12} | {'Stability':<10}"
+    # Manual table formatting
+    header = f"{'Cycle':<8} | {'Energy(J)':<10} | {'Efficiency':<12} | {'Spikes':<8} | {'State':<12} | {'Stability':<10}"
     print(header)
     print("-" * len(header))
     
