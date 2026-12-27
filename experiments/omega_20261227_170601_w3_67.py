@@ -1,13 +1,12 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
-import networkx as nx
+import brian2
+from brian2 import NeuronGroup, ms, mV, start_scope, run
 
-# 1. Molecular scaffold (SMILES)
-mol = Chem.MolFromSmiles('C1=CC=CC=C1-C(=O)O-C2=CC=CC=C2') # Scaffold for self-healing polymer
+# 1. Molecular scaffold
+mol = Chem.MolFromSmiles('C1=CC=CC=C1-C(=O)O-C2=CC=CC=C2')
 
-# 2. Spiking neural dynamics for trajectory correction (COLD logic)
+# 2. Spiking neural dynamics
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -23,17 +22,15 @@ run(100*ms)
 
 # 3. Physics: Efficiency/Stress analysis
 def calculate_efficiency(iterations):
-    data = []
+    header = f"{'Step':<6} | {'Slip_Error':<12} | {'Integrity':<10} | {'Efficiency':<10}"
+    print(header)
+    print("-" * len(header))
     for i in range(iterations):
-        error_rate = np.random.uniform(0.05, 0.15) # Simulated slip/alignment error
+        error_rate = np.random.uniform(0.05, 0.15)
         structural_integrity = 1.0 - (error_rate * 0.8)
-        efficiency = structural_integrity * 0.94 # Efficiency < 95% constraint
-        data.append([i+1, round(error_rate, 4), round(structural_integrity, 4), round(efficiency, 4)])
-    return data
+        efficiency = structural_integrity * 0.94
+        print(f"{i+1:<6} | {round(error_rate, 4):<12} | {round(structural_integrity, 4):<10} | {round(efficiency, 4):<10}")
 
-results = calculate_efficiency(6)
-df = pd.DataFrame(results, columns=['Step', 'Slip_Error', 'Integrity', 'Efficiency'])
-print(df.to_string(index=False))
+calculate_efficiency(6)
 
-# Formula representation
 print("\nSMILES: " + Chem.MolToSmiles(mol))
