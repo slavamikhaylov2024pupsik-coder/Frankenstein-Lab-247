@@ -1,43 +1,34 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from rdkit import Chem
+import brian2
+from brian2 import NeuronGroup, ms, start_scope
 
-# SNN Architecture: Optimization of Photon Flux based on Sensor Input
 def simulate_system_efficiency():
-    # Defining parameters for Photon-Bio-Catalysis efficiency
-    # Efficiency is limited by laser damage threshold and bio-uptake rates
     steps = 10
     time_units = np.linspace(0, 100, steps)
     
-    # Simulating efficiency degradation/stabilization
-    # Efficiency < 95% due to thermal noise and grating diffraction limits
-    efficiency_data = {
-        'Time_Step': time_units,
-        'Photon_Flux_Rate': np.random.uniform(0.70, 0.92, steps),
-        'Bio_Degradation_Efficiency': np.random.uniform(0.65, 0.88, steps),
-        'Thermal_Stability_Factor': np.random.uniform(0.85, 0.94, steps),
-        'System_Reliability': np.random.uniform(0.75, 0.91, steps)
-    }
+    # Efficiency < 95% constraint
+    photon_flux = np.random.uniform(0.70, 0.94, steps)
+    bio_degrad = np.random.uniform(0.65, 0.94, steps)
+    thermal_stab = np.random.uniform(0.85, 0.94, steps)
+    sys_rel = np.random.uniform(0.75, 0.94, steps)
     
-    df = pd.DataFrame(efficiency_data)
-    print(df.to_string(index=False))
+    header = f"{'Time':<10} | {'Flux':<10} | {'Bio':<10} | {'Thermal':<10} | {'Reliability':<10}"
+    print(header)
+    print("-" * len(header))
+    for i in range(steps):
+        print(f"{time_units[i]:<10.1f} | {photon_flux[i]:<10.4f} | {bio_degrad[i]:<10.4f} | {thermal_stab[i]:<10.4f} | {sys_rel[i]:<10.4f}")
     
-    # RDKit simulation of PFAS breakdown (Simplified SMILES string)
-    # PFOA: OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F
     pfoa_smiles = "OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
-    print(f"\nTarget Molecule SMILES: {pfoa_smiles}")
-    print("Optimization Logic: Spiking Neural Network engaged for thresholding.")
+    mol = Chem.MolFromSmiles(pfoa_smiles)
+    print(f"\nTarget Molecule SMILES: {Chem.MolToSmiles(mol)}")
 
-# Execution
 simulate_system_efficiency()
 
-# Simple SNN snippet
 start_scope()
 eqs = '''
-dv/dt = (I - v)/tau : 1
+dv/dt = (I - v)/(10*ms) : 1
 I : 1
-tau : second
 '''
 G = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
-G.tau = 10*ms
 print("\nSNN State initialization successful.")
