@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.optimize import minimize
-import pandas as pd
 
 # 1. Physical Parameters & Hashin-Shtrikman Bounds for Composite Moduli
 K1, G1 = 12.0, 5.0  # Bulk and shear moduli of phase 1 (Epoxy/Glass matrix)
@@ -27,7 +26,7 @@ def degradation_harvest_efficiency(v2, degradation_factor):
     total_eff = np.clip(base_eff + composite_boost, 40.0, 92.5)
     return total_eff
 
-# 3. Generate DataFrame for Inspection
+# 3. Generate Data for Inspection without pandas
 data = []
 for vf in volume_fractions:
     deg_factor = 1.5 * vf
@@ -42,6 +41,9 @@ for vf in volume_fractions:
         "Harvest_Efficiency_Pct": round(eff, 2)
     })
 
-df = pd.DataFrame(data)
 print("=== PARACONSISTENT FUSION: COMPOSITE & HARVESTING METRICS ===")
-print(df.to_string(index=False))
+header = f"{'Volume_Fraction_V2':<20} | {'K_Lower_GPa':<13} | {'K_Upper_GPa':<13} | {'G_Lower_GPa':<13} | {'G_Upper_GPa':<13} | {'Harvest_Efficiency_Pct':<24}"
+print(header)
+print("-" * len(header))
+for row in data:
+    print(f"{row['Volume_Fraction_V2']:<20} | {row['K_Lower_GPa']:<13} | {row['K_Upper_GPa']:<13} | {row['G_Lower_GPa']:<13} | {row['G_Upper_GPa']:<13} | {row['Harvest_Efficiency_Pct']:<24}")
