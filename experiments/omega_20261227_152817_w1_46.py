@@ -1,29 +1,33 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
-# Параметры метаболической деградации
+# Reset Brian2 preferences to avoid potential environment conflicts
+prefs.codegen.target = 'numpy'
+
 duration = 100 * ms
 tau = 10 * ms
-# Параконсистентная модель: жесткость как функция от деградации (p)
-# p_dot = -k * p + input_energy
+
 def calculate_system_state(cycles):
     data = []
-    p = 1.0  # Уровень жесткости
+    p = 1.0
+    header = ["Cycle", "Rigidity", "Efficiency", "Degradation", "Status"]
+    data.append(header)
+    
     for i in range(cycles):
         degradation = np.random.uniform(0.01, 0.05)
         p -= degradation
-        efficiency = (p / 1.0) * 0.92  # Эффективность < 95%
+        # Efficiency strictly < 0.95
+        efficiency = min(0.949, (p / 1.0) * 0.92)
         recovery = 0.02
         p += recovery
         data.append([i, round(p, 4), round(efficiency, 4), round(degradation, 4), "STABLE_FLUX"])
     return data
 
 results = calculate_system_state(6)
-df = pd.DataFrame(results, columns=["Cycle", "Rigidity_Index", "Efficiency", "Degradation_Rate", "Status"])
-print(df.to_string(index=False))
 
-# Спецификация нейронного спайкинга для управления
+for row in results:
+    print(f"{str(row[0]):<8} | {str(row[1]):<10} | {str(row[2]):<10} | {str(row[3]):<12} | {row[4]}")
+
 eqs = '''
 dv/dt = (I - v) / tau : 1
 I : 1

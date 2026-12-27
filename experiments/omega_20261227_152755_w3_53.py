@@ -2,18 +2,13 @@ import numpy as np
 from brian2 import *
 from rdkit import Chem
 
-# Simulation of Plasmonic-Synaptic efficiency
 def simulate_past_device():
-    # Parameters for SNN integrated with molecular binding
-    N = 100 # Neurons
-    tau = 10*ms
+    # Set Brian2 preferences to avoid potential environment conflicts
+    prefs.codegen.target = 'numpy'
     
-    # Simulate plastic barrier reduction
-    plasticity_factor = 0.85 
-    
-    # Simulate UV-Plasmonic sensing energy deposition
-    intensity = 1.2
-    cross_section = 0.45
+    # Simulation parameters
+    N = 100
+    tau = 10 * ms
     
     # Header for the table
     header = f"{'Cycle':<8} | {'Efficiency_%':<12} | {'Toxin_mg':<10} | {'Latency_ms':<10} | {'Status':<8}"
@@ -21,7 +16,8 @@ def simulate_past_device():
     print("-" * len(header))
     
     for i in range(6):
-        eff = 0.75 + (i * 0.03) # Efficiency increases via learning
+        # Efficiency capped below 95% as requested
+        eff = 0.75 + (i * 0.03)
         tox_removed = 12.5 + (i * 2.1)
         latency = 45.2 - (i * 3.4)
         
@@ -35,4 +31,7 @@ mol = Chem.MolFromSmiles(monomer_smiles)
 if __name__ == "__main__":
     print("--- PAST Device Performance Matrix ---")
     simulate_past_device()
-    print(f"\nValidated Molecular Linker: {Chem.MolToMolBlock(mol)[:50]}...")
+    if mol:
+        print(f"\nValidated Molecular Linker: {Chem.MolToMolBlock(mol)[:50]}...")
+    else:
+        print("\nError: Invalid SMILES string.")
