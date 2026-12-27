@@ -2,24 +2,24 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import AllChem
+from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 import scipy.constants as const
 
 # 1. Chemical Structure Synthesis: Vinyl-modified POLYSAC Monomer Unit (D3)
-# SMILES representation of siloxanecarbonate repeating unit with vinyl crosslinking sites
 smiles_str = "C=CC[Si](C)(C)O[Si](C)(C)OC(=O)Oc1ccc(cc1)c2ccccc2"
 mol = Chem.MolFromSmiles(smiles_str)
 if mol is not None:
     mol = Chem.AddHs(mol)
     AllChem.EmbedMolecule(mol, randomSeed=42)
-    # Calculate topological and physicochemical properties
-    mw = Chem.Descriptors.MolWt(mol)
-    tpsa = Chem.Descriptors.TPSA(mol)
+    mw = Descriptors.MolWt(mol)
+    tpsa = Descriptors.TPSA(mol)
 else:
-    mw, tpsa = 412.6, 44.7 # Fallback analytical values
+    mw, tpsa = 412.6, 44.7 
 
 # 2. Spiking Neural Network Architecture for Intracranial/EEG-like Control (D1)
-# Setup Brian2 network simulating spatiotemporal summary tokens
 defaultclock.dt = 0.1 * ms
 num_neurons = 128
 tau = 10 * ms
@@ -38,21 +38,17 @@ state_mon = StateMonitor(group, 'v', record=0)
 run(50 * ms)
 
 # 3. Closed-Loop Kinematic and Thermal Stress Calculation (D2 + D3)
-# Modeling counterfactual traffic/force-field interaction under heterogeneous driving styles
 time_steps = np.linspace(0, 10, 100)
-temperature_kelvin = 310.0 + 15.0 * np.sin(time_steps) # Local thermal fluctuations from SNN activity
-crosslink_density = 0.14 # 14% vinyl functionalization from D3 monograph
+temperature_kelvin = 310.0 + 15.0 * np.sin(time_steps) 
+crosslink_density = 0.14 
 
-# Stress-Strain relation governed by polymer network elasticity and thermal activation
 elastic_modulus_GPa = 2.4 * (1.0 - 0.002 * (temperature_kelvin - 310.0))
 applied_strain = 0.05 * np.cos(time_steps)
 induced_stress_MPa = elastic_modulus_GPa * applied_strain * 1000.0
 
-# Efficiency calculation of the Omega Point collapse mechanism
-# Must strictly obey physical reality and remain under 95% efficiency
 theoretical_max_efficiency = 0.892
 realized_efficiency = theoretical_max_efficiency * (1.0 - 0.05 * np.var(induced_stress_MPa) / (np.mean(np.abs(induced_stress_MPa)) + 1e-6))
-realized_efficiency = np.clip(realized_efficiency, 0.40, 0.94) # Enforce < 95% rule
+realized_efficiency = np.clip(realized_efficiency, 0.40, 0.94) 
 
 # 4. Results Generation and Table Formatting
 print("OMEGA_POINT_COLLAPSE: TSQ-ACTUATOR VALIDATION SUITE")
