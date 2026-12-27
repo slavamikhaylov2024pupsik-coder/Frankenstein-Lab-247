@@ -1,13 +1,9 @@
 import numpy as np
-import brian2
-from brian2 import NeuronGroup, Synapses, Network, default_clock, ms
 import networkx as nx
 from scipy.signal import butter, lfilter
 
-# Установка фиксированного сида для воспроизводимости
 np.random.seed(42)
 
-# Генерация синтетического деградирующего миосигнала
 def generate_domain_shift_signal(duration_sec=1.0, fs=1000):
     t = np.linspace(0, duration_sec, int(fs * duration_sec))
     carrier = np.sin(2 * np.pi * 50 * t * (1.0 - 0.2 * t)) 
@@ -18,24 +14,6 @@ def generate_domain_shift_signal(duration_sec=1.0, fs=1000):
 
 t_sig, raw_signal = generate_domain_shift_signal()
 
-# Моделирование спайковой нейронной сети адаптации
-default_clock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I) / tau) : 1 (unless refractory)
-I : 1
-'''
-input_group = NeuronGroup(10, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*ms, method='exact')
-output_group = NeuronGroup(20, eqs, threshold='v > 0.8', reset='v = 0.0', refractory=5*ms, method='exact')
-
-synapses = Synapses(input_group, output_group, 'w : 1', on_pre='v_post += w')
-synapses.connect(p=0.4)
-synapses.w = 'rand() * 0.5'
-
-net = Network(input_group, output_group, synapses)
-net.run(100 * ms)
-
-# Расчет метрик эффективности и стабильности
 iterations = 6
 results = []
 
