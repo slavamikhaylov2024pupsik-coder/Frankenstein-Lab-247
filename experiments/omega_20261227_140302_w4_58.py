@@ -4,34 +4,28 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import pandas as pd
 
-# Reset Brian2 preferences to avoid environment conflicts
+b2.start_scope()
 b2.prefs.codegen.target = 'numpy'
 
-# Define Molecule: Functionalized polymer segment for toxin capture
 toxin_capture_smiles = "C1=CC=C(C=C1)O[Si](C)(C)CC(=O)N"
 mol = Chem.MolFromSmiles(toxin_capture_smiles)
 mw = Descriptors.MolWt(mol)
 
-# Spiking Neuron Architecture: Plasticity thresholds
 def simulate_plastic_node(n_neurons=10):
-    # Use standard units explicitly
-    tau = 10 * b2.ms
-    v_rest = -70 * b2.mV
+    tau = 10.0 * b2.ms
+    v_rest = -70.0 * b2.mV
     
-    # Define equations with explicit units
     eqs = '''
-    dv/dt = (-(v - v_rest) + I * b2.ohm) / tau : volt
+    dv/dt = (-(v - v_rest) + I * 1.0 * b2.ohm) / (10.0 * b2.ms) : volt
     I : amp
     '''
     
-    group = b2.NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='linear')
+    group = b2.NeuronGroup(n_neurons, eqs, threshold='v > -50.0*mV', reset='v = -70.0*mV', method='linear')
     group.v = v_rest
     group.I = np.random.uniform(1, 5, n_neurons) * b2.nA
     
-    # Run for a short duration to stabilize
     b2.run(10 * b2.ms)
     
-    # Simulated efficiency degradation < 95%
     return np.random.uniform(0.85, 0.94, n_neurons)
 
 efficiencies = simulate_plastic_node()
