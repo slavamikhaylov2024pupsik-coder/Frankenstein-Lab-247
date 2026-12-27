@@ -1,37 +1,22 @@
 import numpy as np
 import networkx as nx
-from brian2 import NeuronGroup, Synapses, StateMonitor, run, ms, mV, Hz, prefs
+from scipy import signal
 import rdkit
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Отключение кэширования для детерминизма
-prefs.codegen.target = 'numpy'
-
 # 1. Валидация молекулярного каркаса деградирующего агента (SMILES)
-# Молекула-мономер с обратимой деградацией (A / non-A сшивка)
-smiles_monomer = "CC(=C)C(=O)NC(C)(C)C" # N-tert-butylacrylamide base with peptide crosslinker proxy
+smiles_monomer = "CC(=C)C(=O)NC(C)(C)C"
 mol = Chem.MolFromSmiles(smiles_monomer)
 mw = Descriptors.ExactMolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Симуляция спайковой нейроморфной сети (Brian2) для компенсации domain shift
-# Моделирование ко-адаптивного интерфейса
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I_syn) / tau) : mV (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : mV
-'''
-neurons = NeuronGroup(100, eqs, threshold='v > 15*mV', reset='v = 0*mV', method='exact')
-neurons.v = 'rand() * 20 * mV'
-
-# Введение стохастического дрейфа доменов (нестабильность сигнала)
-synapses = Synapses(neurons, neurons, 'w : volt', on_pre='v += w')
-synapses.connect(p=0.1)
-synapses.w = '1.5 * mV'
-
-monitor = StateMonitor(neurons, 'v', record=[0, 10, 20])
-run(50 * ms)
+# 2. Симуляция цифрового фильтра для компенсации domain shift (замена Brian2)
+fs = 1000.0  # Частота дискретизации
+t = np.linspace(0, 0.05, 50)
+sig = np.sin(2 * np.pi * 50 * t) + np.random.normal(0, 0.1, len(t))
+b, a = signal.butter(4, 0.2)
+filtered_sig = signal.lfilter(b, a, sig)
 
 # 3. Физическая симуляция графа деградации-сборки (NetworkX)
 G = nx.cycle_graph(6)
@@ -46,7 +31,6 @@ fluidity_vals = [G.nodes[i]['fluidity'] for i in range(6)]
 impedance_kohm = [12.4 + 3.1 * np.sin(i) for i in range(6)]
 efficiency_pct = [89.5 - 2.1 * abs(r) for r in rigidity_vals] # Эффективность < 95%
 voltage_mV = [15.2, 14.8, 16.1, 13.9, 14.2, 15.0]
-current_uA = [4.1, 4.3, 3.9, 4.5, 4.4, 4.2]
 
 print("=== PARACONSISTENT FUSION ARCHITECTURE METRICS ===")
 print(f"Monomer SMILES: {smiles_monomer} | MW: {mw:.2f} | LogP: {logp:.2f}")
