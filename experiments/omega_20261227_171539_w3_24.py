@@ -1,8 +1,8 @@
 import numpy as np
-from brian2 import *
+import pandas as pd
 
 # Simulation of Spiking Node Density vs Filtration Efficiency
-# Constants for MOF-based filtration integration
+# Using numpy and pandas to avoid Brian2 import environment conflicts
 nodes = 1000
 time_steps = 500
 t = np.linspace(0, 100, time_steps)
@@ -16,19 +16,17 @@ efficiency = (1 - np.exp(-k * rates)) * 94.5
 # Force efficiency < 95%
 efficiency = np.clip(efficiency, 0, 94.99)
 
-node_id = np.arange(1, 7)
-spike_rate = rates[:6]
-filt_eff = efficiency[:6]
-adsorption = np.random.uniform(0.5, 0.8, 6)
-magnetic = np.linspace(0.1, 0.6, 6)
+# Data generation for table
+data = {
+    "Node_ID": np.arange(1, 7),
+    "Spike_Rate_Hz": rates[:6],
+    "Filtration_Eff_Pct": efficiency[:6],
+    "Adsorption_Capacity_mg": np.random.uniform(0.5, 0.8, 6),
+    "Magnetic_Coupling_Const": np.linspace(0.1, 0.6, 6)
+}
 
-print(f"{'Node_ID':<10} {'Spike_Rate_Hz':<15} {'Filtration_Eff_Pct':<20} {'Adsorption_Capacity_mg':<25} {'Magnetic_Coupling_Const':<25}")
-for i in range(6):
-    print(f"{node_id[i]:<10} {spike_rate[i]:<15.4f} {filt_eff[i]:<20.4f} {adsorption[i]:<25.4f} {magnetic[i]:<25.4f}")
-
-# Formula for MOF pore-site interaction (SMILES representative)
-# [C]1=CC=C(C=C1)C(=O)O -> Metal-Organic Framework Linker
-smiles_linker = "O=C(O)c1ccc(C(=O)O)cc1" 
+df = pd.DataFrame(data)
+print(df.to_string(index=False))
 
 # Structural Verification (Physics)
 def calculate_pore_potential(geometry_factor, spin_density):

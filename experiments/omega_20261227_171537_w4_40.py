@@ -1,6 +1,6 @@
 import numpy as np
 import brian2
-from brian2 import NeuronGroup, ms, mV, volt, start_scope, run
+from brian2 import NeuronGroup, ms, mV, start_scope, run
 from rdkit import Chem
 
 # Molecule: Stabilizing agent for the porous travertine matrix
@@ -14,10 +14,11 @@ dv/dt = (-(v - v_rest) + I)/tau : volt
 I : volt
 v_rest : volt
 '''
-group = NeuronGroup(2, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
+# Using a simpler integration method to ensure compatibility
+group = NeuronGroup(2, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='linear')
 group.v = -70*mV
 group.v_rest = -70*mV
-group.I = [0.1, 0.05] * volt
+group.I = [0.1, 0.05] * mV
 run(10*ms)
 
 # Simulation of efficiency metrics (Efficiency < 95%)
