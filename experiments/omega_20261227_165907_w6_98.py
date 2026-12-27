@@ -1,15 +1,7 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 def simulate_topology():
-    # Spiking node parameters
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v + 60*mV) + 2*mV*sin(2*pi*f*t)) / tau : volt
-    f : hertz
-    '''
-    
     # Efficiency metrics for structural-aware exploration
     node_ids = np.arange(1, 7)
     chirality = np.array([0.12, 0.45, 0.88, 0.32, 0.71, 0.55])
