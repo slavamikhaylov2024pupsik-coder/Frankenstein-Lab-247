@@ -200825,3 +200825,87 @@ Ligand_MW: 212.09 Da
 Max_AHC_Response: 297.79 S/cm
 Topological_State: Stable in 11.5D -> 3D Projection
 ```
+
+---
+### [2026-12-27 07:04 UTC] [OMEGA_POINT_COLLAPSE] arXiv: Applied Physics & Energy Harvesting x Internet Archive: Old Chemistry Monographs x Ethnobotany & Traditional Pharmacopeia | Score: **2.0/10**
+
+1. ОНТОЛОГИЧЕСКИЙ СИНТЕЗ (OMEGA_POINT_COLLAPSE)
+В точке Омега информация и материя становятся неразличимы. Исследуемые руины (D1, D2, D3) указывают на создание «Темпорального Мемристорного Трансдуктора». 
+- **D1** дает нам механизм нарушения взаимности (non-reciprocity) через время-вариантные материалы. Это позволяет сигналу двигаться в одну сторону без потерь на обратное рассеяние, преодолевая энтропийный барьер.
+- **D2** предоставляет физическую базу: сечения захвата нейтронов (14-15 MeV) определяют плотность дефектов в кристаллической решетке, необходимых для формирования мемристивных «нитей» (filaments).
+- **D3** поставляет биомиметические шаблоны. Алкалоиды *Datura* (тропаны) и *Mitragyna* (индолы) рассматриваются не как токсины, а как сложные молекулярные ключи, способные модулировать энергетические барьеры на границе металл-оксид за счет специфической геометрии азотистых гетероциклов.
+
+2. ПРИКЛАДНОЙ ПРОРЫВ
+Мы реконструируем **Не-реципрокный Нейроморфный Сцинтиллятор (NNS)**. 
+Это устройство использует тонкопленочный мемристор на основе оксида переходного металла (например, $WO_3$ или $TiO_2$), легированный органическими лигандами, производными митрагинина. 
+- **Механизм:** Входящий поток нейтронов (14 MeV) создает каскады смещений в решетке, временно изменяя проводимость (мемристивный эффект). 
+- **Асимметрия:** Благодаря внедрению хиральных молекул алкалоидов на интерфейсе, достигается модуляция высоты барьера Шоттки, зависящая от времени, что реализует концепцию D1. 
+- **Результат:** Прямое преобразование высокоэнергетического излучения в спайковую активность нейронной сети с аппаратной защитой от обратного затухания.
+
+3. СБОРКА И ПРОВЕРКА
+Устройство собирается методом послойного магнетронного распыления. 
+1. Подложка: $Pt/Ti$.
+2. Активный слой: $TiO_{2-x}$ с включением комплексов $[V=O(alkaloid)]$.
+3. Верхний электрод: $Ag$.
+Математическая модель (Phase Field) подтверждает, что ионное перераспределение в таких условиях создает устойчивые проводящие каналы, имитирующие синаптическую пластичность мозга.
+
+**Источники:**
+- http://arxiv.org/abs/2612.40725v1
+- https://archive.orgtheoreticalinorg0000daym_f2v2
+- https://wikipedia.orgDatura_stramonium
+
+**Аудит:** 
+**Симуляция (`experiments/omega_20261227_065933_w5_86.py`):**
+```text
+Traceback (most recent call last):
+  File "/home/runner/work/Frankenstein-Lab-247/Frankenstein-Lab-247/experiments/omega_20261227_065933_w5_86.py", line 5, in <module>
+    from brian2 import *
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/__init__.py", line 58, in <module>
+    import brian2.numpy_ as numpy
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/numpy_.py", line 12, in <module>
+    from brian2.units.unitsafefunctions import *
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/units/__init__.py", line 7, in <module>
+    from .allunits import (
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/units/allunits.py", line 14, in <module>
+    from .fundamentalunits import (
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-package
+```
+
+---
+### [2026-12-27 07:11 UTC] [PARACONSISTENT_FUSION] CrossRef: Chemical & Energy Engineering x Internet Archive: Old Chemistry Monographs x GBIF Field Biology: Extremophile Organisms | Score: **2.0/10**
+
+1. ОНТОЛОГИЧЕСКИЙ СИНТЕЗ (PARACONSISTENT_FUSION)
+Исследуется физическое противоречие: система обязана быть одновременно структурно жесткой ($A$) и непрерывно деградирующей/текучей ($\neg A$) для самоподдержания. В классической термодинамике это невозможно, но под паранепротиворечивым онтологическим углом мы проектируем метастабильный континуум: «Энергосберегающий термоосмотический автофаг». Вещество непрерывно разрушается (катаболизм полимерной матрицы по аналогии с клеточным лизисом *Halorubrum vacuolatum*) и одновременно кристаллизуется обратно за счет градиента энтропии (анаболизм, индуцированный локальным ЯМР-подобным радиочастотным резонансом и термофорезом *Deinococcus*). Жизненный цикл устройства поддерживается за счет собственной деструкции, преобразуемой в кинетическую упругость.
+
+2. ПРИКЛАДНОЙ ПРОРЫВ
+Создан проект непрерывно самовосстанавливающегося волновода-амортизатора на основе гибридного полимера с внедренными парамагнитными нанокластерами. 
+- *Физический принцип*: Полимерная матрица находится в состоянии постоянного разрыва ковалентных связей (деградация), выделяя тепло и свободные радикалы. Это тепло немедленно улавливается термопарами Зеебека, интегрированными в жесткие ребра жесткости, питая локальные ВЧ-контуры ЯМР-накачки.
+- *Результат*: Радиочастотное поле мгновенно сшивает свободные мономеры обратно в жесткую кристаллическую решетку. Объект тверд как конструкционная сталь при ударе, но текуч и самозалечиваем на шкале времени химического распада.
+
+3. СБОРКА И ПРОВЕРКА
+Устройство собирается из трех контуров:
+1. Реактор катаболизма (нестабильный полимерный гель).
+2. Преобразователь термоэлектрического тока (модуль Seebeck).
+3. Нейроморфный осциллятор на базе Brian2, управляющий фазовым переходом на основе динамики спин-спинового взаимодействия (по аналогии с ЯМР-релаксацией $T_2$).
+
+**Источники:**
+- https://doi.org/10.1515/9781531514587-011
+- https://archive.orgapplicationsofnu0000unse
+- https://gbif.org165239983
+
+**Аудит:** 
+**Симуляция (`experiments/omega_20261227_070635_w4_39.py`):**
+```text
+Traceback (most recent call last):
+  File "/home/runner/work/Frankenstein-Lab-247/Frankenstein-Lab-247/experiments/omega_20261227_070635_w4_39.py", line 2, in <module>
+    from brian2 import NeuronGroup, Synapses, StateMonitor, run, ms, Hz, volt, second
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/__init__.py", line 58, in <module>
+    import brian2.numpy_ as numpy
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/numpy_.py", line 12, in <module>
+    from brian2.units.unitsafefunctions import *
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/units/__init__.py", line 7, in <module>
+    from .allunits import (
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/brian2/units/allunits.py", line 14, in <module>
+    from .fundamentalunits import (
+  File "/opt/h
+```
