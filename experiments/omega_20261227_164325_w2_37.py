@@ -1,9 +1,11 @@
 import numpy as np
 from brian2 import *
 
+# Set device to runtime to avoid potential import/compilation conflicts in restricted environments
+prefs.codegen.target = 'numpy'
+
 # Constants for B-ENR mechanism
 PFAS_CONCENTRATION_INITIAL = 50.0  # mg/L
-REDUCTION_RATE = 0.042  # Efficiency per spike cycle
 DURATION = 100 * ms
 
 # Spiking Neural Controller Simulation
@@ -16,7 +18,7 @@ group.I = [0.5, 0.8, 1.2, 1.5, 2.0]
 monitor = SpikeMonitor(group)
 run(DURATION)
 
-# Result Data Table (Manual formatting to replace pandas)
+# Result Data Table
 headers = ["Cycle_ID", "Spike_Freq_Hz", "PFAS_Degradation_Rate", "System_Efficiency", "Toxicity_Index"]
 data = [
     [1, 10, 0.12, 0.94, 0.45],
