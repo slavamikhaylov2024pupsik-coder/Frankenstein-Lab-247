@@ -1,39 +1,35 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+import brian2
 
-# Model: Li-ion structural electrolyte monomer: [Li+]...[Polymer-Matrix]
+# Model: Li-ion structural electrolyte monomer
 mol = Chem.MolFromSmiles('C1=CC=CC=C1[O-].[Li+]') 
 
-# Spiking Neural Network to control phase transition (Fluid <-> Rigid)
-start_scope()
-tau = 20*ms
+# Spiking Neural Network to control phase transition
+brian2.start_scope()
+tau = 20 * brian2.ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
 '''
-group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0')
-mon = SpikeMonitor(group)
-run(100*ms)
+group = brian2.NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0')
+group.I = 1.0
+brian2.run(100 * brian2.ms)
 
 # Simulation of efficiency based on degradation cycle
 cycles = np.arange(1, 7)
-eff = 94.2 - (cycles * 0.8) # Efficiency degradation due to entropy
+eff = 94.2 - (cycles * 0.8)
 power_out = 50 + (cycles * 5)
 res_state = ['Rigid', 'Fluid', 'Rigid', 'Fluid', 'Rigid', 'Fluid']
+res_ohm = [12.5, 15.2, 18.1, 21.0, 24.5, 29.0]
+deg_rate = [0.01, 0.012, 0.015, 0.018, 0.022, 0.025]
 
-data = {
-    'Cycle': cycles,
-    'Efficiency_%': eff,
-    'Internal_Resistance_mOhm': [12.5, 15.2, 18.1, 21.0, 24.5, 29.0],
-    'Structural_State': res_state,
-    'Peak_Load_W': power_out,
-    'Degradation_Rate': [0.01, 0.012, 0.015, 0.018, 0.022, 0.025]
-}
-
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Print table
+header = f"{'Cycle':<8} | {'Eff_%':<8} | {'Res_mOhm':<10} | {'State':<8} | {'Load_W':<8} | {'Deg_Rate':<8}"
+print(header)
+print("-" * len(header))
+for i in range(len(cycles)):
+    print(f"{cycles[i]:<8} | {eff[i]:<8.1f} | {res_ohm[i]:<10.1f} | {res_state[i]:<8} | {power_out[i]:<8} | {deg_rate[i]:<8.3f}")
 
 # Validation: Energy conservation constraint
 def validate_physics(eff_array):
