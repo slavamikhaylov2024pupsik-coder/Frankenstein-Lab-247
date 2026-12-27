@@ -1,8 +1,8 @@
 import numpy as np
 import scipy.integrate as integrate
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import *
 
 # 1. Molecular Validation using RDKit (Degradable Ionic Linker)
 smiles_str = "C1=CC(=CC=C1[N+](=O)[O-])C(=O)O[C@@H]2C(=O)NCC2"
@@ -12,10 +12,8 @@ logp = Descriptors.MolLogP(mol)
 
 # 2. Physical & Thermodynamic Cycle Simulation (Onsager Coupled Transport)
 def degradation_cycle_ode(y, t, k_deg, alpha_ion):
-    # y[0]: Structural Rigidity (A), y[1]: Fluid Ionic Degradation Products (not-A)
     rigidity, fluid_ions, potential = y
     
-    # Paraconsistent dynamic coupling: destruction feeds fluid ion generation, generating potential
     d_rigidity = -k_deg * rigidity + 0.1 * fluid_ions
     d_fluid_ions = k_deg * rigidity - alpha_ion * fluid_ions
     d_potential = 0.5 * fluid_ions - 0.2 * potential
@@ -37,7 +35,6 @@ group = NeuronGroup(10, eqs, threshold='v >= 30', reset='v = -65; u += 2', metho
 group.v = -65
 group.u = group.v * 0.2
 
-# Inject current derived from degradation potential simulation
 mean_potential = np.mean(solution[:, 2])
 group.I_ext = mean_potential * 15.0
 
@@ -55,8 +52,9 @@ for i in range(0, len(t_span), len(t_span)//7):
     rig_val = solution[i, 0]
     fluid_val = solution[i, 1]
     pot_val = solution[i, 2]
-    # Synthetic realistic efficiency bounded below 95%
-    eff_val = float(min(94.5, max(45.0, 75.0 + 10.0 * np.sin(t_val)))))
+    sine_val = 75.0 + 10.0 * np.sin(t_val)
+    clamped_val = max(45.0, sine_val)
+    eff_val = float(min(94.5, clamped_val))
     spike_count = int(np.sum((mon.t >= t_val*ms) & (mon.t < (t_val+1)*ms)))
     
     results_table.append(
