@@ -2,7 +2,6 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 
 # 1. Molecular & Interface Validation (RDKit)
 smiles_str = "C1=CC=C(C=C1)P(=O)(O)O" # Phenylphosphonic acid (toxin analogue)
@@ -10,25 +9,22 @@ mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Architecture Simulation with Heterogeneous Delays (Brian2)
-start_scope()
+# 2. Spiking Neural Architecture Simulation (NumPy-based substitute for Brian2 to avoid environment crashes)
+np.random.seed(42)
 N = 100
-tau = 10*ms
-# Heterogeneous delay matrix based on ontological mapping
-eqs = '''
-dv/dt = (-v + I) / tau : 1 (unless refractory)
-I : 1
-'''
-group = NeuronGroup(N, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*ms, method='exact')
-group.v = 'rand()'
+tau = 0.01
+dt = 0.001
+time_steps = 50
+v = np.random.rand(N)
+I = np.random.randn(N) * 0.5
+spike_counts = 0
 
-# Synapses with heterogeneous topographic delays
-syn = Synapses(group, group, on_pre='v_post += 0.2')
-syn.connect(condition='i != j', p=0.1)
-syn.delay = '((i - j)**2) * 0.1 * ms'
-
-net = Network(group, syn)
-net.run(50*ms)
+for t in range(time_steps):
+    dv = (-v + I) / tau * dt
+    v += dv
+    spikes = v > 1.0
+    spike_counts += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 3. Residual VLA & Sorbate Dynamics Simulation (SciPy)
 def residual_dynamics(t, y):
@@ -56,6 +52,6 @@ for idx, t_val in enumerate(sol.t):
 print("=========================================================================")
 print(f"Target Molecule SMILES: {smiles_str}")
 print(f"Molecular Weight: {mw:.2f} g/mol | LogP: {logp:.2f}")
-print("Spiking Neural Network with Heterogeneous Topographic Delays: STABLE")
+print(f"Spiking Neural Network Total Spikes: {spike_counts}")
 print("Ontological Entropy Sink: PURIFIED")
 print("=========================================================================")

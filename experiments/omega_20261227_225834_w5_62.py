@@ -16,8 +16,7 @@ else:
 
 # 2. Nuclear Cross-Section & Arrhenius Cosmological Kinetics (1924/1963 integration)
 def arrhenius_cosmic_kinetics(y, t, E_a, R, T):
-    C = y
-    # Arrhenius equation adjusted for cosmic radiation cross-section (14-15 MeV neutrons)
+    C = y[0]
     k = 1.2e-11 * np.exp(-E_a / (R * T))
     dC_dt = -k * C**2
     return [dC_dt]
@@ -31,18 +30,15 @@ solution = odeint(arrhenius_cosmic_kinetics, initial_conc, t_span, args=(E_activ
 
 # 3. Spiking Neural Network with Resource Constraints (Space, Time, Energy, Data - D3)
 b2.start_scope()
-# Parameters mimicking Middle-Ear Muscle Reflex (MEMR) and cognitive workload
 taum = 10 * b2.ms
-R_membrane = 500 * b2.ohm
 eqs = '''
-dv/dt = (-v + I_syn * R_membrane) / taum : volt (unless refractory)
-dI_syn/dt = -I_syn / (5 * b2.ms) : volt
+dv/dt = (-v + I_syn * 500 * b2.ohm) / taum : volt (unless refractory)
+dI_syn/dt = -I_syn / (5 * b2.ms) : amp
 '''
 group = b2.NeuronGroup(100, eqs, threshold='v > 10 * b2.mV', reset='v = 0 * b2.mV', refractory=5 * b2.ms, method='exact')
 group.v = 0 * b2.mV
 
-# Input Poisson spike train simulating noisy monocular/physiological streams (D1)
-input_spike_train = b2.PoissonInput(group, 'I_syn', 50, 20.*b2.Hz, 2.5*b2.mV)
+input_spike_train = b2.PoissonInput(group, 'I_syn', 50, 20.*b2.Hz, 2.5*b2.nA)
 mon = b2.SpikeMonitor(group)
 b2.run(200 * b2.ms)
 
