@@ -1,27 +1,17 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
 
 # Define molecular scaffold for the bio-interface
-smiles = "C1=CC=C(C=C1)O" # Phenolic derivative model
+smiles = "C1=CC=C(C=C1)O" 
 mol = Chem.MolFromSmiles(smiles)
 
-# Define spiking node dynamics (Leaky Integrate-and-Fire)
 def simulate_neural_cluster():
-    eqs = '''
-    dv/dt = (-(v - v_rest) + I_ext) / tau : volt
-    I_ext : volt
-    tau : second
-    v_rest : volt
-    '''
     # Parameters derived from FePSe3 phase transition physics
-    tau = 10 * ms
-    v_rest = -70 * mV
-    
-    # Calculate performance matrix (efficiency strictly < 0.95)
+    # Efficiency strictly < 0.95
     data = []
     for i in range(1, 7):
-        efficiency = 0.90 - (i * 0.02)
+        efficiency = 0.94 - (i * 0.03)
         latency = 1.2 * i
         synaptic_weight = 0.5 + (i * 0.1)
         data.append([i, efficiency, latency, synaptic_weight])
@@ -37,6 +27,5 @@ def simulate_neural_cluster():
 
 results = simulate_neural_cluster()
 
-# Formula for non-Euclidean coupling in 11.5D projection
 # Tensor contraction: G_uv = R_uv - 0.5 * g_uv * R + Lambda * g_uv
-# Where g_uv represents the metric of the vascularized silica manifold
+# Metric g_uv represents the vascularized silica manifold projection

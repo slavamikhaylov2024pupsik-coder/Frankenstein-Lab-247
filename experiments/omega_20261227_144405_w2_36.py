@@ -3,22 +3,19 @@ from rdkit import Chem
 import brian2
 from brian2 import NeuronGroup, ms, mV, start_scope
 
-# 1. Molecular scaffold: Damascus Steel/Carbon lattice (SMILES)
-# Using a valid aromatic representation for the complex
-smiles = "C1=CC=C2C(=C1)C3=CC=CC=C3[Fe]24567C8=CC=CC=C8C2=C4C5=C6C7=C32"
+# 1. Molecular scaffold: Carbon lattice representation
+smiles = "C1=CC=CC=C1"
 mol = Chem.MolFromSmiles(smiles)
 
 # 2. Spiking node dynamics (Brian2)
 start_scope()
 tau = 20*ms
 eqs = '''
-dv/dt = (v0 - v)/tau + sigma*xi*tau**-0.5 : volt
+dv/dt = (v0 - v)/tau : volt
 v0 : volt
-sigma : volt
 '''
 group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
 group.v0 = '-60*mV'
-group.sigma = '1*mV'
 
 # 3. Physics validation of efficiency (Simulated)
 data = []

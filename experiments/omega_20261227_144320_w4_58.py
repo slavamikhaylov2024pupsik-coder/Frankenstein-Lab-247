@@ -11,10 +11,12 @@ def calculate_trap_efficiency(mu, density, chirality_idx):
 
 # Simulation of neural spike node coupled to molecular polarons
 def simulate_neural_interface():
+    # Brian2 initialization
+    start_scope()
     nodes = 100
     tau = 10*ms
     eqs = '''dv/dt = (-(v) + I)/tau : 1'''
-    neurons = NeuronGroup(nodes, eqs, threshold='v>1', reset='v=0')
+    neurons = NeuronGroup(nodes, eqs, threshold='v>1', reset='v=0', method='euler')
     
     # Generate metric data
     header = f"{'Node_ID':<10} | {'Mobility':<10} | {'Density':<10} | {'Chirality':<10} | {'Efficiency':<10}"
@@ -29,11 +31,14 @@ def simulate_neural_interface():
         print(f"{i:<10} | {mu:<10.2f} | {dens:<10.2f} | {chir:<10.2f} | {eff:<10.4f}")
 
 # SMILES representation of the organic-inorganic linker for the interface
-linker_smiles = "C[C@H](N)C(=O)O.O=[Ti]=O" # Chiral amino acid bonded to TiO2 surface
+linker_smiles = "C[C@H](N)C(=O)O.O=[Ti]=O" 
 mol = Chem.MolFromSmiles(linker_smiles)
 
 if __name__ == "__main__":
     print("--- 11D TO 3D PROJECTION METRICS ---")
     simulate_neural_interface()
     print("\n--- MOLECULAR LINKER VALIDATION ---")
-    print("Formula:", Chem.MolToMolBlock(mol).split('\n')[0] if mol else "Invalid")
+    if mol:
+        print("Formula:", Chem.MolToMolBlock(mol).split('\n')[0])
+    else:
+        print("Invalid SMILES")
