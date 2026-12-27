@@ -1,15 +1,13 @@
 import numpy as np
-import scipy.constants as const
+import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
 import networkx as nx
 import pandas as pd
 
-# Reset Brian2 scope to prevent memory/import conflicts
+b2.prefs.codegen.target = 'numpy'
 b2.start_scope()
 
-# 1. Molecular & SMILES Verification
 smiles_list = [
     "c1ccc(cc1)Nc2ccc(cc2)N",
     "OC(=O)c3ccccc3O",
@@ -24,11 +22,8 @@ for idx, smi in enumerate(smiles_list):
     mol = Chem.MolFromSmiles(smi)
     mw = Descriptors.MolWt(mol)
     logp = Descriptors.MolLogP(mol)
-    molecular_data.append({"ID": idx+1, "SMILES": smi, "MolWt": round(mw, 2), "LogP": round(logp, 2)})
+    molecular_data.append({"MolWt": round(mw, 2), "LogP": round(logp, 2)})
 
-df_mol = pd.DataFrame(molecular_data)
-
-# 2. Altermagnetic Field & Spiking Neural Network Simulation
 tau_m = 10.5 * b2.ms
 v_rest = -65.0 * b2.mV
 v_reset = -70.0 * b2.mV
@@ -47,7 +42,6 @@ spk = b2.SpikeMonitor(group)
 
 b2.run(50.0 * b2.ms)
 
-# 3. Network Topology & Efficiency Metrics
 G = nx.erdos_renyi_graph(6, 0.6, seed=42)
 clustering_coeffs = list(nx.clustering(G).values())
 
@@ -55,8 +49,8 @@ results = []
 for i in range(6):
     results.append({
         "Node_ID": i + 1,
-        "Mol_Wt": df_mol.iloc[i]["MolWt"],
-        "LogP": df_mol.iloc[i]["LogP"],
+        "Mol_Wt": molecular_data[i]["MolWt"],
+        "LogP": molecular_data[i]["LogP"],
         "Spike_Count": int(spk.count[i]),
         "Mean_V_mV": round(float(np.mean(mon.v[i]/b2.mV)), 3),
         "Cluster": round(clustering_coeffs[i], 3),

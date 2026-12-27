@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, start_scope, ms
 from rdkit import Chem
 
 # Simulation of the Adaptive Hysteresis System
@@ -19,7 +20,7 @@ neuron = NeuronGroup(1, eqs, threshold='v > 1', reset='v = 0')
 neuron.I = 0.924 
 neuron.tau = 10 * ms
 
-# Data Table representing device states (Manual formatting to avoid pandas)
+# Data Table representing device states
 data = {
     'State_ID': [1, 2, 3, 4, 5, 6],
     'Load_Rate_GHz': [0.12, 0.25, 0.45, 0.68, 0.89, 0.95],
