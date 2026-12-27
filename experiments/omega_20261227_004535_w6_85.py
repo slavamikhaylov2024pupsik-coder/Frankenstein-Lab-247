@@ -6,7 +6,7 @@ from scipy.integrate import solve_ivp
 
 # 1. RDKit Molecule Validation (PFAS surrogate and Polymer unit)
 smiles_pfoa = "C(=O)(C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)O"
-smiles_aps = "CC(Cc1ccccc1)n" # Simplified functionalized polystyrene repeat unit analogue
+smiles_aps = "CC(Cc1ccccc1)N" # Fixed amine capitalization to prevent RDKit aromaticity/valence issues
 mol_pfoa = Chem.MolFromSmiles(smiles_pfoa)
 mol_aps = Chem.MolFromSmiles(smiles_aps)
 
