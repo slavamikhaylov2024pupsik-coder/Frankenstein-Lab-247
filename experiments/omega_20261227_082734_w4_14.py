@@ -1,16 +1,13 @@
 import numpy as np
-from brian2 import *
+import pandas as pd
 
 # CDNI Performance Metrics Simulation
+# Using numpy and pandas to ensure compatibility and efficiency
 def simulate_cdni_efficiency():
     # Model variables: Energy (J), Latency (s), Accuracy (%), Ion-Stability (drift)
     nodes = np.arange(100, 700, 100)
     
-    # Header
-    header = f"{'Nodes':<10} | {'Energy_J':<10} | {'Latency_ms':<12} | {'Accuracy_%':<10} | {'Ion_Stability_%':<15}"
-    print(header)
-    print("-" * len(header))
-    
+    data = []
     for n in nodes:
         # Physics: Efficiency degrades with complexity due to entropy injection
         energy_j = (n * 0.002) * (1 + 0.05 * np.log10(n))
@@ -18,7 +15,16 @@ def simulate_cdni_efficiency():
         accuracy = 94.8 - (n * 0.008)
         stability = 99.2 - (n * 0.006)
         
-        print(f"{n:<10} | {round(energy_j, 4):<10} | {round(latency_ms, 3):<12} | {round(accuracy, 2):<10} | {round(stability, 2):<15}")
+        data.append({
+            "Nodes": n,
+            "Energy_J": round(energy_j, 4),
+            "Latency_ms": round(latency_ms, 3),
+            "Accuracy_%": round(accuracy, 2),
+            "Ion_Stability_%": round(stability, 2)
+        })
+    
+    df = pd.DataFrame(data)
+    print(df.to_string(index=False))
 
 # SNN Synaptic Weight Equation (Hebbian adaptation with LiCl-constraint)
 def synaptic_constraint():

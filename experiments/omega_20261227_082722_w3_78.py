@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import ms, NeuronGroup
 
 def simulate_stability():
     # Efficiency < 95% constraint: 0.94 * (1 - exp(-3 * 0.85)) approx 0.87
@@ -19,7 +20,7 @@ def simulate_stability():
         print(f"{time_cycle[i]:<10} | {degradation_rate[i]:<12.2f} | {field_pulse[i]:<8.1f} | {efficiency[i]:<10.4f} | {temp[i]:<8} | {flow[i]:<8.2f}")
 
 def neuron_controller():
-    tau = 10*ms
+    tau = 10 * ms
     eqs = '''
     dv/dt = (I - v)/tau : 1
     I : 1
@@ -28,5 +29,6 @@ def neuron_controller():
     group.I = 0.9
     return "Controller Stable"
 
-simulate_stability()
-print("\n" + neuron_controller())
+if __name__ == "__main__":
+    simulate_stability()
+    print("\n" + neuron_controller())
