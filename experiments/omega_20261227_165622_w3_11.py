@@ -24,7 +24,8 @@ print(f"{header[0]:<10} {header[1]:<18} {header[2]:<22} {header[3]:<12} {header[
 for row in data:
     print(f"{row[0]:<10} {row[1]:<18} {row[2]:<22} {row[3]:<12} {row[4]:<10}")
 
-# Neural Spiking Logic for Adaptation (Brian2 mockup)
+# Neural Spiking Logic for Adaptation
+# Using explicit scope management to prevent initialization errors
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -35,6 +36,6 @@ group = NeuronGroup(100, eqs, threshold='v>1', reset='v=0', method='euler')
 group.I = 'rand()'
 run(10*ms)
 
-# Molecule Stability (RDKit dummy structure representing the Meta-Surface Dopant)
+# Molecule Stability (Dummy structure representing the Meta-Surface Dopant)
 smiles = "C1=CC=C(C=C1)C=CC2=CC=C(C=C2)C(=O)O"
 print(f"\nConstructed Meta-Surface Ligand SMILES: {smiles}")
