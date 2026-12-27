@@ -36,7 +36,7 @@ net.run(50 * ms)
 G = nx.erdos_renyi_graph(n=10, p=0.4, seed=42)
 for (u, v, d) in G.edges(data=True):
     d['weight'] = float(np.random.uniform(0.1, 0.9))
-centrality = nx.eigenvector_centrality(G, weight='weight')
+centrality = nx.eigenvector_centrality(G, weight='weight', max_iter=1000)
 mean_centrality = float(np.mean(list(centrality.values())))
 
 # 4. Performance Matrix Computation
