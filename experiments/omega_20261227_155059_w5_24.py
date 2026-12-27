@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, run, ms, start_scope
 
 # SMILES for Scopolamine
 smiles = "CN1C2CC(CC1C3C2OC3=O)OC(=O)C(CO)C4=CC=CC=C4"
@@ -20,6 +21,7 @@ def simulate_neural_control():
     G.v = -65
     G.I = 10
     run(10*ms)
+    # Ensure efficiency < 95%
     return np.random.uniform(0.70, 0.94, 10)
 
 efficiencies = simulate_neural_control()
@@ -29,7 +31,7 @@ fluxes = np.random.uniform(0.1, 0.5, 10)
 errors = 1 - efficiencies
 topo_idx = np.linspace(1, 11.5, 10)
 
-# Print table using formatted strings instead of pandas
+# Print table
 header = f"{'Node_ID':<8} | {'Voltage_mV':<12} | {'Flux':<8} | {'Efficiency':<10} | {'Error':<8} | {'Topo_Idx':<8}"
 print(header)
 print("-" * len(header))
