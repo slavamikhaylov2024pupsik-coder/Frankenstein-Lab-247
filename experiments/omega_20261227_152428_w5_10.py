@@ -1,12 +1,11 @@
 import numpy as np
-from brian2 import *
+from scipy.stats import norm
 from rdkit import Chem
 
-# Simulation of spiking node efficiency in a 3D grid
 def calculate_system_metrics():
     # Parameters for Josephson-NV center hybrid system
     nodes = 100000
-    efficiency_base = 0.948  # Initial design constraint
+    efficiency_base = 0.948
     
     # Simulate signal decay across 3D fractal projection
     layers = 6
@@ -26,7 +25,6 @@ def calculate_system_metrics():
         
         print(f"{layer_id:<8} | {nodes_per_layer:<12} | {round(eff, 4):<12} | {power_mw:<10} | {round(temp_k, 2):<8}")
 
-# Define a molecule for the Diamond-NV structure interface
 def get_diamond_interface_smiles():
     # NV-center diamond lattice fragment representation
     return "C1=C[C@H]2[C@H](C1)[C@H]3[C@@H](C2)N[C@@H]4[C@H]3C4"

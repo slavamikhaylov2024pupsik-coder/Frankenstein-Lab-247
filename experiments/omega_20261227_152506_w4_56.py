@@ -4,13 +4,12 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import pandas as pd
 
-# 1. Molecular SMILES construction (Radiation-hardened polymer scaffold)
-# Mn-coordinated polyimide derivative
+# 1. Molecular SMILES construction
 smiles = "O=C1N(c2ccc(cc2)[Mn]345(OC(=O)c6ccc(cc6)C(=O)O3)OC(=O)c7ccc(cc7)C(=O)O4)C(=O)c8ccc1cc8"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# 2. SNN validation (Spiking activity under ionizing flux interference)
+# 2. SNN validation
 start_scope()
 tau = 20*ms
 eqs = '''
@@ -19,7 +18,6 @@ I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
 group.I = 'rand() * 1.5'
-mon = SpikeMonitor(group)
 run(100*ms)
 
 # 3. Data generation

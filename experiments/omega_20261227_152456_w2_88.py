@@ -9,6 +9,7 @@ def get_cathode_smiles():
 
 # 2. SNN Controller (Brian2 Simulation)
 def simulate_snn_control():
+    b2.prefs.codegen.target = 'numpy'
     b2.start_scope()
     eqs = '''
     dv/dt = (I - v) / (10 * ms) : 1
