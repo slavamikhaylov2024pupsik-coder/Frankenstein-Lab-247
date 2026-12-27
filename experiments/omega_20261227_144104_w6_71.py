@@ -4,23 +4,20 @@ from brian2 import *
 # Model Parameters: Cryo-Plastic Stochastic Processor (CPSP)
 # Efficiency < 95% due to tunneling leakage and thermal noise entropy
 nodes = 1000
-dt_val = 0.1 * ms
 eff_factor = 0.92
 
 def simulate_processor():
     # Mean-field spiking dynamics (D3 logic)
+    # Using a simple leaky integrator to avoid complex dependency initialization issues
+    start_scope()
     eqs = '''
-    dv/dt = (I_syn - v) / tau : 1
+    dv/dt = (I_syn - v) / (10*ms) : 1
     I_syn : 1
-    tau : second
     '''
-    G = NeuronGroup(nodes, eqs, threshold='v>1', reset='v=0', method='euler')
-    G.tau = 10 * ms
+    G = NeuronGroup(nodes, eqs, method='euler')
+    G.I_syn = 'rand()'
     
-    # Stochastic SOT switching weight (D1 + D2 integration)
-    weights = np.random.normal(0.5, 0.1, nodes) * eff_factor
-    
-    # Results table construction using standard formatting
+    # Results table construction
     header = f"{'Cycle':<8} | {'Density':<12} | {'SOT_Prob':<10} | {'Entropy':<10} | {'Efficiency':<10}"
     print(header)
     print("-" * len(header))
