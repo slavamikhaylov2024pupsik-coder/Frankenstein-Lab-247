@@ -1,8 +1,9 @@
 import numpy as np
-from brian2 import prefs, defaultclock, ms, NeuronGroup, SpikeMonitor, run
+from brian2 import prefs, defaultclock, ms, NeuronGroup, SpikeMonitor, run, seed
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
+seed(42)
 prefs.codegen.target = 'numpy'
 
 smiles_str = "c1ccc2c(c1)cc3ccc4cccc5ccc2c3c45"
