@@ -1,5 +1,6 @@
 import numpy as np
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
 # Constants for the Physical Model
 alpha = 0.42
@@ -18,7 +19,7 @@ def calculate_system_performance(n_layers):
 results = calculate_system_performance(6)
 header = ["Layer_ID", "Efficiency_Pct", "Power_Density_mW", "Latency_ps", "State", "Mechanism"]
 
-# Print table using standard formatting instead of pandas
+# Print table using standard formatting
 print(f"{header[0]:<10} {header[1]:<15} {header[2]:<18} {header[3]:<12} {header[4]:<8} {header[5]}")
 print("-" * 85)
 for row in results:
@@ -28,4 +29,4 @@ for row in results:
 smiles_interface = "C1=CC=C(C=C1)N=C(C)C=C(C)N=C2C=CC=CC2"
 mol = Chem.MolFromSmiles(smiles_interface)
 print(f"\nInterface Molecule SMILES: {smiles_interface}")
-print(f"Molecular Weight: {round(Chem.Descriptors.MolWt(mol), 2)} g/mol")
+print(f"Molecular Weight: {round(Descriptors.MolWt(mol), 2)} g/mol")
