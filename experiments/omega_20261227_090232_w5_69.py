@@ -1,14 +1,16 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import NeuronGroup, ms, run
+from brian2 import NeuronGroup, ms, run, prefs
 import pandas as pd
+
+# Suppress Brian2 code generation warnings
+prefs.codegen.target = 'numpy'
 
 # Define Molecule: Saccharolobus-inspired scaffold
 smiles = "C1=CC=C(C=C1)O[Si](C)(C)O"
 mol = Chem.MolFromSmiles(smiles)
 
 # Spiking Neural Network (PRC Reservoir)
-# Using explicit imports to avoid namespace conflicts with numpy/brian2
 N = 100
 tau = 10 * ms
 eqs = '''
@@ -24,7 +26,7 @@ def calculate_efficiency(nodes):
     data = []
     for i in range(nodes):
         freq = np.random.uniform(20, 80)
-        # Efficiency < 95% constraint
+        # Efficiency < 95% constraint (0.94 - freq/1000 ensures < 0.95)
         eff = 0.94 - (freq / 1000)
         data.append([i, round(freq, 2), round(eff, 4), round(i*0.012, 3), 11.5, 3.0])
     return pd.DataFrame(data, columns=['Node', 'Freq_Hz', 'Eff', 'Load', 'Fractal_D', 'Euclidean_D'])

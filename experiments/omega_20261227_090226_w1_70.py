@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, mV, start_scope
 from rdkit import Chem
 
 # SMILES for Methanopyrus-inspired metabolic catalyst substrate
@@ -18,7 +19,7 @@ def simulate_neural_nodes():
     group.v = -70*mV
     group.I = '20*mV * i'
     
-    # Data collection for efficiency validation (using list of lists instead of pandas)
+    # Data collection for efficiency validation
     headers = ["Node_Count", "Efficiency_Pct", "Draw_mW", "Status", "Mode", "Interface"]
     data = []
     for i in range(6):
@@ -31,7 +32,7 @@ def simulate_neural_nodes():
 
 headers, data = simulate_neural_nodes()
 
-# Print table manually to avoid pandas dependency
+# Print table manually
 print(f"{headers[0]:<12} {headers[1]:<15} {headers[2]:<10} {headers[3]:<8} {headers[4]:<8} {headers[5]:<10}")
 print("-" * 75)
 for row in data:

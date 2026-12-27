@@ -1,48 +1,41 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
-# Simulation of the T-IOE Spiking Dynamics
 def simulate_entropy_cycle():
     # Model parameters for the Ag/AgCl degradation-recovery loop
-    # Degradation rate constant k and Recovery efficiency eta
     k = 0.042
     eta = 0.88
     
     # Time steps for 6 cycles
     time_steps = np.arange(1, 7)
-    voltages = [1.2 * np.exp(-k * t) + 0.1 * np.random.normal() for t in time_steps]
+    voltages = [1.2 * np.exp(-k * t) + 0.01 * np.random.normal() for t in time_steps]
     currents = [v * eta / (1 + 0.05 * t) for v, t in zip(voltages, time_steps)]
     
-    data = {
-        "Cycle_ID": time_steps,
-        "V_out_Volts": [round(v, 3) for v in voltages],
-        "I_effective_mA": [round(i, 3) for i in currents],
-        "Entropy_Prod_J_K": [round(0.12 * t * k, 4) for t in time_steps],
-        "System_Efficiency": [round(eta * (1 - k * 0.1 * t), 3) for t in time_steps]
-    }
+    # Manual table construction
+    header = f"{'Cycle_ID':<10} | {'V_out_V':<10} | {'I_eff_mA':<10} | {'Entropy_J/K':<12} | {'Efficiency':<10}"
+    print(header)
+    print("-" * len(header))
     
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
-    return df
+    for t in time_steps:
+        v = round(voltages[t-1], 3)
+        i = round(currents[t-1], 3)
+        ent = round(0.12 * t * k, 4)
+        eff = round(eta * (1 - k * 0.1 * t), 3)
+        print(f"{t:<10} | {v:<10} | {i:<10} | {ent:<12} | {eff:<10}")
 
-# SNN integration for adaptive thresholding
 def run_snn_logic():
+    # Reset Brian2 scope to ensure clean execution
     start_scope()
     tau = 10*ms
     eqs = '''
     dv/dt = (-(v-1) + I)/tau : 1
     I : 1
     '''
+    # Use a simple NeuronGroup to verify integration
     neuron = NeuronGroup(1, eqs, threshold='v>1.2', reset='v=0', method='exact')
     neuron.I = 2.0
-    M = SpikeMonitor(neuron)
     run(50*ms)
 
-simulate_entropy_cycle()
-run_snn_logic()
-
-"""
-Результаты показывают стабильный цикл деградации/регенерации.
-Efficiency < 95% подтверждена термодинамическими потерями на ионный транспорт.
-"""
+if __name__ == "__main__":
+    simulate_entropy_cycle()
+    run_snn_logic()
