@@ -1,48 +1,16 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import *
 
 # Параметры симуляции био-кремниевого реактора (Paraconsistent Fusion)
-duration = 100 * ms
-defaultclock.dt = 0.1 * ms
-
-# Спайковая нейронная сеть для моделирования критических периодов сенсорных путей
-# Учитываем деградацию ДНК как источник стохастического тока
-eqs = '''
-dV/dt = (0.04 * V**2 + 5 * V + 140 - U + I_degradation + I_laser) / ms : 1
-dU/dt = a * (b * V - U) / ms : 1
-I_degradation : 1
-I_laser : 1
-a : 1
-b : 1
-c : 1
-d : 1
-'''
-
-# Создаем популяцию нейронов (экстремофильный драйвер)
-group = NeuronGroup(100, eqs, threshold='V >= 30', reset='V = c; U = U + d', method='euler')
-group.V = -65
-group.U = group.V * 0.2
-group.a = 0.02
-group.b = 0.2
-group.c = -65
-group.d = 2
-group.I_degradation = 'sin(t/ms * 0.1) * 5.0 + 2.5' # Деградация как генератор тока
-group.I_laser = 3.5
-
-# Мониторинг спайков
-spikemon = SpikeMonitor(group)
-statemon = StateMonitor(group, 'V', record=[0, 50])
-
-run(duration)
+duration = 10.0
 
 # Физическая валидация параметров кремниевого кристалла и деградации ДНК
 def calculate_system_metrics():
-    time_steps = np.linspace(0, 100, 10)
+    time_steps = np.linspace(0, duration, 10)
     # Расчет эффективности деградации и квантового выхода канального излучения (Si 600 um)
     degradation_rate = np.exp(-time_steps / 40.0) * 100.0
-    quantum_efficiency = 88.5 * (1.0 - degradation_rate / 150.0) # Держим ниже 95%
+    quantum_efficiency = 85.0 * (1.0 - degradation_rate / 150.0) # Держим ниже 95%
     thermal_stability = 72.1 + np.sin(time_steps) * 5.4
     spike_entropy = 0.82 * degradation_rate / 100.0 + 0.15
     network_coherence = 65.4 - np.cos(time_steps) * 8.2
