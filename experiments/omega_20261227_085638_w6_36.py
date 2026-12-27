@@ -25,12 +25,14 @@ header = f"{'Degradation':<12} | {'Plasticity':<12} | {'Stability':<12} | {'Effi
 print(header)
 print("-" * len(header))
 
+# Ensure efficiency < 95%
 for deg in [0.05, 0.15, 0.25, 0.35, 0.45, 0.55]:
     plast = 0.8 - deg
     stab = calculate_stability(deg, plast)
-    eff = 94.5 * (1 - deg)
+    eff = 94.0 * (1 - deg)
     print(f"{deg:<12.2f} | {plast:<12.2f} | {stab:<12.4f} | {eff:<12.2f}")
 
 # SMILES representation
 smiles_polymer = "C[Si](C)(CC)O[Si](C)(C)CC"
 print(f"\nDevice Backbone SMILES: {smiles_polymer}")
+print(f"SNN Mean Activation: {np.mean(run_snn_cycle()):.4f}")
