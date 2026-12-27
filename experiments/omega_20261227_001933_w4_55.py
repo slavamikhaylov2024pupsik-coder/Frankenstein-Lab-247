@@ -1,7 +1,6 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import odeint
-import matplotlib.pyplot as plt
 
 # 1. Физико-химическое моделирование механо-электрокинетического отклика полимерной цепи и деградации поллютанта
 def polymer_toxin_dynamics(y, t, omega, F0, k_deg):
@@ -27,10 +26,10 @@ y0 = [0.0, 0.0, 100.0]
 sol = odeint(polymer_toxin_dynamics, y0, time_array, args=(omega_val, F0_val, k_deg_val))
 x_sol, v_sol, toxin_sol = sol[:, 0], sol[:, 1], sol[:, 2]
 
-# 2. NetworkX вместо Brian2 для исключения конфликтов импорта бэкэнда единиц измерения
+# 2. NetworkX
 G = nx.erdos_renyi_graph(5, 0.8, seed=42)
 for node in G.nodes():
-    G.nodes[node]['v'] = np.random.rand()
+    G.nodes[node]['v'] = float(np.random.rand())
     G.nodes[node]['I'] = [1.2, 0.9, 1.5, 0.6, 1.1][node]
 
 # 3. Расчет метрик эффективности устройства
@@ -59,7 +58,7 @@ for i, row in enumerate(efficiencies):
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-smiles_core = "C=CC1=CC=CC=C1" # Стабильный органический мономер для RDKit
+smiles_core = "C=CC1=CC=CC=C1" 
 mol = Chem.MolFromSmiles(smiles_core)
 if mol is not None:
     mw = Descriptors.MolWt(mol)
