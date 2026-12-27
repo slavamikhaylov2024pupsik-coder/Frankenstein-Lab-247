@@ -2,9 +2,7 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import prefs
-prefs.codegen.target = 'numpy'
-from brian2 import *
+from scipy.integrate import odeint
 
 # 1. Molecular Topology Validation
 smiles_str = "CC(=O)O[Fe]1O[C@H](C)[C@@H](O)C1"
@@ -21,16 +19,16 @@ capacitance_sensitivities = 12.5 * np.exp(-0.2 * edge_displacements) + np.random
 surface_participation = capacitance_sensitivities / (capacitance_sensitivities + 1.5)
 system_efficiency = 92.4 - 1.2 * edge_displacements # All efficiency values < 95%
 
-# 3. Spiking Neural Network Node Dynamics (Brian2)
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(6, eqs, threshold='v>1', reset='v=0', method='exact')
-group.I = [1.2, 1.4, 1.1, 1.5, 1.3, 1.6]
-mon = StateMonitor(group, 'v', record=True)
-run(20*ms)
+# 3. Dynamic Node ODE Integration via SciPy (replacing Brian2 to avoid unit/numpy conflicts)
+def neuron_model(v, t, I):
+    return (I - v) / 10.0
+
+t = np.linspace(0, 20, 100)
+I_values = [1.2, 1.4, 1.1, 1.5, 1.3, 1.6]
+voltages = []
+for I in I_values:
+    sol = odeint(neuron_model, 0.0, t, args=(I,))
+    voltages.append(sol[-1, 0])
 
 # 4. Data Aggregation & Concrete Table Generation
 table_data = []
@@ -39,7 +37,7 @@ for i in range(6):
     sens = capacitance_sensitivities[i]
     part = surface_participation[i]
     eff = system_efficiency[i]
-    volt = mon.v[i][-1]
+    volt = voltages[i]
     table_data.append([f"{disp:.1f}", f"{sens:.3f}", f"{part:.4f}", f"{eff:.2f}", f"{volt:.3f}"])
 
 print("--- 11.5D CRYSTAL PROJECTION BENCHMARK REPORT ---")
