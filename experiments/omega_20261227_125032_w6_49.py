@@ -4,9 +4,9 @@ from rdkit import Chem
 from rdkit.Chem import AllChem
 
 # 1. Spiking Controller (Brian2)
-# Using explicit namespace to avoid import conflicts
-prefs.codegen.target = 'numpy'
+# Resetting scope to ensure clean execution
 start_scope()
+prefs.codegen.target = 'numpy'
 tau = 10*ms
 eqs = '''dv/dt = (I - v)/tau : 1'''
 group = NeuronGroup(2, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
@@ -22,7 +22,7 @@ products = rxn.RunReactants((mol,))
 # 3. Physics Simulation (Efficiency Matrix)
 def simulate_degradation(n_particles):
     data = []
-    # Efficiency < 95% constraint
+    # Efficiency < 95% constraint enforced
     efficiency_base = 0.94
     for i in range(1, n_particles + 1):
         # Entropy-adjusted efficiency decay

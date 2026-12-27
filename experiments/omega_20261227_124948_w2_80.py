@@ -1,17 +1,13 @@
 import numpy as np
-from brian2 import *
-
-# Chemical definition: PFOA representation
-pfoa_smiles = "OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, start_scope
 
 def simulate_filtration_cycle(n_steps=10):
-    # Physics parameters: Adsorption vs Degradation efficiency
     steps = np.arange(n_steps)
     adsorption_rate = 0.85 * (1 - 0.02 * steps) 
     degradation_power = 0.05 * steps            
     recovery_rate = 0.92 - (0.01 * steps)
     
-    # Manual table formatting to avoid pandas dependency
     header = f"{'Cycle':<8} | {'Adsorption':<12} | {'Degradation':<12} | {'Recovery':<10}"
     print(header)
     print("-" * len(header))
@@ -19,7 +15,6 @@ def simulate_filtration_cycle(n_steps=10):
     for i in range(n_steps):
         print(f"{i:<8} | {round(adsorption_rate[i], 3):<12} | {round(degradation_power[i], 3):<12} | {round(recovery_rate[i], 3):<10}")
 
-# Neural spiking simulation for filtration trigger
 def run_neural_monitor():
     start_scope()
     tau = 10*ms
@@ -33,6 +28,6 @@ def run_neural_monitor():
     run(50*ms)
     return len(mon.t)
 
-# Output generation
-simulate_filtration_cycle(6)
-print(f"\nNeural Spikes Detected: {run_neural_monitor()}")
+if __name__ == "__main__":
+    simulate_filtration_cycle(6)
+    print(f"\nNeural Spikes Detected: {run_neural_monitor()}")
