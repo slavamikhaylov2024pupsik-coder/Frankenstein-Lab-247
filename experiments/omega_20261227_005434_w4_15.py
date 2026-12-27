@@ -3,8 +3,6 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-# Avoid Brian2 import due to internal numpy version conflict in certain hosted Python environments
-import brian2
 
 # 1. Molecular Validation of Tropane-Matrix Component (Physochlaina Alkaloid analog: Hyoscyamine / Atropine base)
 smiles_list = [
@@ -32,7 +30,7 @@ def system_dynamics(t, y):
 
 sol = solve_ivp(system_dynamics, [0, 100], [1.0, 0.1], t_eval=np.linspace(0, 100, 7))
 
-# 3. Graph Network Topology Simulation (Brian2)
+# 3. Graph Network Topology Simulation (Using NetworkX instead of Brian2)
 G = nx.erdos_renyi_graph(10, 0.5, seed=42)
 spikes_count = len(list(nx.connected_components(G))) * 3
 
