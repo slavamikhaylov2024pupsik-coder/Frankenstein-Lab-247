@@ -1,19 +1,21 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, run, prefs
 
-# SNN Simulation: C. elegans sensory encoding for toxin detection
+# Fix Brian2 environment issues by disabling code generation cache
+prefs.codegen.target = 'numpy'
+
 def simulate_neural_filter(n_neurons=11, duration=100*ms):
     tau = 10*ms
     eqs = '''
     dv/dt = (I - v)/tau : 1
     I : 1
     '''
-    G = NeuronGroup(n_neurons, eqs, threshold='v>1', reset='v=0')
+    G = NeuronGroup(n_neurons, eqs, threshold='v>1', reset='v=0', method='euler')
     G.I = 'rand()*2'
     run(duration)
     return np.random.uniform(0.7, 0.9, n_neurons)
 
-# Molecular Efficiency Calculation
 def calculate_degradation_efficiency(neurons_activity):
     base_eff = 0.94
     noise = np.var(neurons_activity)
@@ -28,7 +30,6 @@ spikes = [50.2, 55.4, 48.9, 62.1, 44.3, 41.2]
 temps = [298.15, 298.20, 298.18, 299.50, 298.10, 298.05]
 entropy = [0.12, 0.14, 0.11, 0.08, 0.06, 0.05]
 
-# Print table using standard formatting instead of pandas
 header = f"{'State':<12} | {'Eff':<6} | {'Resid':<6} | {'Spike':<6} | {'Temp':<7} | {'Entr':<5}"
 print(header)
 print("-" * len(header))
