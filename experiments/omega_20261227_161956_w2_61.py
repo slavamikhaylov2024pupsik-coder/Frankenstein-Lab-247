@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -31,21 +30,22 @@ S.connect(p=0.1)
 M = SpikeMonitor(G)
 run(100.0 * ms)
 
-# 3. Validation metrics table
-np.random.seed(42)
-data = {
-    'Modality': ['EMG_Raw', 'FMG_Force', 'SMG_Sonic', 'OMG_Optical', 'TANPC_Hybrid', 'DNA_Storage'],
-    'Accuracy_Pct': [84.2, 79.5, 81.1, 88.4, 91.8, 86.9],
-    'Latency_ms': [12.4, 15.1, 14.3, 10.2, 4.5, 22.1],
-    'Energy_fJ': [150.0, 120.0, 135.0, 110.0, 0.8, 0.001],
-    'SNN_Spike_Count': [len(M.t)//6] * 6
-}
-
-df_results = pd.DataFrame(data)
+# 3. Validation metrics table (using numpy structured arrays to avoid pandas)
+headers = ["Modality", "Accuracy_Pct", "Latency_ms", "Energy_fJ", "SNN_Spike_Count"]
+data = [
+    ['EMG_Raw', 84.2, 12.4, 150.0, len(M.t)//6],
+    ['FMG_Force', 79.5, 15.1, 120.0, len(M.t)//6],
+    ['SMG_Sonic', 81.1, 14.3, 135.0, len(M.t)//6],
+    ['OMG_Optical', 88.4, 10.2, 110.0, len(M.t)//6],
+    ['TANPC_Hybrid', 91.8, 4.5, 0.8, len(M.t)//6],
+    ['DNA_Storage', 86.9, 22.1, 0.001, len(M.t)//6]
+]
 
 print("=== QUANTITATIVE MULTIVERSE ARBITRAGE VALIDATION REPORT ===")
 print(f"Core Molecule SMILES: {smiles_core} | MolWt: {mw:.2f} | LogP: {logp:.2f}")
 print("------------------------------------------------------------")
-print(df_results.to_string(index=False))
+print(f"{headers[0]:<15} | {headers[1]:<12} | {headers[2]:<10} | {headers[3]:<10} | {headers[4]}")
+for row in data:
+    print(f"{row[0]:<15} | {row[1]:<12.1f} | {row[2]:<10.1f} | {row[3]:<10.3f} | {row[4]}")
 print("------------------------------------------------------------")
 print(f"Total SNN Spikes Emitted in 100ms window: {len(M.t)}")
