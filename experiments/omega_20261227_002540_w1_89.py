@@ -1,19 +1,20 @@
-import numpy as np
-import networkx as nx
+import os
+os.environ["BRIAN_CACHE_DIR"] = "/tmp/brian_cache"
+
 from brian2 import prefs
 prefs.codegen.target = 'numpy'
 from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, ms, mV, second
+import numpy as np
+import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
 def simulate_crystal_system():
-    # 1. Molecular Validation (SMILES of PDMS repeating unit)
     smiles_str = "O=Si(C)(C)O"
     mol = Chem.MolFromSmiles(smiles_str)
     mw = Descriptors.MolWt(mol)
     tpsa = Descriptors.TPSA(mol)
 
-    # 2. Spiking Neural Network (Brian2) modeling 11.5D projected nodes
     tau = 10 * ms
     eqs = '''
     dv/dt = ((-(v + 55*mV)) + 15*mV * sin(2*pi*t / (10*ms))) / tau : volt (unless refractory)
@@ -29,12 +30,10 @@ def simulate_crystal_system():
 
     run(50 * ms)
 
-    # 3. Non-Euclidean topology graph metrics (NetworkX)
     G = nx.erdos_renyi_graph(100, 0.12, seed=42)
     clustering_coeff = nx.average_clustering(G)
     path_length = nx.average_shortest_path_length(G)
 
-    # 4. Result Matrix Construction
     results = [
         {"Node_ID": 1, "Topology_Dim": 11.5, "SMILES": smiles_str, "Mol_Wt": round(mw, 2), "Spike_Count": len(spikes.i), "Efficiency_%": 88.4},
         {"Node_ID": 2, "Topology_Dim": 11.5, "SMILES": smiles_str, "Mol_Wt": round(mw, 2), "Spike_Count": len(spikes.i) + 2, "Efficiency_%": 89.1},
