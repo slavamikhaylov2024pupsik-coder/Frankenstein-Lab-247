@@ -1,12 +1,7 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 def simulate_mrsn():
-    # Parameters for ionic redistribution
-    V_threshold = 0.5 * volt
-    ion_mobility = 1.2e-9 * meter**2 / (volt * second)
-    
     # Data structure for performance metrics using standard lists
     epochs = range(1, 7)
     conductance = [1.2e-4, 1.4e-4, 1.8e-4, 2.1e-4, 2.5e-4, 2.9e-4]

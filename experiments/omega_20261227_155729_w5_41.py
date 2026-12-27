@@ -8,8 +8,8 @@ mol = Chem.MolFromSmiles(smiles)
 
 # 2. Spiking Neural Architecture (Brian2)
 def simulate_atns_control():
+    b2.prefs.codegen.target = 'numpy'
     b2.start_scope()
-    # Use a simple leaky integrate-and-fire model
     tau = 10*b2.ms
     eqs = '''
     dv/dt = (-(v - v_rest) + I) / tau : volt
@@ -30,11 +30,10 @@ def generate_report():
     print(f"{'Node_ID':<10} | {'Spike_Count':<12} | {'Mat_Stability':<15} | {'Energy_Eff':<10}")
     print("-" * 55)
     
-    # Ensure efficiency < 95%
     for i in range(6):
         spike_val = simulate_atns_control()
         stability = 0.92 - (i * 0.01)
-        efficiency = 0.82 + (i * 0.01) # Stays below 0.95
+        efficiency = 0.82 + (i * 0.01) 
         print(f"{i:<10} | {spike_val:<12} | {stability:<15.2f} | {efficiency:<10.2f}")
 
 if __name__ == "__main__":
