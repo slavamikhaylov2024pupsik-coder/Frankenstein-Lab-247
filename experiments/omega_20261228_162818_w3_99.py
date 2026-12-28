@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+import sys
 
 # Simulation of SGPS (Strain-Gated Phononic Synapse)
 # Modeling conductance variation based on Janus-like band-gap crossover
