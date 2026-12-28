@@ -11,11 +11,12 @@ def simulate_paraconsistent_rnc(steps=100, num_nodes=50):
     
     # Graph representing spiking neural network connections at the edge of criticality
     G = nx.erdos_renyi_graph(num_nodes, 0.15, seed=42)
+    for u, v, d in G.edges(data=True):
+        d['weight'] = abs(float(np.random.randn())) * 0.1
+
     weights = np.array([d['weight'] for u, v, d in G.edges(data=True)])
     if len(weights) == 0:
         weights = np.ones(G.number_of_edges())
-    else:
-        weights = np.abs(np.random.randn(G.number_of_edges())) * 0.1
         
     history = []
     
@@ -31,7 +32,7 @@ def simulate_paraconsistent_rnc(steps=100, num_nodes=50):
         S = np.clip(S - 0.03 * D + 0.02 * energy_release / num_nodes, 0.1, 1.0)
         
         # Criticality measure (edge of chaos proxy via spectral radius of adjacency/weight matrix)
-        adj_matrix = nx.adjacency_matrix(G, weight=None).toarray()
+        adj_matrix = nx.adjacency_matrix(G, weight='weight').toarray()
         eigenvalues = np.linalg.eigvals(adj_matrix * np.mean(S))
         spectral_radius = np.max(np.abs(eigenvalues))
         
