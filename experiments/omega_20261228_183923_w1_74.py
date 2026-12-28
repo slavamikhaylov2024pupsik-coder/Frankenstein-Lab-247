@@ -23,7 +23,7 @@ degradation = [0.42, 0.85, 1.28, 1.71, 2.14, 2.57]
 efficiency = [82.1, 84.5, 87.2, 89.8, 92.4, 94.1]
 stability = [0.91, 0.89, 0.88, 0.85, 0.82, 0.79]
 
-# Print table using formatted strings instead of pandas
+# Print table using formatted strings
 header = f"{'Node_ID':<10} | {'Spin_pA':<10} | {'Degrad_mg/h':<12} | {'Eff_%':<8} | {'Stab_Idx':<8}"
 print(header)
 print("-" * len(header))
