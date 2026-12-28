@@ -2,8 +2,8 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import scipy.constants as const
+from brian2 import *
 
 # 1. Molecular & Topology Verification (RDKit)
 smiles_list = [
