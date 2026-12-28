@@ -29,7 +29,7 @@ def simulate_npo_dynamics():
         "Polymer_Extension_nm": [12.5, 15.2, 18.9, 22.4, 25.1, 28.7]
     }
     
-    # Print table manually since pandas is unavailable
+    # Print table manually
     header = f"{'Freq(Hz)':<12} | {'Damping':<10} | {'Voltage':<10} | {'Eff':<8} | {'Ext(nm)':<8}"
     print(header)
     print("-" * len(header))
