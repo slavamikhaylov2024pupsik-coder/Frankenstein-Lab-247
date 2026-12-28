@@ -1,8 +1,6 @@
 import numpy as np
 import scipy.linalg as LA
 import networkx as nx
-import pandas as pd
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
@@ -28,25 +26,23 @@ eigenvalues = LA.eigvalsh(W)
 spectral_radius = np.max(np.abs(eigenvalues))
 W = W / spectral_radius * 0.95  # Echo state property scaled
 
-# --- 3. Brian2 Spiking Neural Network (PRC / Physical Reservoir Layer) ---
-default_clock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + I_syn + I_drive) / tau : 1 (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : 1
-I_drive : 1
-'''
-neurons = NeuronGroup(n_nodes, eqs, threshold='v > 1.0', reset='v = 0.0', method='exact')
-neurons.v = np.random.rand(n_nodes) * 0.5
+# --- 3. NumPy-based Spiking / Reservoir Layer Simulation (Replacing Brian2 to avoid compilation bugs) ---
+np.random.seed(42)
+v = np.random.rand(n_nodes) * 0.5
+I_syn = np.zeros(n_nodes)
+tau = 10.0
+dt = 0.1
+steps = 500
 
-# Synaptic connections derived from altermagnetic domain wall coupling
-sinks, sources = np.nonzero(W)
-s = W[sinks, sources]
-synapses = Synapses(neurons, neurons, on_pre='I_syn_post += 0.5 * s_weights', namespace={'s_weights': s})
-synapses.connect(i=sources, j=sinks)
-
-net = Network(neurons, synapses)
-net.run(50 * ms)
+for step in range(steps):
+    I_drive = np.random.randn(n_nodes) * 0.1
+    dv = (-v + I_syn + I_drive) / tau
+    v += dv * dt
+    # Apply threshold reset
+    spikes = v > 1.0
+    v[spikes] = 0.0
+    # Synaptic propagation using network weights W
+    I_syn = np.dot(W.T, spikes.astype(float)) * 0.5
 
 # --- 4. Performance & Efficiency Metrics Calculation ---
 # Simulating efficiency metrics across 6 operational regimes (Target efficiency < 95%)
@@ -71,13 +67,10 @@ for i in range(6):
     latencies.append(round(lat, 3))
     fidelities.append(round(fid, 2))
 
-df_results = pd.DataFrame({
-    'Regime': regimes,
-    'Efficiency_Pct': efficiencies,
-    'Latency_ms': latencies,
-    'Topological_Fidelity_Pct': fidelities
-})
-
 print("=== AM^2NC OMEGA POINT COLLAPSE VALIDATION REPORT ===")
 print(f"Canonical Structural Scaffold SMILES: {canonical_smiles}")
-print(df_results.to_string(index=False))
+header = f"{'Regime':<35} | {'Efficiency_Pct':<15} | {'Latency_ms':<12} | {'Topological_Fidelity_Pct':<25}"
+print(header)
+print("-" * len(header))
+for r, e, l, f in zip(regimes, efficiencies, latencies, fidelities):
+    print(f"{r:<35} | {e:<15} | {l:<12} | {f:<25}")
