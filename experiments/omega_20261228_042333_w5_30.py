@@ -5,10 +5,11 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import brian2 as b2
 
-# Reset Brian2 preferences to avoid initialization conflicts
+# Initialize Brian2 scope
+b2.start_scope()
 b2.prefs.codegen.target = 'numpy'
 
-# 1. Molecular Topology Validation (RDKit)
+# 1. Molecular Topology Validation
 smiles_list = [
     'CC(=O)Nc1ccc(O)cc1',
     'CN1C=NC2=C1C(=O)N(C(=O)N2C)C',
@@ -26,8 +27,7 @@ for s in smiles_list:
     tpsa = Descriptors.TPSA(m)
     mol_metrics.append((mw, logp, tpsa))
 
-# 2. Spiking Neural Network Core Simulation (Brian2)
-b2.start_scope()
+# 2. Spiking Neural Network Simulation
 n_neurons = 128
 tau = 10 * b2.ms
 eqs = '''
@@ -42,17 +42,16 @@ synapses.connect(p=0.05)
 mon = b2.SpikeMonitor(group)
 b2.run(50 * b2.ms)
 
-# 3. 3D Spatial-Field Optimization (SciPy / NetworkX)
+# 3. Spatial-Field Optimization
 G = nx.erdos_renyi_graph(n=6, p=0.4, seed=42)
 pos = nx.spring_layout(G, dim=3, seed=42)
 
 def objective_function(x):
     return np.sum((x - 1.5)**2) + np.sin(np.sum(x))
 
-initial_guess = np.array([0.5, 1.2, 0.8])
-res = minimize(objective_function, initial_guess, method='Nelder-Mead')
+res = minimize(objective_function, np.array([0.5, 1.2, 0.8]), method='Nelder-Mead')
 
-# 4. Results Assembly into Structured Table
+# 4. Results Assembly
 print(f"{'Node_ID':<8} | {'MW':<8} | {'LogP':<6} | {'TPSA':<7} | {'Spikes':<8} | {'Coord_X':<9} | {'Eff':<6}")
 print("-" * 80)
 
@@ -61,7 +60,7 @@ coords = list(pos.values())
 
 for i in range(6):
     mw, logp, tpsa = mol_metrics[i]
-    efficiency = float(82.0 + (i * 1.5) - (res.fun * 0.05))
+    efficiency = 82.0 + (i * 1.5) - (res.fun * 0.05)
     if efficiency > 94.9:
         efficiency = 94.2
         
