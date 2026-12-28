@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import odeint
 import networkx as nx
 
@@ -13,7 +12,7 @@ D_ion = 1.2e-5  # cm^2/s, diffusion coefficient in epoxy-resins
 k_recomb = 0.85 # Recombination rate of quantum dots
 sigma_conductivity = 145.0 # S/cm, PEDOT:PSS baseline conductivity
 
-def biophys_ode(y, t, current_inj):
+def biophys_ode(y, t_val, current_inj):
     V, n, m, h = y
     # Hodgkin-Huxley style core adapted for hybrid organic-biological interface
     C_m = 1.0 # uF/cm^2
@@ -41,15 +40,24 @@ def biophys_ode(y, t, current_inj):
 
 # Initial conditions
 y0 = [-65.0, 0.32, 0.05, 0.6]
-current_input = 10.0 * np.sin(t / 20.0)
-solution = odeint(biophys_ode, y0, t, args=(current_input,))
+
+# To handle time-varying input with odeint, we interpolate the current input
+current_input_func = lambda t_val: 10.0 * np.sin(t_val / 20.0)
+
+# We can solve by wrapping the ode function to evaluate the input at current t
+def biophys_ode_wrapped(y, t_val):
+    return biophys_ode(y, t_val, current_input_func(t_val))
+
+solution = odeint(biophys_ode_wrapped, y0, t)
 
 # 2. Network Topology Generation (Graph theory representation of Dalle-de-Verre matrix)
 G = nx.erdos_renyi_graph(n=12, p=0.4, seed=42)
 centrality = nx.betweenness_centrality(G)
 
 # 3. Validation Matrix Generation (< 95% efficiency bounds as specified)
-data = []
+headers = ["Iteration", "Efficiency_%", "Ion_Flux_uA", "Photon_Yield_%", "SNR_dB", "Degradation_Rate_1yr"]
+rows = []
+
 for i in range(8):
     # Simulated metrics incorporating entropy drain to Universe-Trash
     efficiency = float(np.clip(85.0 + np.sin(i) * 7.2, 50.0, 94.9))
@@ -58,14 +66,21 @@ for i in range(8):
     snr_db = float(18.5 + i * 0.8)
     degradation_rate = float(0.012 * (i + 1))
     
-    data.append({
-        "Iteration": i + 1,
-        "Efficiency_%": round(efficiency, 2),
-        "Ion_Flux_uA": round(ion_flux, 3),
-        "Photon_Yield_%": round(photon_yield, 2),
-        "SNR_dB": round(snr_db, 2),
-        "Degradation_Rate_1yr": round(degradation_rate, 4)
-    })
+    rows.append([
+        str(i + 1),
+        f"{efficiency:.2f}",
+        f"{ion_flux:.3f}",
+        f"{photon_yield:.2f}",
+        f"{snr_db:.2f}",
+        f"{degradation_rate:.4f}"
+    ])
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Print formatted table without pandas
+col_widths = [max(len(h), max(len(row[col_idx]) for row in rows)) for col_idx, h in enumerate(headers)]
+header_str = " | ".join(h.ljust(col_widths[i]) for i, h in enumerate(headers))
+separator_str = "-+-".join("-" * col_widths[i] for i in range(len(headers)))
+
+print(header_str)
+print(separator_str)
+for row in rows:
+    print(" | ".join(val.ljust(col_widths[i]) for i, val in enumerate(row)))
