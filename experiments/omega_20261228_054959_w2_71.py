@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import SpikeGeneratorGroup, NeuronGroup, Synapses, StateMonitor, SpikeMonitor, run, defaultclock, ms
+from brian2 import SpikeGeneratorGroup, NeuronGroup, Synapses, StateMonitor, SpikeMonitor, run, defaultclock, ms, mV
 import pandas as pd
 
 # Настройка параметров симуляции спайковой нейронной сети физического контроллера
