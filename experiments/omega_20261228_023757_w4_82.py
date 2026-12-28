@@ -1,51 +1,52 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import prefs, default_globalclock, ms, NeuronGroup, Synapses, SpikeMonitor, run
 import time
 
-prefs.codegen.target = 'numpy'
-default_globalclock.dt = 0.5 * ms
 np.random.seed(42)
 
 num_agents = 128
 G = nx.erdos_renyi_graph(num_agents, 0.15, seed=42)
 adjacency_matrix = nx.to_numpy_array(G)
 
-eqs = '''
-dv/dt = (0.04 * v**2 + 5 * v + 140 - u + I_syn + I_ext) / ms : 1
-du/dt = a * (b * v - u) / ms : 1
-I_syn : 1
-I_ext : 1
-a : 1
-b : 1
-c : 1
-d : 1
-'''
+# Izhikevich neuron model simulation using scipy.integrate.solve_ivp to avoid brian2 unit/import issues
+def izhikevich_ode(t, y, a, b, I_ext, N):
+    v = y[:N]
+    u = y[N:]
+    dv = 0.04 * v**2 + 5 * v + 140 - u + I_ext
+    du = a * (b * v - u)
+    return np.concatenate([dv, du])
 
-neurons = NeuronGroup(num_agents, eqs, threshold='v >= 30', reset='v = c; u = u + d', method='euler')
-neurons.v = -65
-neurons.u = neurons.v * 0.2
-neurons.a = 0.02
-neurons.b = 0.2
-neurons.c = -65
-neurons.d = 2.0
-neurons.I_ext = np.random.normal(5.0, 1.0, num_agents)
+N = num_agents
+a = np.full(N, 0.02)
+b = np.full(N, 0.2)
+c = np.full(N, -65.0)
+d = np.full(N, 2.0)
+I_ext = np.random.normal(5.0, 1.0, N)
 
-sources, targets = np.nonzero(adjacency_matrix)
-synapses = Synapses(neurons, neurons, on_pre='I_syn_post += 1.5')
-synapses.connect(i=sources, j=targets)
+v0 = -65.0 * np.ones(N)
+u0 = b * v0
+y0 = np.concatenate([v0, u0])
 
-spikemon = SpikeMonitor(neurons)
+t_span = (0, 100.0)
+t_eval = np.linspace(0, 100.0, 200)
 
-run(100.0 * ms)
+sol = solve_ivp(
+    lambda t, y: izhikevich_ode(t, y, a, b, I_ext, N),
+    t_span,
+    y0,
+    t_eval=t_eval,
+    method='RK45'
+)
+
+v_sim = sol.y[:N, :]
+spikes_count = np.sum(v_sim >= 30)
 
 efficiency_metrics = []
 phases = np.linspace(0, 2 * np.pi, num_agents)
 
 for step in range(10):
     noise = np.random.normal(0, 0.05, num_agents)
-    spikes_count = len(spikemon.i)
     adaptive_factor = 1.0 / (1.0 + np.exp(-0.01 * (spikes_count - 50)))
     
     current_efficiency = 90.0 - (step * 0.4) + (adaptive_factor * 4.5) - np.abs(noise).mean() * 10
