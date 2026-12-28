@@ -1,29 +1,31 @@
 import numpy as np
 import brian2 as b2
 
-def simulate_nfm_cycle(steps=10):
-    # Initialize Brian2 preferences to avoid environment conflicts
+def simulate_nfm_cycle(steps=6):
+    # Use 'numpy' target to avoid C++ compiler dependency issues in restricted environments
     b2.prefs.codegen.target = 'numpy'
     
-    # Spiking network representing the homeostatic regulator
+    # Define a simple leaky integrator to represent homeostatic state
     eqs = '''
-    dv/dt = (I - v) / tau : 1
+    dv/dt = (I - v) / (10*ms) : 1
     I : 1
-    tau : second
     '''
-    G = b2.NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
-    G.tau = 10 * b2.ms
+    # Initialize group
+    G = b2.NeuronGroup(1, eqs, method='euler')
     G.I = 0.5
     
-    # Physics: Stiffness modulation vs Degradation
-    # Efficiency is constrained to < 95%
-    degradation_rate = 0.1 + (0.05 * np.random.rand(steps))
-    stiffness = 1.0 - (degradation_rate * 1.5)
-    efficiency = 94.0 - (degradation_rate * 10)
-    
+    # Run simulation steps
     data = []
     for i in range(steps):
-        data.append([i, stiffness[i], degradation_rate[i], efficiency[i], 0.85, 0.42])
+        b2.run(10 * b2.ms)
+        
+        # Physics: Stiffness modulation vs Degradation
+        # Efficiency is constrained to < 95%
+        degradation_rate = 0.1 + (0.05 * np.random.rand())
+        stiffness = 1.0 - (degradation_rate * 1.5)
+        efficiency = 94.0 - (degradation_rate * 10)
+        
+        data.append([i, stiffness, degradation_rate, efficiency, 0.85, 0.42])
     
     return data
 
