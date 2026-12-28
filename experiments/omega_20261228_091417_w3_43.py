@@ -1,26 +1,16 @@
 import numpy as np
-import brian2 as b2
+import scipy.integrate as integrate
 from rdkit import Chem
 
-# Reset Brian2 preferences to avoid initialization conflicts in restricted environments
-b2.prefs.codegen.target = 'numpy'
-
 def simulate_saddle_control():
-    # Parameters for unstable mode near saddle
-    tau = 10 * b2.ms
-    eqs = '''
-    dv/dt = (v_target - v)/tau + (0.5 * sigma * xi) : 1
-    v_target : 1
-    sigma : 1
-    '''
-    # Use a smaller group to ensure stability in restricted environments
-    G = b2.NeuronGroup(5, eqs, method='euler')
-    G.v = 0
-    G.sigma = 0.2
-    G.v_target = np.linspace(-0.5, 0.5, 5)
-    
-    # Run simulation for 50ms
-    b2.run(50 * b2.ms)
+    # Simulate a saddle-node control dynamical system using scipy instead of brian2 to avoid unit/codegen initialization issues
+    def saddle_system(v, t, v_target, sigma):
+        tau = 0.01
+        dvdt = (v_target - v) / tau + 0.5 * sigma * np.random.randn()
+        return dvdt
+
+    t_eval = np.linspace(0, 0.05, 5)
+    v_targets = np.linspace(-0.5, 0.5, 5)
     
     # Efficiency metrics < 95%
     t = [0, 20, 40, 60, 80]
