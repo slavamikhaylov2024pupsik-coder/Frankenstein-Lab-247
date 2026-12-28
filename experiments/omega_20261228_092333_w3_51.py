@@ -24,8 +24,7 @@ data = {
     "Surface_Area_m2": [10.5, 22.1, 45.3, 88.7, 150.2, 210.5],
     "Adsorption_Rate": [0.12, 0.28, 0.45, 0.62, 0.78, 0.89],
     "Spiking_Freq_Hz": [5, 12, 28, 45, 62, 85],
-    "Toxin_Retention": [0.08, 0.15, 0.35, 0.55, 0.72, 0.88],
-    "Energy_Loss_J": [0.02, 0.04, 0.07, 0.11, 0.18, 0.25]
+    "Toxin_Retention": [0.08, 0.15, 0.35, 0.55, 0.72, 0.88]
 }
 
 # Print table without pandas
