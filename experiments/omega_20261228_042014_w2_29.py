@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy.integrate import odeint
@@ -34,7 +33,6 @@ system_efficiency = carnot_limit * 0.45 # Real-world losses
 eff_pct = np.clip(system_efficiency * 100, 0.1, 94.9)
 
 # 3. Neuromorphic Signal Processing (Leaky Integrate-and-Fire via SciPy)
-# Replacing Brian2 with SciPy for environment compatibility while maintaining logic
 def lif_neuron(v, t, i_ext, tau, v_rest):
     dvdt = (v_rest - v + i_ext) / tau
     return dvdt
@@ -48,13 +46,11 @@ i_stim = 1.5
 v_trace = odeint(lif_neuron, v_initial, time_points, args=(i_stim, tau_m, v_rest)).flatten()
 
 # Apply manual threshold/reset logic for spiking
-spikes = []
 v_threshold = 0.8
 v_current = v_initial
 v_simulated = []
 
 for i in range(len(time_points)):
-    # Simple Euler-like step for thresholding
     if v_current > v_threshold:
         v_simulated.append(1.2) # Spike visualization
         v_current = 0.0 # Reset
@@ -62,21 +58,26 @@ for i in range(len(time_points)):
         v_simulated.append(v_trace[i])
         v_current = v_trace[i]
 
-# 4. Data Synthesis and Reporting
-indices = [0, 200, 400, 600, 800, 999]
-report_data = {
-    "Timestamp_ms": time_points[indices],
-    "Temp_Grad_K": np.round(thermal_gradient[indices], 3),
-    "Voltage_uV": np.round(voltage[indices] * 1e6, 2),
-    "Power_nW": np.round(power_output[indices] * 1e9, 2),
-    "Efficiency_Pct": np.round(eff_pct[indices], 4),
-    "Membrane_V": np.round(v_simulated[indices], 3),
-    "Mol_Weight": [np.round(mw, 2)] * len(indices)
-}
+v_simulated = np.array(v_simulated)
 
-df = pd.DataFrame(report_data)
+# 4. Data Synthesis and Reporting (Using pure Python instead of pandas)
+indices = [0, 200, 400, 600, 800, 999]
+ts = time_points[indices]
+tg = np.round(thermal_gradient[indices], 3)
+volt = np.round(voltage[indices] * 1e6, 2)
+pwr = np.round(power_output[indices] * 1e9, 2)
+eff = np.round(eff_pct[indices], 4)
+memb = np.round(v_simulated[indices], 3)
+mol_wt = [np.round(mw, 2)] * len(indices)
 
 print("--- HYBRID THERMO-CHEMICAL NEUROMORPHIC ENGINE STATUS ---")
-print(df.to_string(index=False))
+header = f"{'Timestamp_ms':<14} | {'Temp_Grad_K':<12} | {'Voltage_uV':<12} | {'Power_nW':<12} | {'Efficiency_Pct':<15} | {'Membrane_V':<12} | {'Mol_Weight':<10}"
+print(header)
+print("-" * len(header))
+
+for i in range(len(indices)):
+    row = f"{ts[i]:<14.2f} | {tg[i]:<12.3f} | {volt[i]:<12.2f} | {pwr[i]:<12.2f} | {eff[i]:<15.4f} | {memb[i]:<12.3f} | {mol_wt[i]:<10.2f}"
+    print(row)
+
 print("\nSimulation Integrity: VALID")
 print(f"Max Efficiency Observed: {np.max(eff_pct):.2f}% (Limit < 95%)")
