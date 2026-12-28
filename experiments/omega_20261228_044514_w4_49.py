@@ -15,4 +15,16 @@ def simulate_system():
     activation_rate = float(expr.subs(E_cf, 485))
 
     # 3. Physics / ODE Simulation
-    def material_dynamics(y
+    def material_dynamics(y, t):
+        return -activation_rate * y[0] + activation_events
+
+    t = np.linspace(0, 10, 5)
+    y0 = [100.0]
+    solution = odeint(material_dynamics, y0, t)
+
+    print("Time | Concentration | Activation | CentralitySum")
+    print("-" * 50)
+    for i in range(len(t)):
+        print(f"{t[i]:.1f} | {solution[i][0]:.4f}         | {activation_rate:.4f}     | {activation_events:.2f}")
+
+simulate_system()
