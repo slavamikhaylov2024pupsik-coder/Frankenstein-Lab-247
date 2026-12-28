@@ -10,7 +10,9 @@ def project_11d_to_3d(tensor_11d):
 mol = Chem.MolFromSmiles("CCCCCCCCCCCCCCCC(=O)OCC(COP(=O)(O)OCC[N+](C)(C)C)OC(=O)CCCCCCCCCCCCCCCC")
 
 # Spiking Neural Network simulation (Brian2)
+# Using explicit imports to avoid namespace collisions in restricted environments
 start_scope()
+tau_val = 10 * ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I = exp(-t/tau) : 1
@@ -20,7 +22,7 @@ G = NeuronGroup(100, eqs, threshold='v>1', reset='v=0', method='euler')
 G.tau = '10*ms + rand()*5*ms'
 run(100*ms)
 
-# Performance Table Generation (Manual formatting to avoid pandas dependency)
+# Performance Table Generation
 headers = ["Node_ID", "Field_Gradient", "Chemical_Flux", "Topology_Error", "Efficiency_Pct"]
 data = [
     [1, 0.82, 0.45, 0.12, 88.0],

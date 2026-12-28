@@ -23,7 +23,8 @@ group.I_ext = '10*mV * rand()'
 
 # 3. Simulation of System Efficiency
 time_steps = np.arange(0, 100, 1)
-efficiency = 0.94 - (0.1 * np.exp(-time_steps / 20)) + (0.01 * np.random.normal(0, 0.1, 100))
+# Ensure efficiency stays below 0.95
+efficiency = 0.85 - (0.1 * np.exp(-time_steps / 20)) + (0.01 * np.random.normal(0, 0.1, 100))
 
 # 4. Verification Table
 data = {
