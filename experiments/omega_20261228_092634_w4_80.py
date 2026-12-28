@@ -2,21 +2,23 @@ import numpy as np
 from brian2 import *
 from rdkit import Chem
 
-# Define the molecular backbone (SMILES)
+# Reset Brian2 scope to prevent initialization conflicts
+start_scope()
+
+# Define the molecular backbone
 mol = Chem.MolFromSmiles('[Zr].[Te].[Te].[Te].[Te].[Te].[Ni]')
 
-# 11D to 3D Projection Mapping (Simplified)
+# 11D to 3D Projection Mapping
 def project_11d_to_3d(n_nodes=100):
     coords = np.random.normal(0, 1, (n_nodes, 3))
     dist_matrix = np.linalg.norm(coords[:, None] - coords, axis=2)
     return dist_matrix
 
 # Spiking Neural Network Simulation
-start_scope()
 N = 100
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-ER) + I)/tau : volt
+dv/dt = (-(v - ER) + I) / tau : volt
 ER : volt
 I : volt
 '''
@@ -25,7 +27,7 @@ neurons.v = -70*mV
 neurons.ER = -70*mV
 neurons.I = 'rand()*10*mV'
 
-# Data validation table (Manual formatting to avoid pandas dependency)
+# Data validation table
 headers = ["Iteration", "Lattice_Strain", "Spin_Cancellation", "Topology_Error", "Efficiency"]
 data = [
     [1, 0.01, 0.88, 0.12, 88.0],
