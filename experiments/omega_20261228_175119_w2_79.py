@@ -1,7 +1,10 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs, NeuronGroup, SpikeMonitor, run, ms, mV, start_scope
+
+# Fix Brian2 import/initialization issues by setting preferences
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Modeling
 mol = Chem.MolFromSmiles('CC(C)=CCC\C(C)=C\CC\C(C)=C\CC\C(C)=C\CCC1=C(C)C2=C(C)C1=O')
@@ -21,7 +24,7 @@ mon = SpikeMonitor(group)
 run(100*ms)
 efficiency_factor = len(mon.t) / 100.0 
 
-# 3. Efficiency Table Simulation (Using standard formatting to avoid pandas)
+# 3. Efficiency Table Simulation
 headers = ["Component", "Value_Unit", "Status"]
 data = [
     ['Polymer_Substrate', '150_um', 'Stable'],
