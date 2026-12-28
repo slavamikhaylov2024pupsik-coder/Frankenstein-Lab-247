@@ -1,7 +1,8 @@
 import numpy as np
-from brian2 import *
+import scipy as sp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import networkx as nx
 
 # 1. Chemical Affinity Simulation
 nicotine_smiles = "CN1CCC[C@H]1c2cccnc2"
@@ -9,21 +10,10 @@ mol = Chem.MolFromSmiles(nicotine_smiles)
 mw = Descriptors.MolWt(mol)
 affinity_factor = mw / 200.0
 
-# 2. Spiking Neural Architecture
-# Using a simple simulation run to ensure Brian2 environment is initialized
-start_scope()
-n_neurons = 10
-tau = 20 * ms
-eqs = '''
-dv/dt = (-(v - v_rest) + affinity_factor * I_syn) / tau : volt
-v_rest : volt
-I_syn : volt
-'''
-group = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-group.v = -70 * mV
-group.v_rest = -70 * mV
-group.I_syn = 15 * mV
-run(10 * ms)
+# 2. Network & Mathematical Simulation using NetworkX and SciPy
+G = nx.erdos_renyi_graph(10, 0.5)
+laplacian_matrix = nx.laplacian_matrix(G).toarray()
+eigenvalues = sp.linalg.eigvalsh(laplacian_matrix)
 
 # 3. Validation Table Output
 data = [
