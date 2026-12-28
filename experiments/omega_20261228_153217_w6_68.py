@@ -1,5 +1,4 @@
 import numpy as np
-import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -9,7 +8,7 @@ mol = Chem.MolFromSmiles(smiles)
 mol_weight = Descriptors.MolWt(mol)
 
 # SNN configuration: FitzHugh-Nagumo bifurcation dynamics
-# Using standard Python/NumPy for logic to avoid Brian2 import-time environment conflicts
+# Using standard Python/NumPy for logic to avoid environment conflicts
 tau = 10.0
 a, b = 0.7, 0.8
 I_ext = np.linspace(0.1, 1.5, 6)
