@@ -1,6 +1,9 @@
 import numpy as np
 from brian2 import *
 
+# Set preference to avoid potential import conflicts in restricted environments
+prefs.codegen.target = 'numpy'
+
 # Параметры деградационно-стабильного цикла
 cycles = 10
 degradation_rate = 0.08
