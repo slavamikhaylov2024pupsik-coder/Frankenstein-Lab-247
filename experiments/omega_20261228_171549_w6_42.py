@@ -22,12 +22,14 @@ def simulate_device_performance(steps=6):
 
 # SNN integration for EMG interface
 def neural_spiking_model():
-    tau = 10*ms
+    # Use Brian2 units explicitly
+    tau = 10 * ms
     eqs = '''
     dv/dt = (-(v + 70*mV) + I)/tau : volt
     I : volt
     '''
-    group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+    # Initialize group with explicit namespace to avoid import conflicts
+    group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
     return "SNN architecture initialized with adaptive threshold based on degradation kinetics."
 
 simulate_device_performance()
@@ -35,4 +37,5 @@ print("\n" + neural_spiking_model())
 
 # Molecular fragment (SMILES) representing the degradable monomer
 mol = Chem.MolFromSmiles('CC(=O)OCC(=O)O')
-print(f"\nMolecule Formula: {Chem.MolToMolBlock(mol).split()[3]}")
+if mol:
+    print(f"\nMolecule Formula: {Chem.rdMolDescriptors.CalcMolFormula(mol)}")
