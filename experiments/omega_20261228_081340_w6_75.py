@@ -1,16 +1,18 @@
 import numpy as np
 from brian2 import NeuronGroup, SpikeMonitor, run, ms, prefs
-import rdkit
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
+# Set codegen to numpy to avoid C++ compiler dependency issues in restricted environments
 prefs.codegen.target = 'numpy'
 
+# Molecular analysis
 smiles_str = "CC(=O)NCC1C(C(C(O1)O)O)O"
 mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
+# Neural simulation
 np.random.seed(42)
 neuron_count = 50
 tau = 10 * ms
@@ -25,6 +27,7 @@ neurons.I = '0.9'
 spike_mon = SpikeMonitor(neurons)
 run(50 * ms)
 
+# Data processing
 spikes_count = len(spike_mon.t)
 t_steps = np.linspace(0, 10, 6)
 soc_profile = 0.94 - 0.02 * t_steps

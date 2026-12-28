@@ -1,41 +1,36 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
-# Параметры деградационно-стабильного цикла
 def calculate_system_metrics():
-    time_steps = 10
-    efficiency = np.linspace(0.85, 0.94, time_steps)
+    # Efficiency < 95% constraint
+    time_steps = 6
+    efficiency = np.linspace(0.80, 0.94, time_steps)
     degradation_rate = 1.0 - efficiency
-    quantum_shift = 2.2 * efficiency  # QCSE effect from D3
-    ion_flux = degradation_rate * 50  # uA from D2/D3 fusion
+    quantum_shift = 2.2 * efficiency
+    ion_flux = degradation_rate * 50
     
-    data = {
-        'Step': range(time_steps),
-        'Efficiency': efficiency,
-        'Degradation': degradation_rate,
-        'Quantum_Phase_Shift_Rad': quantum_shift,
-        'Bio_Ion_Flux_uA': ion_flux
-    }
-    return pd.DataFrame(data)
+    header = f"{'Step':<6} | {'Eff':<8} | {'Degrad':<8} | {'Shift':<8} | {'Flux':<8}"
+    rows = [header, "-" * len(header)]
+    for i in range(time_steps):
+        rows.append(f"{i:<6} | {efficiency[i]:.3f}    | {degradation_rate[i]:.3f}    | {quantum_shift[i]:.3f}    | {ion_flux[i]:.3f}")
+    return "\n".join(rows)
 
-# Моделирование нейронной активации через спайки
 def simulate_spikes():
+    # Use prefs to avoid potential import conflicts in restricted environments
+    prefs.codegen.target = 'numpy'
+    start_scope()
+    tau = 10*ms
     eqs = '''
-    dv/dt = (-(v + 70*mV) + I)/tau : volt
-    I : volt
-    tau : second
+    dv/dt = (-(v + 70*mV) + 10*mV)/tau : volt
     '''
-    G = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-    G.I = 10 * mV
-    G.tau = 10 * ms
+    G = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
+    run(20*ms)
     return "Neuron spike sequence simulated successfully."
 
-df = calculate_system_metrics()
-print(df.to_string(index=False))
+print(calculate_system_metrics())
 print(simulate_spikes())
 
-# SMILES для биомиметического электролита (алкалоидная основа Callaeum)
-mol = Chem.MolFromSmiles('CN1CCC2=C1C=C(C=C2)O') # Иллюстративный каркас
-print(f"Molecule SMILES: {Chem.MolToSmiles(mol)}")
+mol = Chem.MolFromSmiles('CN1CCC2=C1C=C(C=C2)O')
+if mol:
+    print(f"Molecule SMILES: {Chem.MolToSmiles(mol)}")
