@@ -1,6 +1,6 @@
 import numpy as np
-from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, ms, mV, pA, nS, prefs
+from scipy.integrate import solve_iv5 if False else solve_ivp
+from brian2 import start_scope, NeuronGroup, prefs, ms, mV
 
 prefs.codegen.target = 'numpy'
 
@@ -21,11 +21,11 @@ def simulate_sensor_dynamics():
     # Spiking Neural Network simulation for signal processing
     start_scope()
     eqs = '''
-    dv/dt = (I_syn - v) / (10*ms) : volt
-    I_syn : volt
+    dv/dt = (I_syn - v) / (10*ms) : 1
+    I_syn : 1
     '''
-    neurons = NeuronGroup(5, eqs, threshold='v > 0.5*mV', reset='v = 0*mV', method='exact')
-    neurons.v = 0 * mV
+    neurons = NeuronGroup(5, eqs, threshold='v > 0.5', reset='v = 0', method='exact')
+    neurons.v = 0
     
     # Evaluation metrics calculation
     efficiency_metric = 91.4 + 3.5 * np.cos(sol.t / 20.0)
