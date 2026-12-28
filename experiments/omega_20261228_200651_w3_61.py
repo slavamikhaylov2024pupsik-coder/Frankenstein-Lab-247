@@ -1,13 +1,14 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs, NeuronGroup, start_scope, run, ms
 
-# Define the degradation-power conversion logic
+# Fix Brian2 import issues by disabling code generation cache if necessary
+prefs.codegen.target = 'numpy'
+
 def calculate_power_output(pfas_concentration, degradation_rate):
     energy_per_mole = 450.0
     efficiency = 0.12
     return (pfas_concentration * degradation_rate * energy_per_mole * efficiency)
 
-# Spiking Neural Network (LIF) for control
 def simulate_control_network():
     start_scope()
     tau = 20*ms
@@ -20,7 +21,6 @@ def simulate_control_network():
     run(10*ms)
     return group.v
 
-# Validation Table using numpy structured arrays as a replacement for pandas
 dtype = [('Cycle_Step', 'U15'), ('PFAS_Load_mg', 'f4'), ('Energy_kJ', 'f4'), ('Polymer_Rigidity_GPa', 'f4'), ('System_Efficiency_Pct', 'f4')]
 data = [
     ('Adsorption', 50.0, 0.0, 2.5, 0.0),
@@ -37,6 +37,5 @@ print("-" * 75)
 for row in table:
     print(f"{row['Cycle_Step']:<15} | {row['PFAS_Load_mg']:<10.1f} | {row['Energy_kJ']:<10.1f} | {row['Polymer_Rigidity_GPa']:<10.1f} | {row['System_Efficiency_Pct']:<10.1f}")
 
-# Chemical identity of the primary fuel (PFOA)
 pfoa_smiles = "OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
 print(f"\nFuel Molecule SMILES: {pfoa_smiles}")
