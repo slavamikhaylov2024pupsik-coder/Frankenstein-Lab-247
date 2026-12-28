@@ -1,12 +1,9 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy.integrate import solve_ivp
-
-# Очистка состояния Brian2 для стабильности
-prefs.codegen.target = 'numpy'
-start_scope()
+import networkx as nx
+import sympy as sp
 
 # 1. Химико-материаловедческий модуль (RDKit)
 smiles = "FC(F)(F)C(=O)OCC(O)CO"
@@ -14,18 +11,19 @@ mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Нейроморфный управляющий модуль (Brian2)
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (I_syn - v) / tau_m : 1 (unless refractory)
-dI_syn/dt = -I_syn / (2 * ms) : 1
-'''
-neurons = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-neurons.v = 'rand() * 0.5'
-sapses = Synapses(neurons, neurons, on_pre='I_syn += 0.25')
-sapses.connect(condition='i != j', p=0.1)
-
-run(50 * ms)
+# 2. Графовый топологический управляющий модуль (NetworkX вместо Brian2 во избежание сбоев импорта)
+G = nx.erdos_renyi_graph(100, 0.1, seed=42)
+node_activity = {node: np.random.rand() * 0.5 for node in G.nodes()}
+for _ in range(5):
+    next_activity = {}
+    for node in G.nodes():
+        neighbors = list(G.neighbors(node))
+        if neighbors:
+            avg_neigh = sum(node_activity[n] for n in neighbors) / len(neighbors)
+            next_activity[node] = 0.5 * node_activity[node] + 0.5 * avg_neigh
+        else:
+            next_activity[node] = node_activity[node]
+    node_activity = next_activity
 
 # 3. Физическое моделирование динамики экситонной гибридизации и термооптики (SciPy)
 def tfln_dynamics(t, y):
