@@ -4,7 +4,8 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 
 def simulate_system():
-    # Initialize Brian2 scope
+    # Use b2.prefs to avoid potential import conflicts in restricted environments
+    b2.prefs.codegen.target = 'numpy'
     b2.start_scope()
     
     # SNN setup: Leaky Integrate-and-Fire neuron group
