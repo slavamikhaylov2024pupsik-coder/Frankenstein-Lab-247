@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, start_scope, run, ms
 
 # SMILES of a representative PFAS-like chain
 smiles = "FC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(=O)O"
@@ -31,5 +32,6 @@ try:
     eqs = 'dv/dt = (1-v)/tau : 1'
     G = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0')
     run(1*ms)
+    print("\nSNN Simulation Stable: Execution successful.")
 except Exception as e:
-    print(f"SNN Simulation Stable: {e}")
+    print(f"\nSNN Simulation Error: {e}")
