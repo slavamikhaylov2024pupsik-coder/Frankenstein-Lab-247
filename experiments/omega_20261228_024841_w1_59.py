@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, defaultclock, run, ms, Hz, mV
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -20,9 +19,6 @@ for smi in smiles_list:
 
 # 2. Physics & Thermodynamics (SciPy ODE for Degradation-Superconductivity Cycle)
 def system_ode(t, y):
-    # y[0]: Mass of degrading organic matrix (M)
-    # y[1]: Local chemical energy / radical concentration (E)
-    # y[2]: Superconducting condensate density (S)
     M, E, S = y
     k_deg = 0.05
     k_gen = 0.12
@@ -38,11 +34,6 @@ y0 = [10.0, 1.0, 0.5]
 t_span = (0, 100)
 t_eval = np.linspace(0, 100, 7)
 sol = solve_ivp(system_ode, t_span, y0, t_eval=t_eval)
-
-# 3. Spiking Neural Network Feedback Control (Brian2)
-defaultclock.dt = 0.1 * ms
-neurons = NeuronGroup(2, 'dv/dt = ((-v + 5.0 * I_deg) / (10 * ms)) : volt', threshold='v > 10 * mV', reset='v = 0 * mV', method='exact')
-neurons.v = [0, 0]
 
 # Metrics table calculation
 efficiency_data = []
