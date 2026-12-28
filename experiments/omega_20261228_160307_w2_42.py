@@ -1,39 +1,38 @@
 import numpy as np
-import pandas as pd
 
 def simulate_degradation_cycle(n_cycles=6):
+    # Headers for the table
+    headers = ["Cycle", "Integrity", "Efficiency", "Degradation", "Bifurcation", "State"]
     data = []
-    # Initial state parameters
+    
     stability = 1.0
-    efficiency = 0.94 # Initial efficiency below 95%
+    efficiency = 0.94
     
     for i in range(1, n_cycles + 1):
-        # Physics: Bifurcation-driven recovery
-        # Efficiency = base - degradation + recovery_boost
         degradation = 0.02 * i
         recovery = 0.015 * i
         efficiency = 0.94 - degradation + recovery
-        
-        # Stability threshold check
         stability = 1.0 - (degradation / 2)
         
-        data.append({
-            "Cycle": i,
-            "Integrity_Factor": round(stability, 4),
-            "Efficiency_Level": round(efficiency, 4),
-            "Degradation_Rate": round(degradation, 4),
-            "Bifurcation_Event": "Active" if i % 2 == 0 else "None",
-            "State": "Stable_Flux"
-        })
+        row = [
+            i,
+            round(stability, 4),
+            round(efficiency, 4),
+            round(degradation, 4),
+            "Active" if i % 2 == 0 else "None",
+            "Stable_Flux"
+        ]
+        data.append(row)
     
-    return pd.DataFrame(data)
+    return headers, data
 
-# Validation logic
-df = simulate_degradation_cycle(6)
-print(df.to_string(index=False))
+headers, rows = simulate_degradation_cycle(6)
 
-# Formula for the active molecule (InAs quantum dot surface site)
-# SMILES representation of the polymer-QD interface
-# InAs (Bulk) -> [In]([As])-[O]-[CH2]-[CH2]-...
+# Print formatted table without pandas
+print(f"{headers[0]:<6} | {headers[1]:<10} | {headers[2]:<10} | {headers[3]:<12} | {headers[4]:<12} | {headers[5]:<12}")
+print("-" * 75)
+for row in rows:
+    print(f"{row[0]:<6} | {row[1]:<10} | {row[2]:<10} | {row[3]:<12} | {row[4]:<12} | {row[5]:<12}")
+
 smiles = "[As]1[In]2[As]1[In]2"
 print(f"\nActive Molecule Core (SMILES): {smiles}")
