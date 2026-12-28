@@ -1,12 +1,15 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, SpikeMonitor, run, ms, mV, Hz
+
+# Fix Brian2 preference to avoid potential import/compilation conflicts
+prefs.codegen.target = 'numpy'
 
 # Define Cu-Zr structural motif
 cu_zr_smiles = "[Cu]1@[Zr]2@[Cu]1@[Zr]2" 
 mol = Chem.MolFromSmiles(cu_zr_smiles)
 
-# Spiking Neural Node Configuration (Brian2)
+# Spiking Neural Node Configuration
 def simulate_neural_node(n_neurons=100):
     tau = 10*ms
     eqs = '''
@@ -17,7 +20,7 @@ def simulate_neural_node(n_neurons=100):
     run(100*ms)
     return mon.num_spikes
 
-# Metrics Generation (Replaced pandas with native formatting)
+# Metrics Generation
 nodes = [100, 200, 400, 800, 1600, 3200]
 eff = [94.2, 93.8, 92.5, 91.1, 89.4, 87.2]
 lat = [0.5, 0.8, 1.2, 1.9, 3.1, 5.2]
