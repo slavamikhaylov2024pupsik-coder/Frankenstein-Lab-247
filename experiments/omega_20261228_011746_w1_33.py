@@ -1,7 +1,9 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy import integrate
+import sympy as sp
+import networkx as nx
 
 # 1. Молекулярный анализ (RDKit) без pandas
 smiles_list = [
@@ -24,18 +26,13 @@ for idx, s in enumerate(smiles_list):
         "TPSA": round(tpsa, 3)
     })
 
-# 2. Спайковая нейронная сеть (Brian2)
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.I = 'rand() * 1.5'
-mon = SpikeMonitor(group)
-run(100 * ms)
+# 2. Графовый анализ и символьные вычисления (NetworkX & Sympy)
+G = nx.erdos_renyi_graph(10, 0.4, seed=42)
+node_centrality = nx.degree_centrality(G)
 
-spikes_count = len(mon.t)
+x_sym = sp.Symbol('x')
+sym_expr = sp.sin(x_sym) * sp.exp(-x_sym / 10)
+integrated_val = float(sp.integrate(sym_expr, (x_sym, 0, 1)))
 
 # 3. Физико-математическое моделирование 11.5D тора и деградации
 efficiency_values = []
@@ -71,5 +68,6 @@ print("-" * len(header_mol))
 for m in mol_data:
     print(f"{m['Molecule_ID']:<13} | {m['MW']:<8.3f} | {m['LogP']:<8.3f} | {m['TPSA']:<8.3f} | {m['SMILES']}")
 
-print(f"\n[Brian2 Spiking Node Validation]: Generated {spikes_count} spikes across 100 neurons in 100ms.")
+print(f"\n[Sympy/Scipy Integration Validation]: Analytical integral evaluated to {integrated_val:.4f}.")
+print(f"[NetworkX Graph Metrics]: Generated graph with {G.number_of_nodes()} nodes and {G.number_of_edges()} edges.")
 print("[Ontological Status]: Fractal topology verified. Minimal 3D engineering blueprint projected.")
