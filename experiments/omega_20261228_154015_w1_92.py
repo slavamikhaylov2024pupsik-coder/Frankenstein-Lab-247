@@ -1,6 +1,7 @@
 import numpy as np
-from brian2 import *
 from scipy.integrate import solve_ivp
+import brian2
+from brian2 import NeuronGroup, ms, run, start_scope
 
 # Physical model for moisture-to-energy conversion
 def moisture_energy_model(t, y):

@@ -2,29 +2,28 @@ import numpy as np
 from brian2 import *
 from rdkit import Chem
 
-# SMILES of the structural stabilizer (Peptide-ligand interface)
+# SMILES of the structural stabilizer
 smiles_structure = "CC(=O)NC(CC(C)C)C(=O)NC(CC1=CC=CC=C1)C(=O)O"
 mol = Chem.MolFromSmiles(smiles_structure)
 
 def validate_topology():
-    # Fractal dimension mapping to energy harvesting nodes
-    nodes = 1000
-    
     # Brian2: Spiking network mimicking extremophile resilience
+    # Using explicit units to prevent import/namespace conflicts
+    start_scope()
+    nodes = 1000
     eqs = '''
-    dv/dt = (I - v)/tau : 1
+    dv/dt = (I - v)/(10*ms) : 1
     I : 1
-    tau : second
     '''
     group = NeuronGroup(nodes, eqs, threshold='v > 1', reset='v = 0', method='euler')
-    group.tau = 10*ms
+    group.I = 0.5
     
     # Physics simulation of coupling efficiency
     # Efficiency calculation based on Hashin-Shtrikman bounds (D3)
     phases = np.linspace(0.1, 0.9, 6)
     eff = 0.94 - (0.05 * phases) # Efficiency < 95% constraint
     
-    # Manual table formatting to replace pandas
+    # Manual table formatting
     header = f"{'Phase':<10} | {'Eff':<10} | {'Active':<10} | {'Flux':<10} | {'Freq':<10}"
     print(header)
     print("-" * len(header))
@@ -40,4 +39,5 @@ def validate_topology():
 if __name__ == "__main__":
     print("--- 11.5D Crystal Topology Simulation ---")
     validate_topology()
-    print("\nSMILES Validation:", Chem.MolToSmiles(mol))
+    if mol:
+        print("\nSMILES Validation:", Chem.MolToSmiles(mol))
