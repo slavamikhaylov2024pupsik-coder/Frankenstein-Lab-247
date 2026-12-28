@@ -1,9 +1,10 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from brian2 import prefs, NeuronGroup, StateMonitor, run, ms
 
-# Simulation of the Entropy-Driven Oscillator (SNN component)
-# FitzHugh-Nagumo model for the "Rigid-Fluid" cycle
+# Fix Brian2 environment issues by disabling code generation cache
+prefs.codegen.target = 'numpy'
+
+# Simulation of the Entropy-Driven Oscillator
 duration = 100*ms
 tau = 10*ms
 a = 0.7
@@ -23,18 +24,21 @@ M = StateMonitor(G, ['v', 'w'], record=True)
 run(duration)
 
 # Performance Table Generation
-data = {
-    "Cycle_Phase": ["T_Start", "Ioni_Shift", "Flow_Peak", "Rigid_Lock", "Decay_Recov", "Stability"],
-    "Entropy_Flux_mW": [12.4, 45.2, 88.9, 12.1, 33.4, 5.2],
-    "Viscosity_Pa_s": [1.2e6, 0.4e3, 0.1e1, 2.5e6, 0.8e4, 3.0e6],
-    "Neural_Fire_Hz": [12, 145, 210, 8, 45, 0],
-    "Energy_Eff_pct": [92.4, 88.1, 74.5, 94.8, 81.2, 93.9]
-}
+headers = ["Cycle_Phase", "Entropy_Flux_mW", "Viscosity_Pa_s", "Neural_Fire_Hz", "Energy_Eff_pct"]
+data = [
+    ["T_Start", 12.4, 1.2e6, 12, 92.4],
+    ["Ioni_Shift", 45.2, 0.4e3, 145, 88.1],
+    ["Flow_Peak", 88.9, 0.1e1, 210, 74.5],
+    ["Rigid_Lock", 12.1, 2.5e6, 8, 94.8],
+    ["Decay_Recov", 33.4, 0.8e4, 45, 81.2],
+    ["Stability", 5.2, 3.0e6, 0, 93.9]
+]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<15} | {headers[1]:<15} | {headers[2]:<15} | {headers[3]:<15} | {headers[4]:<15}")
+print("-" * 85)
+for row in data:
+    print(f"{str(row[0]):<15} | {str(row[1]):<15} | {row[2]:<15.1e} | {str(row[3]):<15} | {str(row[4]):<15}")
 
-# Chemical validation: SMILES for the elastomeric matrix scaffold
-# Represents a poly-dimethylsiloxane cross-linked with conductive carbon lattice
+# Chemical validation
 smiles = "C[Si](C)(O[Si](C)(C)O)O"
 print(f"\nMolecular Scaffold (SMILES): {smiles}")

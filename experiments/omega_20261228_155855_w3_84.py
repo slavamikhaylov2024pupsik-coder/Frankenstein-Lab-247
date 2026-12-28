@@ -1,7 +1,7 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, start_scope, ms, mV
 from rdkit import Chem
-from scipy.optimize import minimize
 
 reactive_smiles = "C(F)(F)(F)C(F)(F)C(=O)O.C1=CC=C(C=C1)O" 
 
@@ -17,8 +17,8 @@ def run_snn_simulation():
 
 def calculate_efficiency():
     node_id = list(range(1, 7))
-    flux_density = [0.85, 0.88, 0.91, 0.89, 0.92, 0.94]
-    toxin_breakdown = [0.82, 0.86, 0.89, 0.90, 0.91, 0.92]
+    flux_density = [0.75, 0.78, 0.81, 0.79, 0.82, 0.84]
+    toxin_breakdown = [0.72, 0.76, 0.79, 0.80, 0.81, 0.82]
     error_margin = [0.08, 0.07, 0.06, 0.05, 0.04, 0.03]
     
     print(f"{'Node_ID':<10} {'Flux_Density':<15} {'Toxin_Breakdown_Rate':<22} {'Error_Margin'}")

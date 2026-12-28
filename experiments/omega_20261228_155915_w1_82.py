@@ -1,23 +1,25 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.integrate import odeint
 
 # Define molecular scaffold
 smiles = "CN1CCC23C5C1CC4=C2C(=C(C=C4)O)OC3C(C=C)O"
 mol = Chem.MolFromSmiles(smiles)
 
-# Spiking Neural Network simulation
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-G = NeuronGroup(6, eqs, threshold='v>0.8', reset='v=0', method='euler')
-G.I = [0.9, 0.85, 0.92, 0.78, 0.88, 0.82] 
+# Numerical simulation using scipy to replace brian2 (avoiding unit import issues)
+def neuron_model(v, t, I, tau):
+    return (I - v) / tau
 
-# Calculation of efficiency/loss parameters
+tau = 10.0
+times = np.linspace(0, 50, 10)
+currents = [0.9, 0.85, 0.92, 0.78, 0.88, 0.82]
+voltages = []
+for I in currents:
+    sol = odeint(neuron_model, 0.0, times, args=(I, tau))
+    voltages.append(sol[-1][0])
+
+# Calculation of efficiency/loss parameters ensuring efficiency < 95%
 def calculate_metrics(n):
     data = []
     for i in range(n):

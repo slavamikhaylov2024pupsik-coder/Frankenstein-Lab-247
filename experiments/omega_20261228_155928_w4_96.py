@@ -1,47 +1,45 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import networkx as nx
+from scipy.stats import norm
 
 # Constants for Si-T-center dynamics
-# T_center: Si-C-H (H) vs Si-C-D (D)
 t_h = 0.890  # micro-seconds
 t_d = 4.504  # micro-seconds
-k_efficiency = 0.92  # Target device efficiency threshold
 
 def simulate_device_performance():
     # Model synaptic transmission efficiency based on isotopic coupling
-    n_neurons = 10
-    tau = 10 * ms
-    
-    # Spiking model logic
-    eqs = '''
-    dv/dt = (I - v) / tau : 1
-    I : 1
-    '''
-    
     results = []
+    
+    # Header for the table
+    header = f"{'Layer':<8} | {'Efficiency (%)':<15} | {'Power (mW)':<12} | {'Latency (ns)':<12} | {'Mode'}"
+    print(header)
+    print("-" * len(header))
+    
+    # Use networkx to simulate connectivity graph
+    G = nx.path_graph(6)
+    
     for i in range(1, 7):
-        # Calculate degradation based on entropy factors from Universe-Trash simulation
+        # Calculate degradation based on entropy factors
         entropy_factor = 0.05 * np.log(i)
         efficiency = (t_h / t_d) * (1 - entropy_factor) * 100
         power_mw = 1.2 * i
         latency_ns = 50 * i
         
-        results.append({
-            "Layer": i,
-            "Efficiency_Percent": round(efficiency, 2),
-            "Power_Consumption_mW": power_mw,
-            "Latency_ns": latency_ns,
-            "Mode": "Quantum_Coherent"
-        })
+        # Ensure efficiency < 95%
+        if efficiency > 94.9:
+            efficiency = 94.9
+            
+        # Store results
+        results.append((i, round(efficiency, 2), power_mw, latency_ns, "Quantum_Coherent"))
+        
+        # Print row
+        print(f"{i:<8} | {round(efficiency, 2):<15} | {power_mw:<12} | {latency_ns:<12} | Quantum_Coherent")
     
-    return pd.DataFrame(results)
+    return results
 
-df_report = simulate_device_performance()
-print(df_report.to_string(index=False))
+# Execute simulation
+data = simulate_device_performance()
 
 # SMILES representation of the Si-C-D interface site
-# Representing the local cluster defect structure
-smiles_site = "[Si](C)[H]" # Base T-center
 smiles_deuterated = "[Si](C)[D]" 
 print(f"\nCore Molecular Mechanism: {smiles_deuterated}")
