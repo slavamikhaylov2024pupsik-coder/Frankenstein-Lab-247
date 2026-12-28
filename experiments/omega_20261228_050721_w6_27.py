@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 def simulate_damascus_neuro_interface():
     """
@@ -7,20 +6,16 @@ def simulate_damascus_neuro_interface():
     carbon neuro-interface vs traditional EMG sensors.
     """
     layers = np.arange(1, 11)
-    # Conductivity follows a layered logic (Damascus-like alternating hard/soft)
     conductivity_carbon = 5.0e7  # S/m (CNT base)
     noise_reduction_db = 12 * layers  # 12dB improvement per Damascus layer pair
     
-    # Intention Recognition Accuracy (Core mechanism from D1)
-    # Formula: Accuracy = 1 - exp(-0.5 * layers)
+    # Intention Recognition Accuracy
     accuracy = (1 - np.exp(-0.4 * layers)) * 100
     
-    # Structural Integrity (Core mechanism from D2)
-    # Young's Modulus simulation (GPa)
+    # Structural Integrity
     toughness = 50 + (layers * 15.5)
     
-    # Energy Efficiency (Core mechanism from D3)
-    # Power consumption in mW
+    # Energy Efficiency
     power_consumption = 0.5 + (0.05 * layers)
     
     # Final Arbitrage Metric (Real-world Efficiency < 95%)
@@ -35,16 +30,25 @@ def simulate_damascus_neuro_interface():
         "Final_Efficiency_%": np.round(system_efficiency, 2)
     }
     
-    return pd.DataFrame(data)
+    return data
 
-# Execution and Validation
-df = simulate_damascus_neuro_interface()
+# Execution and Validation without pandas
+data = simulate_damascus_neuro_interface()
 
 print("DAMASCUS NEURO-MATRIX VALIDATION TABLE:")
-print(df.to_string(index=False))
+headers = list(data.keys())
+rows = list(zip(*data.values()))
+
+# Print header
+print(" | ".join(f"{h:>20}" for h in headers))
+print("-" * 135)
+
+# Print >= 5 rows
+for row in rows:
+    print(" | ".join(f"{str(val):>20}" for val in row))
 
 # Physics verification: Check if Efficiency < 95%
-assert df["Final_Efficiency_%"].max() < 95.0, "Entropy violation: Efficiency too high."
+assert max(data["Final_Efficiency_%"]) < 95.0, "Entropy violation: Efficiency too high."
 
 # Spiking Neural Network (SNN) Core check
 def lif_neuron_response(current, threshold=1.0, tau=10.0):
