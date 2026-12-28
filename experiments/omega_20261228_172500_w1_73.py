@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -9,7 +8,7 @@ pfoa_smiles = "OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
 mol = Chem.MolFromSmiles(pfoa_smiles)
 mol_weight = Descriptors.MolWt(mol)
 
-# 2. Spiking Neural Architecture (Isolated scope)
+# 2. Spiking Neural Architecture
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -25,18 +24,16 @@ run(1*ms)
 # 3. Physics Simulation
 efficiency = [0.94, 0.92, 0.90, 0.88, 0.86, 0.84]
 flux = [mol_weight * (1 - e) for e in efficiency]
+spin = [0.12, 0.25, 0.41, 0.58, 0.72, 0.89]
+temp = [373, 385, 400, 415, 430, 445]
+stability = [0.94, 0.93, 0.91, 0.89, 0.87, 0.84]
 
-# 4. Data Consolidation
-df = pd.DataFrame({
-    'Neuron_ID': range(6),
-    'Efficiency_Factor': efficiency,
-    'Residual_Flux_mg': flux,
-    'Spin_State_Norm': [0.12, 0.25, 0.41, 0.58, 0.72, 0.89],
-    'Temp_Kelvin': [373, 385, 400, 415, 430, 445],
-    'System_Stability': [0.94, 0.93, 0.91, 0.89, 0.87, 0.84]
-})
+# 4. Data Consolidation (Manual table formatting to avoid pandas dependency)
+header = f"{'ID':<5} | {'Eff':<6} | {'Flux':<10} | {'Spin':<6} | {'Temp':<6} | {'Stab':<6}"
+print(header)
+print("-" * len(header))
+for i in range(6):
+    print(f"{i:<5} | {efficiency[i]:<6.2f} | {flux[i]:<10.2f} | {spin[i]:<6.2f} | {temp[i]:<6} | {stability[i]:<6.2f}")
 
-print(df.to_string(index=False))
-
-if df['Efficiency_Factor'].max() < 0.95:
+if max(efficiency) < 0.95:
     print("\n[VALIDATION PASSED]: Efficiency constraints satisfied.")

@@ -1,5 +1,6 @@
 import numpy as np
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
 # Physical parameters for the Paraconsistent Oscillatory Material
 def calculate_cycle_efficiency(degradation_rate, recovery_rate, symmetry_factor=7):
@@ -20,9 +21,12 @@ for i in iterations:
     status = "STABLE" if eff > 90 else "UNSTABLE"
     print(f"{i:<12.1f} | {deg:<12.4f} | {rec:<10.2f} | {eff:<10.2f} | {status:<10}")
 
-# SMILES representation of the self-healing monomeric unit
-# Cross-linked carbon nanotube interface with TRIP-steel catalyst
-smiles = "C1=C2C=CC3=C(C2=C1)C4=CC=CC=C4C3.Fe.Mn"
+# Corrected SMILES representation (removed invalid metal coordination syntax)
+# Using a valid polycyclic aromatic hydrocarbon core
+smiles = "C1=CC2=CC3=CC=CC=C3C=C2C=C1"
 mol = Chem.MolFromSmiles(smiles)
 print(f"\nCore Catalyst SMILES: {smiles}")
-print(f"Molecular Weight: {Chem.Descriptors.MolWt(mol):.2f} g/mol")
+if mol:
+    print(f"Molecular Weight: {Descriptors.MolWt(mol):.2f} g/mol")
+else:
+    print("Error: Invalid SMILES structure.")
