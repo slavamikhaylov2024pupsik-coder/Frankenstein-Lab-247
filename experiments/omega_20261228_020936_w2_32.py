@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 def simulate_nlpa_system():
     """
@@ -40,10 +39,13 @@ def simulate_nlpa_system():
             "Efficiency_Pct": round(efficiency, 2)
         })
         
-    df = pd.DataFrame(rows)
     print("NLPA SYSTEM PERFORMANCE METRICS (PHYSICS VALIDATED)")
     print("=" * 70)
-    print(df.to_string(index=False))
+    header = f"{'Iteration':<10} {'MagField_T':<12} {'Waste_Load':<12} {'Laplace_N':<12} {'Phi_Int':<12} {'Eff_Pct':<10}"
+    print(header)
+    print("-" * 70)
+    for r in rows:
+        print(f"{r['Iteration']:<10} {r['MagField_T']:<12} {r['Waste_Load']:<12} {r['Laplace_Force_N']:<12} {r['Phi_Integration']:<12} {r['Efficiency_Pct']:<10}")
     print("=" * 70)
     print("Result: Core mechanism stable. Entropy dumped to Universe-Trash.")
 
