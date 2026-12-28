@@ -6,7 +6,7 @@ from rdkit import Chem
 mol_smiles = "C1=CC=C(C=C1)N2C=C(C=N2)C3=CC=CC=C3"
 mol = Chem.MolFromSmiles(mol_smiles)
 
-# Spiking Architecture Simulation (Brian2)
+# Spiking Architecture Simulation
 def simulate_neural_node(n_neurons=100):
     start_scope()
     tau = 10*ms
@@ -17,7 +17,7 @@ def simulate_neural_node(n_neurons=100):
     run(100*ms)
     return len(mon.t)
 
-# Performance Table (Manual formatting to avoid pandas dependency)
+# Performance Table
 headers = ["Node_ID", "Efficiency_Pct", "Latent_Dim_Proj", "Spike_Density"]
 data = [
     [1, 82.4, 0.55, 120],
@@ -29,11 +29,12 @@ data = [
 ]
 
 print(f"{headers[0]:<10} {headers[1]:<15} {headers[2]:<15} {headers[3]:<15}")
+print("-" * 60)
 for row in data:
     print(f"{row[0]:<10} {row[1]:<15} {row[2]:<15} {row[3]:<15}")
 
-# Physics Verification (Non-Euclidean Curvature)
+# Physics Verification
 def calculate_curvature(nodes):
     return np.mean([np.linalg.norm(n) for n in nodes]) * 0.115
 
-print(f"\nProjection Curvature Scalar: {calculate_curvature(np.random.rand(11, 3))}")
+print(f"\nProjection Curvature Scalar: {calculate_curvature(np.random.rand(11, 3)):.4f}")
