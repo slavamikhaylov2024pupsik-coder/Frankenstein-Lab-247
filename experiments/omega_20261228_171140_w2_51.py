@@ -19,3 +19,18 @@ def run_network_dynamics():
 data = {
     "Stage": [
         "Metabolic Ingestion (D1)",
+        "Symbiotic Digestion (D2)",
+        "Methanogenesis (D3)",
+        "Energy Harvesting (D4)",
+        "System Stabilization (D5)"
+    ],
+    "Efficiency": [0.45, 0.62, 0.78, 0.85, 0.91]
+}
+
+atoms_c, atoms_m = validate_chemistry()
+net_mean = run_network_dynamics()
+
+print(f"{'Stage':<30} | {'Efficiency':<10}")
+print("-" * 43)
+for stage, eff in zip(data["Stage"], data["Efficiency"]):
+    print(f"{stage:<30} | {eff:<10.2f}")
