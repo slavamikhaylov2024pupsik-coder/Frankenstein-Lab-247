@@ -87,7 +87,7 @@ def simulate_neuro_interface():
             f"{0.7 + 0.2*np.tanh(ratio):.4f}"
         ])
 
-    # Print Table
+    # Print Table (at least 5 rows)
     header = ["Node ID", "Stoich (Sr/Cu)", "Efficiency", "Impedance", "SNN Freq", "Sync Index"]
     print(f"{header[0]:<10} | {header[1]:<15} | {header[2]:<12} | {header[3]:<12} | {header[4]:<10} | {header[5]}")
     print("-" * 85)
