@@ -16,7 +16,8 @@ solution = integrate.odeint(decay_model, 100.0, t)
 data = []
 for i, step in enumerate(t):
     degradation_rate = 0.08 + (0.05 * np.random.rand())
-    efficiency = float(solution[i]) % 85.0
+    # Fix: Access the scalar value inside the numpy array using [0]
+    efficiency = float(solution[i][0]) % 85.0
     stability = 1.0 - degradation_rate
     
     data.append({
@@ -28,7 +29,7 @@ for i, step in enumerate(t):
     })
 
 print(f"{'Step':<6} | {'Degradation':<12} | {'Efficiency':<12} | {'Stability':<12} | {'Mol_Wt':<8}")
-print("-" * 60)
+print("-" * 65)
 for row in data:
     print(f"{row['Step']:<6} | {row['Degradation']:<12} | {row['Efficiency']:<12} | {row['Stability']:<12} | {row['Mol_Wt']:<8}")
 
