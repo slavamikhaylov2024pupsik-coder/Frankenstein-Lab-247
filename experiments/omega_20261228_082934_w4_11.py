@@ -1,8 +1,10 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV
 from rdkit import Chem
 
 def simulate_neural_filter():
+    brian2.prefs.codegen.target = 'numpy'
     tau = 10*ms
     eqs = '''
     dv/dt = (-(v-10*mV) + I)/tau : volt
@@ -12,7 +14,7 @@ def simulate_neural_filter():
     G.I = [15, 25] * mV
     mon = SpikeMonitor(G)
     run(100*ms)
-    return mon.num_spikes
+    return list(mon.num_spikes)
 
 def get_polymer_smiles():
     mol = Chem.MolFromSmiles('CC(C)CC(C)C=C(C)C')
