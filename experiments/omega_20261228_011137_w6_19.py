@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import networkx as nx
 from scipy.integrate import solve_ivp
 
@@ -14,19 +13,23 @@ for i, s in enumerate(smiles_list):
     logp = Descriptors.MolLogP(m)
     mol_data.append((i+1, s, round(mw, 2), round(logp, 2)))
 
-# 2. Spiking Neural Network Simulation (Brian2)
-defaultclock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I) / tau) : 1 (unless refractory)
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 1', reset='v = 0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-group.I = 'sin(i * 0.1 + t * 20) * 2 + 2'
-spikemon = SpikeMonitor(group)
+# 2. Spiking Neural Network Simulation (Pure NumPy approximation instead of brian2)
+np.random.seed(42)
+num_steps = 50
+num_neurons = 100
+v = np.random.rand(num_neurons)
+tau = 10.0
+dt = 0.1
+spikes_count_total = 0
 
-run(50 * ms)
+for t_step in range(num_steps):
+    t = t_step * dt
+    I = np.sin(np.arange(num_neurons) * 0.1 + t * 20) * 2 + 2
+    dv = ((-v + I) / tau) * dt
+    v += dv
+    spiked = v > 1.0
+    spikes_count_total += np.sum(spiked)
+    v[spiked] = 0.0
 
 # 3. 11.5D Tensor-to-3D Engineering Mapping (Physics Model)
 def iva_tensor_flow(t, y):
@@ -42,7 +45,7 @@ for idx in range(6):
     efficiency = float(85.0 + (idx * 1.5)) # strictly < 95%
     power_mw = float(12.4 + idx * 2.1)
     latency_ns = float(45.2 - idx * 1.8)
-    spikes_count = int(spikemon.num_spikes / 6 + idx)
+    spikes_count = int(spikes_count_total / 6 + idx)
     tensor_flux = float(sol.y[0][idx])
     
     results.append((node_id, round(efficiency, 2), round(power_mw, 2), round(latency_ns, 2), spikes_count, round(tensor_flux, 4)))
