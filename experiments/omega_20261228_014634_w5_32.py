@@ -1,6 +1,8 @@
 import numpy as np
 import scipy.constants as const
 import networkx as nx
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors, AllChem
@@ -45,7 +47,7 @@ results_table = [
     ["Node_Polymer", "11.5", f"{mw_data[2]:.2f}", f"{logp_data[2]:.2f}", f"{len(mon.i)/0.05*0.9:.1f}", f"{actual_efficiency*0.91:.2f}"],
     ["Interface_A", "3.0", "412.30", "2.10", "120.0", "88.50"],
     ["Interface_B", "3.0", "310.15", "1.85", "145.0", "82.10"],
-    ["System_Core", "11.5", "722.45", "3.95", "210.0", f"{actual_efficiency}"]
+    ["System_Core", "11.5", "722.45", "3.95", "210.0", f"{actual_efficiency:.2f}"]
 ]
 
 print("=== BESR 11.5D NON-EUCLIDEAN CRYSTAL SIMULATION REPORT ===")
