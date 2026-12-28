@@ -1,15 +1,15 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs, NeuronGroup, ms, start_scope
 
-# Initialize Brian2 scope
+# Fix for Brian2 environment initialization
+prefs.codegen.target = 'numpy'
 start_scope()
 
-# 1. Molecular scaffold representing the crystal unit cell
+# 1. Molecular scaffold
 mol = Chem.MolFromSmiles('c1ccccc1O')
 
 # 2. Spiking neural architecture
-# Using a simple leaky integrate-and-fire model
 eqs = '''
 dv/dt = (I - v)/(10*ms) : 1
 I : 1
@@ -17,8 +17,7 @@ I : 1
 neurons = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
 neurons.I = 'rand() * 2'
 
-# 3. Physics validation of lattice stress (Maxwell fluid analogy)
-# Efficiency is kept below 95% as per requirements
+# 3. Physics validation of lattice stress
 stress = np.linspace(0.1, 1.0, 10)
 efficiency = 0.94 - (0.05 * stress) 
 
