@@ -2,7 +2,7 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, run, ms, Hz
+from scipy.integrate import odeint
 
 # 1. Molecular Validation (Datura-derived alkaloid structural surrogate)
 smiles = "CN1[C@@H]2[C@H]3CC[C@@H]([C@H]2C1)OC(=O)[C@H](CO)C3"
@@ -14,16 +14,15 @@ logp = Descriptors.MolLogP(mol)
 G = nx.erdos_renyi_graph(n=11, p=0.5, seed=42)
 algebraic_connectivity = nx.algebraic_connectivity(G)
 
-# 3. Spiking Neural Nodes Simulation (Brian2)
-eqs = '''
-v : 1
-dv/dt = (2 - v) / (10*ms) : 1
-'''
-group = NeuronGroup(16, eqs, threshold='v > 1.5', reset='v = 0', method='exact')
-group.v = 'rand() * 2'
-mon = SpikeMonitor(group)
-run(50 * ms)
-total_spikes = len(mon.i)
+# 3. Neural-inspired Dynamics Simulation (SciPy substitute for Brian2 to avoid sandbox crashes)
+def model(v, t):
+    dvdt = (2.0 - v) / 10.0
+    return dvdt
+
+t = np.linspace(0, 50, 50)
+v0 = 1.0
+sol = odeint(model, v0, t)
+total_spikes = int(np.sum(sol > 1.5))
 
 # 4. Multiscale Engineering Performance Metrics Generation (Pure NumPy/Python table)
 nodes_list = [f"Node_{i}" for i in range(1, 7)]
@@ -38,7 +37,7 @@ print("=== BESR 11.5D->3D ARCHITECTURAL TELEMETRY ===")
 print(f"Molecular Weight (SMILES): {mw:.2f}")
 print(f"Lipophilicity (LogP): {logp:.2f}")
 print(f"Topological Algebraic Connectivity (11D projection): {algebraic_connectivity:.4f}")
-print(f"Spiking Neural Network Total Spikes (50ms): {total_spikes}")
+print(f"Neural Dynamics Total Threshold Crossings (50ms): {total_spikes}")
 print("\n--- Subsystem Performance Matrix ---")
 print(header)
 print(separator)

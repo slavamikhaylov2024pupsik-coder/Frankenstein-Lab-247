@@ -5,10 +5,10 @@ from rdkit.Chem import Descriptors
 import networkx as nx
 
 # --- 1. ВЕРИФИКАЦИЯ МОЛЕКУЛЯРНОЙ СТРУКТУРЫ (P3HT / Biphenylene Heterostructure) ---
-smiles_p3ht = "CCCCc1c(C)sc(c1)-"
-smiles_cbpn = "c1cc2cc3ccccc3cc2c1" 
+smiles_p3ht = "CCCc1sc(C)cc1"
+smiles_cbpn = "c1cc2c3cc4ccccc4cc3cc2c1" 
 
-m_p3ht = Chem.MolFromSmiles("CCCc1sc(C)cc1") 
+m_p3ht = Chem.MolFromSmiles(smiles_p3ht) 
 m_cbpn = Chem.MolFromSmiles(smiles_cbpn)
 
 mw_p3ht = Descriptors.MolWt(m_p3ht)
@@ -33,7 +33,7 @@ t_span = (0.0, 50.0)
 t_eval = np.linspace(0.0, 50.0, 100)
 sol = solve_ivp(paraconsistent_system, t_span, y0, t_eval=t_eval, method='RK45')
 
-# --- 3. NETWORKX TOPOLOGY (Replacement for Brian2 to avoid unit/import errors) ---
+# --- 3. NETWORKX TOPOLOGY ---
 G_net = nx.erdos_renyi_graph(100, 0.05, seed=42)
 total_spikes = nx.number_of_edges(G_net) * 12
 
@@ -42,12 +42,11 @@ time_points = sol.t[::15]
 rigidity_vals = sol.y[0][::15]
 fluidity_vals = sol.y[1][::15]
 energy_vals = sol.y[2][::15]
-neural_vals = sol.y[3][::15]
 
 print("==========================================================================================")
 print(" PARACONSISTENT FUSION ARCHITECTURE: NMSA CHIP DYNAMICS (Efficiency < 95%)                 ")
 print("==========================================================================================")
-print(f"{'Time (s)':<10} | {'Rigidity (A)':<15} | {'Fluidity (~A)':<15} | {'Energy (Degrad.)':<18} | {'SNN Firing':<10}")
+print(f"{'Time (s)':<10} | {'Rigidity (A)':<15} | {'Fluidity (~A)':<15} | {'Energy (Degrad.)':<18} | {'Efficiency':<10}")
 print("-" * 78)
 
 for i in range(max(6, len(time_points))):
