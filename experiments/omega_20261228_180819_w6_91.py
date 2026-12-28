@@ -3,13 +3,13 @@ from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Molecular scaffold for the synapse
+# 1. Molecular scaffold
 smiles = "CCCCC(CC)C=C"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
 # 2. Spiking Neural Network
-# Using explicit units to prevent Brian2 initialization errors
+# Resetting scope to ensure clean initialization
 start_scope()
 eqs = '''
 dv/dt = (-(v - E_leak) + I + noise*xi*tau**-0.5)/tau : volt
