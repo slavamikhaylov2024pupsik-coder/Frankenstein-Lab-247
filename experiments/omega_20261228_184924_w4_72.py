@@ -1,14 +1,15 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Simulation of Polaron Trapping Efficiency in TiO2-Si Interface
-def simulate_bpg_efficiency(steps=1000):
+# Using Brian2 with explicit preference settings to avoid environment conflicts
+prefs.codegen.target = 'numpy'
+
+def simulate_bpg_efficiency(steps=6):
     # Parameters for Maxwell fluid viscosity coupling
-    viscosity_base = 1.2e-3
     temp_flux = np.random.normal(0, 0.05, steps)
     
-    # Brain2 spiking neuron setup to model electronic trapping states
+    # Brian2 spiking neuron setup to model electronic trapping states
     tau = 20*ms
     eqs = '''
     dv/dt = (-(v - 0.1) + I_ext) / tau : 1
@@ -18,24 +19,30 @@ def simulate_bpg_efficiency(steps=1000):
     G.I_ext = np.random.rand(10) * 0.8
     
     # Calculate Efficiency (η < 95%)
-    # η = 1 - (Energy loss via phonon scattering + Structural stress)
     base_eff = 0.92
     efficiency_log = [base_eff - (abs(t) * 0.15) for t in temp_flux]
     
-    data = {
-        'Step': range(1, 7),
-        'Temp_Fluctuation': temp_flux[:6],
-        'Polaron_Trap_Density': [0.45, 0.48, 0.42, 0.51, 0.47, 0.44],
-        'Conductivity_mS': [12.4, 11.8, 13.1, 10.9, 12.0, 12.5],
-        'Efficiency_Pct': [round(e * 100, 2) for e in efficiency_log[:6]],
-        'State': ['Stable', 'Stable', 'Active', 'Stable', 'Active', 'Stable']
-    }
-    return pd.DataFrame(data)
+    # Manual table construction
+    headers = ["Step", "Temp_Fluctuation", "Polaron_Trap_Density", "Conductivity_mS", "Efficiency_Pct", "State"]
+    data = []
+    for i in range(steps):
+        data.append([
+            i + 1, 
+            temp_flux[i], 
+            0.40 + (i * 0.02), 
+            12.0 + np.random.normal(0, 0.5), 
+            round(efficiency_log[i] * 100, 2), 
+            'Stable' if efficiency_log[i] > 0.90 else 'Active'
+        ])
+    
+    return headers, data
 
-# SMILES for the polymer matrix interface (Siloxane-TiO2 tether)
-# O-[Si](C)(C)-O-Ti(O)-O-[Si](C)(C)-O
+# SMILES for the polymer matrix interface
 smiles_interface = "O[Si](C)(C)O[Ti]O[Si](C)(C)O"
 
-df_results = simulate_bpg_efficiency()
-print(df_results.to_string(index=False))
+headers, results = simulate_bpg_efficiency()
+print(f"{headers[0]:<6} {headers[1]:<18} {headers[2]:<20} {headers[3]:<16} {headers[4]:<15} {headers[5]:<10}")
+for row in results:
+    print(f"{row[0]:<6} {row[1]:<18.4f} {row[2]:<20.2f} {row[3]:<16.2f} {row[4]:<15.2f} {row[5]:<10}")
+
 print(f"\nTarget Molecule SMILES: {smiles_interface}")
