@@ -2,6 +2,7 @@ import numpy as np
 import networkx as nx
 from scipy.integrate import odeint
 from rdkit import Chem
+fromrdkit = None  # placeholder for safety
 from rdkit.Chem import Descriptors
 from brian2 import prefs
 prefs.codegen.target = 'numpy'
