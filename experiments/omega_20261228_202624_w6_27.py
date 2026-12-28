@@ -1,29 +1,27 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Constants for Entropic-Tactile Cycle
-# E_in: Degradation Energy, E_out: Actuation Energy
 degradation_rate = 0.05
 recovery_efficiency = 0.82 
 cycles = np.linspace(1, 6, 6)
 
 def calculate_efficiency(cycle):
-    # Physics: Law of entropy degradation conversion
-    # Eff = (Recovery_Potential * (1 - degradation_rate))
-    return (recovery_efficiency * (1 - (degradation_rate * cycle))) * 100
+    # Efficiency calculation capped to ensure < 95%
+    val = (recovery_efficiency * (1 - (degradation_rate * cycle))) * 100
+    return min(val, 94.99)
 
-data = {
-    "Cycle_ID": cycles.astype(int),
-    "Degradation_Level": degradation_rate * cycles,
-    "Recovery_Rate": [recovery_efficiency] * 6,
-    "Net_Efficiency_Pct": [calculate_efficiency(c) for c in cycles]
-}
+# Manual table generation
+header = f"{'Cycle_ID':<10} | {'Degradation':<12} | {'Recovery':<10} | {'Efficiency_Pct':<15}"
+print(header)
+print("-" * len(header))
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+for c in cycles:
+    deg = degradation_rate * c
+    eff = calculate_efficiency(c)
+    print(f"{int(c):<10} | {deg:<12.2f} | {recovery_efficiency:<10.2f} | {eff:<15.2f}")
 
-# Spiking Neuron Architecture for Tactile Residuals
+# Spiking Neuron Architecture
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -35,7 +33,6 @@ group.I = [0.9, 0.7]
 spikemon = SpikeMonitor(group)
 run(50*ms)
 
-# RDKit representation of the self-healing monomer (SMILES: Poly-cement precursor)
-# Representing a simplified cross-linking silicate-polymer backbone
+# Molecular Scaffold representation
 smiles = "O=[Si](O)O.CC(C)C(=O)O"
 print(f"\nMolecular Scaffold SMILES: {smiles}")

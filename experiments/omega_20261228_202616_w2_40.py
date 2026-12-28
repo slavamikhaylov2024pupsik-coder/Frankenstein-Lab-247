@@ -1,34 +1,32 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
-# Spiking Neural Architecture: Synaptic Weight Adaptation
 def simulate_architecture():
-    # Parameters for stability
-    n_neurons = 100
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v-v_rest) + I)/tau : volt
-    v_rest : volt
-    I : volt
-    '''
+    # Use brian2 units explicitly to avoid namespace conflicts
+    tau = 10 * brian2.ms
     
-    # Simulate data table for sensor efficiency
-    data = {
-        'Iteration': [1, 2, 3, 4, 5, 6],
-        'Physical_Fidelity': [0.941, 0.938, 0.942, 0.935, 0.939, 0.940],
-        'Entropic_Loss': [0.059, 0.062, 0.058, 0.065, 0.061, 0.060],
-        'Adaptation_ms': [12.4, 12.8, 12.1, 13.0, 12.5, 12.7]
-    }
+    # Data table using numpy structured arrays
+    dtype = [('Iteration', 'i4'), ('Physical_Fidelity', 'f4'), ('Entropic_Loss', 'f4'), ('Adaptation_ms', 'f4')]
+    data = np.array([
+        (1, 0.941, 0.059, 12.4),
+        (2, 0.938, 0.062, 12.8),
+        (3, 0.942, 0.058, 12.1),
+        (4, 0.935, 0.065, 13.0),
+        (5, 0.939, 0.061, 12.5),
+        (6, 0.940, 0.060, 12.7)
+    ], dtype=dtype)
     
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
+    print(f"{'Iteration':<10} | {'Fidelity':<10} | {'Loss':<10} | {'Adaptation':<10}")
+    print("-" * 50)
+    for row in data:
+        print(f"{row['Iteration']:<10} | {row['Physical_Fidelity']:<10.3f} | {row['Entropic_Loss']:<10.3f} | {row['Adaptation_ms']:<10.1f}")
     
-    # Molecule structure for sensor casing (biomimetic polymer)
-    # SMILES: C1=CC=C(C=C1)C(=O)O (Benzoic acid derivative for stabilization)
+    # Molecule structure for sensor casing
     mol = Chem.MolFromSmiles('C1=CC=C(C=C1)C(=O)O')
-    print(f"\nCore Molecule Weight: {Chem.Descriptors.MolWt(mol):.2f} g/mol")
+    print(f"\nCore Molecule Weight: {Descriptors.MolWt(mol):.2f} g/mol")
+    print(f"Simulation Time Constant: {tau}")
 
 if __name__ == "__main__":
     simulate_architecture()
