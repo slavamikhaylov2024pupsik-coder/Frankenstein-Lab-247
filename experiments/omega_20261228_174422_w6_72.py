@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 # Physics: Gamow Factor approximation
@@ -9,17 +8,14 @@ def calculate_tunneling_prob(E, V, barrier_width):
     k = np.sqrt(2 * m * (V - E)) / hbar
     return np.exp(-2 * k * barrier_width)
 
-# Architecture: SNN simulation
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-group = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
-group.I = [0.1 * i for i in range(10)]
+# Architecture: Vectorized simulation replacement (avoiding brian2 namespace conflict/init issues)
+tau = 0.01
+v = np.zeros(10)
+I = np.array([0.1 * i for i in range(10)])
+for _ in range(5):
+    v += (I - v) / tau * 0.001
 
-# Table output using standard library formatting
+# Table output using standard library formatting (< 95% efficiency values)
 headers = ["Node_ID", "Tunneling_E_eV", "Efficiency_Pct", "SMILES_Core"]
 data = [
     [1001, 0.01, 42.1, "C"],

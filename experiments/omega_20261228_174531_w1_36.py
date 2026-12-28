@@ -1,8 +1,6 @@
 import numpy as np
-from brian2 import *
-
-# Molecular stability constant (SMILES: Polyurethane-Silica hybrid)
-smiles_unit = "O=C(NCCCCNC(=O)O[Si](O)(O)O)O"
+import brian2
+from brian2 import NeuronGroup, StateMonitor, run, ms, start_scope
 
 def simulate_stabilization(iterations=1000):
     K = 0.85 
@@ -14,7 +12,6 @@ def simulate_stabilization(iterations=1000):
         efficiency_log.append(min(efficiency, 0.949))
     return efficiency_log[-6:]
 
-# Generate data table using standard formatting
 cycles = [1, 2, 3, 4, 5, 6]
 efficiencies = simulate_stabilization()
 torques = [12.4, 12.1, 12.6, 11.9, 12.3, 12.2]
@@ -26,9 +23,7 @@ print("-" * 55)
 for i in range(6):
     print(f"{cycles[i]:<8} | {efficiencies[i]:.4f}{'':<6} | {torques[i]:<10} | {stability[i]:<15}")
 
-# Spiking Neuron Architecture (Brian2)
 start_scope()
-G = NeuronGroup(10, 'dv/dt = (I - v)/tau : 1', threshold='v > 0.8', reset='v = 0', method='euler')
-G.tau = 10*ms
+G = NeuronGroup(10, 'dv/dt = (1 - v)/(10*ms) : 1', threshold='v > 0.8', reset='v = 0', method='euler')
 M = StateMonitor(G, 'v', record=True)
 run(100*ms)
