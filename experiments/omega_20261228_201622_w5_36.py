@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -10,6 +11,7 @@ mol_weight = Descriptors.MolWt(mol)
 
 # 2. Spiking Node Dynamics
 def simulate_spikes(num_neurons=11, duration=100*ms):
+    brian2.defaultclock.dt = 0.1*ms
     tau = 20*ms
     eqs = '''
     dv/dt = (1 - v)/tau : 1
@@ -17,13 +19,13 @@ def simulate_spikes(num_neurons=11, duration=100*ms):
     G = NeuronGroup(num_neurons, eqs, threshold='v>0.8', reset='v=0', method='exact')
     G.v = 'rand()'
     M = SpikeMonitor(G)
-    run(duration)
+    run(duration, report=None)
     return len(M.t)
 
 # 3. Physics Simulation
 def calculate_efficiency(iterations):
-    base_eff = 0.95
-    entropy_loss = np.log1p(iterations / 1e6) * 0.05
+    base_eff = 0.94
+    entropy_loss = np.log1p(iterations / 1e6) * 0.02
     return base_eff - entropy_loss
 
 iterations = [1e5, 5e5, 1e6, 1.2e6, 1.5e6, 1.8e6]
