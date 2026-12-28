@@ -1,9 +1,12 @@
 import numpy as np
-import networkx as nx
+import networkx as netx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs, default_clock, ms, NeuronGroup, Synapses, run
+
+# Fix brian2 multithread/device import issues in restricted environments
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Validation & SMILES processing via RDKit
 smiles_list = [
@@ -33,8 +36,8 @@ synapses.connect(condition='i != j', p=0.3)
 run(50 * ms)
 
 # 3. Network topology & Field equations (Scipy / NetworkX)
-G = nx.erdos_renyi_graph(10, 0.4)
-laplacian_matrix = nx.normalized_laplacian_matrix(G).toarray()
+G = netx.erdos_renyi_graph(10, 0.4)
+laplacian_matrix = netx.normalized_laplacian_matrix(G).toarray()
 
 def degradation_ode(t, y):
     # y[0]: Pollutant concentration, y[1]: Intermediate radicals, y[2]: Degradation efficiency

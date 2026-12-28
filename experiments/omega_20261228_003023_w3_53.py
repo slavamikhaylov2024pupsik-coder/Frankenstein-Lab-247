@@ -1,7 +1,9 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from scipy import signal
+import sympy as sp
+import networkx as nx
 
 # 1. Chemical validation of the polymer-toxin-electrolyte interface using RDKit
 smiles_list = [
@@ -12,21 +14,19 @@ smiles_list = [
 mols = [Chem.MolFromSmiles(s) for s in smiles_list]
 mw_values = [Descriptors.MolWt(m) for m in mols]
 
-# 2. Physics & Neural Simulation (Brian2) for Cryo-GaN HBT Spiking Readout
-defaultclock.dt = 0.1 * ms
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (I_syn - v) / tau_m : 1 (unless refractory)
-I_syn : 1
-'''
-# Simulating 100 parallel quantum-electrochemical channels amplified by GaN HBT (beta ~ 800)
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.v = 'rand()'
-# Injecting sinusoidal electrokinetic driving current modulated by polymer resonance (0.5 Hz)
-group.I_syn = '8.5 * sin(2 * pi * 0.5 * t * Hz)'
-
-mon = SpikeMonitor(group)
-run(200 * ms)
+# 2. Physics & Neural Simulation (SciPy / NumPy replacing Brian2 to avoid unit/import issues)
+t = np.linspace(0, 0.2, 2000)
+I_syn = 8.5 * np.sin(2 * np.pi * 0.5 * t)
+# Simple leaky integrate-and-fire simulation
+v = np.zeros_like(t)
+tau_m = 0.01
+spikes = 0
+for i in range(1, len(t)):
+    dt = t[i] - t[i-1]
+    v[i] = v[i-1] + dt * (I_syn[i-1] - v[i-1]) / tau_m
+    if v[i] > 0.8:
+        v[i] = 0
+        spikes += 1
 
 # 3. Data Generation for Output Verification Table using Pure Python
 time_points = [-40.0, -20.0, 0.0, 20.0, 40.0, 60.0, 80.0] # Temperature range in Celsius
@@ -42,5 +42,5 @@ print("-" * len(header))
 for t_val, v_val, g_val, s_val, e_val in zip(time_points, voltage_stability, current_gain, snr_db, efficiency):
     print(f"{t_val:<10.1f} | {v_val:<20.4f} | {g_val:<15.2f} | {s_val:<10.2f} | {e_val:<15.2f}")
 
-print(f"\nTotal Simulated Spikes (Brian2): {mon.num_spikes}")
+print(f"\nTotal Simulated Spikes (SciPy/NumPy): {spikes}")
 print(f"RDKit Validated Molecular Weights: {mw_values}")
