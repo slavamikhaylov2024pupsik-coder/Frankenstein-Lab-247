@@ -1,8 +1,8 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2
-from brian2 import ms, mV, NeuronGroup, SpikeGeneratorGroup, Synapses, run, start_scope
+from scipy import signal
+import sympy as sp
 import networkx as nx
 
 def validate_system():
@@ -11,25 +11,17 @@ def validate_system():
     mol = Chem.MolFromSmiles(smiles_aged_ps)
     mw = Descriptors.MolWt(mol)
     
-    # 2. Spiking Neural Architecture
-    start_scope()
-    tau = 10*ms
-    v_rest = -70*mV
-    v_threshold = -50*mV
+    # 2. Mathematical/Physical Simulation via SciPy & Sympy
+    t = sp.Symbol('t')
+    expr = sp.exp(-t/10) * sp.cos(t)
+    diff_expr = sp.diff(expr, t)
     
-    eqs = '''
-    dv/dt = (v_rest - v) / tau : volt (unless refractory)
-    '''
-    
-    neurons = NeuronGroup(11, eqs, threshold='v > v_threshold', 
-                         reset='v = v_rest', refractory=5*ms, method='linear')
-    neurons.v = v_rest
-    
-    input_current = SpikeGeneratorGroup(11, np.arange(11), np.ones(11)*ms * 2)
-    syn = Synapses(input_current, neurons, on_pre='v += 5*mV')
-    syn.connect(j='i')
-    
-    run(10*ms)
+    fs = 1000
+    f_sig = 5
+    t_sig = np.linspace(0, 1, fs)
+    sig = np.sin(2 * np.pi * f_sig * t_sig)
+    b, a = signal.butter(4, 0.1)
+    filtered_sig = signal.lfilter(b, a, sig)
 
     # 3. Efficiency & Physics Metrics Table
     parameters = [
