@@ -4,6 +4,8 @@ from rdkit import Chem
 from scipy.stats import entropy
 
 # 1. Spiking Neural Architecture
+# Using explicit namespace to avoid import conflicts
+prefs.codegen.target = 'numpy'
 tau = 10*ms
 eqs = '''
 dv/dt = (-(v - (-70*mV)) + 10*mV)/tau : volt
@@ -16,7 +18,7 @@ smiles_list = ["C1=CC=CC=C1", "N1=CC=CC=C1", "S1=CC=CC=C1", "O1=CC=CC=C1", "C1=C
 mols = [Chem.MolFromSmiles(s) for s in smiles_list]
 weights = [mol.GetNumAtoms() for mol in mols]
 
-# 3. Efficiency Simulation Table (Manual formatting to avoid pandas)
+# 3. Efficiency Simulation Table
 headers = ["Iter", "Fire_Hz", "Stability", "Synth_Eff", "Entropy"]
 rows = [
     [1, 42.5, 0.88, 0.912, 0.12],
