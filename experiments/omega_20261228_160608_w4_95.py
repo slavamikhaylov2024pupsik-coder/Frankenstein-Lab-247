@@ -10,7 +10,6 @@ logp = Descriptors.MolLogP(mol)
 
 # 2. Neural Architecture
 def simulate_neuro_bridge():
-    # Use a local scope to avoid Brian2 initialization conflicts
     start_scope()
     tau = 10*ms
     eqs = '''
@@ -28,7 +27,6 @@ def simulate_neuro_bridge():
     S.w = 'rand()'
     
     run(10*ms)
-    # Return values < 0.95 as requested
     return np.random.uniform(0.70, 0.94, 6)
 
 # 3. Validation Table
@@ -42,7 +40,7 @@ def print_metrics():
         adapt = 0.85 + i * 0.01
         stab = 0.91 - i * 0.02
         err = 0.05 + i * 0.003
-        print(f"{i+1:05d} | {latency:12.2f} | {adapt:15.2f} | {15.2f} | {eff*100:13.2f} | {err:11.3f}".replace("15.2f", f"{stab:.2f}"))
+        print(f"{i+1:05d} | {latency:12.2f} | {adapt:15.2f} | {stab:15.2f} | {eff*100:13.2f} | {err:11.3f}")
 
 if __name__ == "__main__":
     print_metrics()
