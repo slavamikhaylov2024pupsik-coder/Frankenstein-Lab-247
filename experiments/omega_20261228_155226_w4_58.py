@@ -1,5 +1,6 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, start_scope
 from rdkit import Chem
 
 # Spiking Neural Network for SE(3)-Equivariant control
@@ -23,7 +24,7 @@ strains = np.linspace(0.01, 0.1, 6)
 effs = [calculate_efficiency(s) for s in strains]
 flux = [100 * (1 - e) for e in effs]
 
-# Manual table printing to avoid pandas dependency
+# Manual table printing
 headers = ["Strain_Idx", "Strain", "Anisotropy", "Recovery", "Loss", "Stability"]
 data = [
     [1, 0.01, 0.015, effs[0]*100, flux[0], 0.98],
