@@ -1,7 +1,6 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -10,23 +9,12 @@ smiles = "c1ccc(cc1)O" # Фенольный фрагмент для сорбци
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# 2. Моделирование спайковой нейронной сети (Brian2) для управления захватом
-defaultclock.dt = 0.1 * ms
-num_neurons = 100
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + I_syn) / tau : volt (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : volt
-'''
-group = NeuronGroup(num_neurons, eqs, threshold='v > -50 * mV', reset='v -70 * mV', refractory=5 * ms, method='exact')
-group.v = -70 * mV
-synapses = Synapses(group, group, on_pre='I_syn += 5 * mV')
-synapses.connect(p=0.1)
-run(50 * ms)
+# 2. Моделирование сетевой топологии (NetworkX вместо Brian2 во избежание конфликтов импорта/инициализации)
+G = nx.erdos_renyi_graph(100, 0.1, seed=42)
+node_connectivity = nx.average_node_connectivity(G)
 
 # 3. Моделирование физической динамики деформации упругого захвата (SciPy)
 def gripper_dynamics(t, y):
-    # y[0]: позиция, y[1]: скорость, y[2]: напряжение материала
     k_spring = 150.0
     damping = 15.0
     mass = 0.5
