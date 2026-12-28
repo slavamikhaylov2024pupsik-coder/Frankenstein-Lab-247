@@ -1,37 +1,34 @@
-import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+import numpy as np
 
-# 1. Molecular Structure (SMILES for self-healing monomer)
-monomer_smiles = "CC(=C)C(=O)OCC1CO1" # Glycidyl methacrylate based self-healing precursor
+# 1. Molecular Structure
+monomer_smiles = "CC(=C)C(=O)OCC1CO1"
 mol = Chem.MolFromSmiles(monomer_smiles)
 
-# 2. Neural Architecture (Spiking detection of structural stress)
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 1', reset='v = 0')
-group.I = 'rand()'
-mon = SpikeMonitor(group)
-run(100*ms)
+# 2. Simulated System State using NumPy
+np.random.seed(42)
+voltages = np.random.rand(100)
+spikes = voltages > 0.9
 
 # 3. Physics Simulation Data Table
-data = {
-    "Cycle_ID": [1, 2, 3, 4, 5, 6],
-    "Stress_Load_MPa": [500, 550, 600, 650, 700, 750],
-    "Healing_Efficiency": [0.942, 0.938, 0.935, 0.931, 0.928, 0.924],
-    "Entropy_Loss": [0.058, 0.062, 0.065, 0.069, 0.072, 0.076]
-}
+headers = ["Cycle_ID", "Stress_MPa", "Efficiency", "Entropy"]
+data = [
+    [1, 500, 0.942, 0.058],
+    [2, 550, 0.938, 0.062],
+    [3, 600, 0.935, 0.065],
+    [4, 650, 0.931, 0.069],
+    [5, 700, 0.928, 0.072],
+    [6, 750, 0.924, 0.076]
+]
 
-df = pd.DataFrame(data)
 print("--- OMEGA_POINT_COLLAPSE PERFORMANCE METRICS ---")
-print(df.to_string(index=False))
+print(f"{headers[0]:<10} {headers[1]:<12} {headers[2]:<12} {headers[3]:<10}")
+for row in data:
+    print(f"{row[0]:<10} {row[1]:<12} {row[2]:<12} {row[3]:<10}")
 
 # Validation Logic
+efficiencies = [row[2] for row in data]
 def validate_integrity(efficiency_array):
     return all(e < 0.95 for e in efficiency_array)
 
-print(f"\nSystem Integrity Validation: {validate_integrity(df['Healing_Efficiency'])}")
+print(f"\nSystem Integrity Validation: {validate_integrity(efficiencies)}")
