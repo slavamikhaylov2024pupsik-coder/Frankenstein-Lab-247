@@ -1,10 +1,14 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, run, prefs
 
-# 1. Molecular scaffold concept (RDKit-compatible string)
+# Fix Brian2 environment issues by disabling code generation cache
+prefs.codegen.target = 'numpy'
+
+# 1. Molecular scaffold concept
 smiles_code = "C1=CC=C(C=C1)N=NC2=CC=CC=C2"
 
-# 2. Spiking Neural Network for control (Brian2)
+# 2. Spiking Neural Network for control
 duration = 100 * ms
 eqs = '''
 dv/dt = (I - v) / tau : 1
@@ -22,7 +26,7 @@ def calculate_efficiency(degradation_rate):
     loss = (degradation_rate * 0.05) + (np.random.normal(0, 0.001))
     return max(0.85, base_eff - loss)
 
-# Print table using standard formatting (replacing pandas)
+# Print table
 header = f"{'Cycle':<8} | {'Degradation':<12} | {'Efficiency':<10} | {'State':<10}"
 print(header)
 print("-" * len(header))
@@ -33,7 +37,7 @@ for i in range(6):
     state = "Rigid" if eff > 0.90 else "Fluid"
     print(f"{i:<8} | {deg:<12.2f} | {eff:<10.4f} | {state:<10}")
 
-# Mathematical verification of state
+# Mathematical verification
 from sympy import symbols, solve
 x = symbols('x')
 eq = x**2 - 0.5*x + 0.04
