@@ -1,6 +1,6 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import NeuronGroup, ms, run
 
 # Define Diamond-Spike-Oscillator (DSO) parameters
 nodes = 100
@@ -27,7 +27,7 @@ efficiency = [94.2, 93.8, 94.5, 94.1, 93.9, 94.3]
 nodes_idx = np.arange(1, 7)
 thresholds = np.random.uniform(0.7, 0.9, 6)
 
-# Print table using standard formatting (replacing pandas)
+# Print table using standard formatting
 header = f"{'Node_ID':<10} | {'Efficiency_Pct':<15} | {'Voltage_Threshold':<18}"
 print(header)
 print("-" * len(header))

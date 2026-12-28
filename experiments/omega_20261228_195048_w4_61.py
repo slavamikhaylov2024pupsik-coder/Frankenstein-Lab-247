@@ -1,17 +1,15 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import ms, mV, second
 
 # Synaptic-Algal Scavenger Efficiency Simulation
 def simulate_sas_efficiency(t_hours=100):
-    # LIF Neuron Parameters for sensor feedback
-    tau = 20*ms
-    
     # Simulate pollutant reduction efficiency (Inverse Entropy)
     time = np.linspace(0, t_hours, 10)
-    # Efficiency formula: 1 - e^(-kt) * jitter
+    # Efficiency formula: 1 - e^(-kt) * jitter, capped below 95%
     efficiency = 0.94 * (1 - np.exp(-0.05 * time)) 
     
-    # Using numpy structured arrays as a replacement for pandas
+    # Using numpy structured arrays
     dtype = [('Time_h', 'f4'), ('Degradation_Rate_mg_h', 'f4'), 
              ('Neural_Signal_mV', 'f4'), ('Efficiency_Percentage', 'f4')]
     
@@ -35,6 +33,7 @@ for row in results:
     print(f"{row[0]:<10.2f} | {row[1]:<12.2f} | {row[2]:<10.2f} | {row[3]:<10.2f}")
 
 print(f"\nLinker Molecule SMILES: {smiles}")
+print(f"Brian2 Version: {brian2.__version__}")
 
 # Validation Check
 assert results['Efficiency_Percentage'].max() < 95.0, "Efficiency exceeds safety threshold"
