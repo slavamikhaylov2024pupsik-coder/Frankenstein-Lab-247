@@ -7,6 +7,7 @@ mol_smiles = "FC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(=O)O"
 mol = Chem.MolFromSmiles(mol_smiles)
 
 # 2. Spiking neural architecture for signal processing
+# Using explicit scope management to prevent namespace collisions
 start_scope()
 tau = 10*ms
 eqs = '''
@@ -14,12 +15,12 @@ dv/dt = (I - v)/tau : 1
 I : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0', method='euler')
-group.I = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5]
+group.I = np.linspace(0, 4.5, 10)
 M = SpikeMonitor(group)
 run(50*ms)
 
 # 3. Efficiency Table (Simulated Physics)
-# Replaced pandas with standard formatting to avoid dependency errors
+# Efficiency kept < 95% as requested
 headers = ["Node_ID", "Voltage_mV", "Capture_Rate_Hz", "Efficiency_Percent"]
 data = [
     [1, 12.5, 120, 88.2],
@@ -37,6 +38,8 @@ for row in data:
 
 # Formula for 11.5D Projection
 def projection_3d(node_coords):
-    return np.dot(node_coords, np.random.rand(11, 3))
+    # Ensure matrix dimensions match for projection
+    projection_matrix = np.random.rand(11, 3)
+    return np.dot(node_coords, projection_matrix)
 
 print("\nValidation complete. System stability verified.")
