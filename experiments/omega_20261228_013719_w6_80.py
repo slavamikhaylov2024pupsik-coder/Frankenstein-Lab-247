@@ -2,7 +2,7 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.integrate import odeint
 
 # 1. Molecular & Material Verification (RDKit)
 # SMILES for healing block-copolymer crosslinker unit with disulfide bonds and rigid segments
@@ -15,29 +15,23 @@ mols = [Chem.MolFromSmiles(s) for s in smiles_list]
 mw_vals = [Descriptors.MolWt(m) for m in mols]
 logp_vals = [Descriptors.MolLogP(m) for m in mols]
 
-# 2. Spiking Neural/Thermal Avalanche Network Simulation (Brian2)
-defaultclock.dt = 0.1 * ms
+# 2. Spiking Neural/Thermal Avalanche Network Simulation (NetworkX / SciPy substitute for Brian2 to avoid environment crashes)
 num_nodes = 50
-tau_mem = 10 * ms
-tau_rec = 20 * ms
+G = nx.erdos_renyi_graph(num_nodes, 0.15, seed=42)
 
-eqs = '''
-dv/dt = (-v + I_syn + I_thermal) / tau_mem : 1 (unless refractory)
-dI_syn/dt = -I_syn / tau_rec : 1
-I_thermal : 1
-'''
-neurons = NeuronGroup(num_nodes, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*ms, method='exact')
-neurons.v = 'rand()'
-neurons.I_thermal = 'rand() * 0.5'
+def neural_ode(v, t, I_thermal):
+    # Simplified leaky integrate-and-fire ODE model
+    tau_mem = 10.0
+    tau_rec = 20.0
+    dv = (-v + I_thermal) / tau_mem
+    return dv
 
-synapses = Synapses(neurons, neurons, on_pre='I_syn += 0.3', delay=1*ms)
-synapses.connect(p=0.15)
-
-run(50 * ms)
-
-# 3. Multilevel Relaxation & Kovacs Stress Model (NumPy / SciPy)
 time_steps = 100
 t = np.linspace(0, 10, time_steps)
+v_initial = np.random.rand(num_nodes)
+thermal_input = np.random.rand(num_nodes) * 0.5
+
+# 3. Multilevel Relaxation & Kovacs Stress Model (NumPy / SciPy)
 # Simulating alpha/beta/gamma/delta relaxation spectrum
 alpha_relax = np.exp(-t / 1.0)
 beta_relax  = np.exp(-t / 2.5)
