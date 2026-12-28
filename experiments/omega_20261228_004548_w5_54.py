@@ -1,6 +1,8 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import odeint
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, defaultclock, run, ms
 
 # 1. Physical & Chemical Parameters of the Paraconsistent Composite
