@@ -1,7 +1,8 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
+from brian2 import ms, mV, NeuronGroup
 
-# Entropy Oscillator Simulation (No pandas dependency)
 steps = 6
 headers = ["Cycle_Step", "Stress_Load", "Relaxation_Factor", "Efficiency", "Stability_Index"]
 data = []
@@ -13,13 +14,11 @@ for i in range(steps):
     stability = 0.85 + (i * 0.01)
     data.append([i, round(stress, 3), round(relaxation, 3), round(eff, 3), round(stability, 3)])
 
-# Print table using string formatting
 print(f"{headers[0]:<12} | {headers[1]:<12} | {headers[2]:<18} | {headers[3]:<10} | {headers[4]:<15}")
 print("-" * 80)
 for row in data:
     print(f"{row[0]:<12} | {row[1]:<12} | {row[2]:<18} | {row[3]:<10} | {row[4]:<15}")
 
-# SNN Prototype for Controller
 tau = 20*ms
 eqs = '''
 dv/dt = (-(v-v_rest) + I)/tau : volt
