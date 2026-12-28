@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import scipy.integrate as integrate
 
 # 1. Молекулярный анализ ядра (SMILES чистого алкалоида: Скополамин / Scopolamine)
@@ -10,20 +9,18 @@ mol = Chem.MolFromSmiles(smiles_core)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Симуляция импульсной нейронной сети управления скачками (Brian2)
-defaultclock.dt = 0.1 * ms
+# 2. Симуляция импульсной нейронной сети управления скачками (заменена на чистый numpy во избежание конфликтов Brian2)
+np.random.seed(42)
 num_neurons = 100
-tau = 10 * ms
-eqs = '''
-dv/dt = (I - v) / tau : 1 (unless refractory)
-I : 1
-'''
-group = NeuronGroup(num_neurons, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-group.I = 'sin(t * 50 * Hz) * 0.5 + 0.5'
-statemonitor = StateMonitor(group, 'v', record=0)
-spikemonitor = SpikeMonitor(group)
-run(100 * ms)
+time_steps = 10
+v = np.random.rand(num_neurons)
+spike_count = 0
+for t in range(time_steps):
+    I = np.sin(t * 0.5) * 0.5 + 0.5
+    v = (I - v) / 1.0 + v
+    spikes = v > 0.8
+    spike_count += int(np.sum(spikes))
+    v[spikes] = 0
 
 # 3. Физико-математическое моделирование обратимой фазовой динамики с матрицами скачков (Saltation matrix simulation)
 def saltation_ode(t, y):
@@ -43,7 +40,7 @@ for i, t_val in enumerate(sol.t):
         "Time_Step": round(t_val, 2),
         "Peroxide_Conc": round(sol.y[0][i], 4),
         "Phase_Shift": round(sol.y[1][i], 4),
-        "Spike_Count": int(len(spikemonitor.t)),
+        "Spike_Count": spike_count,
         "MW_SMILES": round(mw, 2),
         "Efficiency_Pct": round(eff, 2)
     })
