@@ -1,7 +1,10 @@
 import numpy as np
 import scipy.integrate as integrate
 import networkx as nx
-from brian2 import *
+from brian2 import prefs, start_scope, NeuronGroup, ms, run
+
+# Disable Brian2 code generation tools that cause subprocess crashes in restricted environments
+prefs.codegen.target = 'python'
 
 # 1. Параметрическое моделирование паранепротиворечивого цикла (Rigid/Fluid & Degradation-Powered)
 def paraconsistent_cycle_dynamics(y, t, alpha, beta_gain, gamma_deg):
