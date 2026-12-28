@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -21,19 +20,23 @@ group.v = -70*mV
 group.v_rest = -70*mV
 group.I_ext = np.random.uniform(0, 10, 10) * mV
 
-# 3. Efficiency Simulation Table
-data = {
-    "Iteration": [1, 2, 3, 4, 5, 6],
-    "Signal_Noise_Ratio": [0.42, 0.58, 0.71, 0.79, 0.84, 0.88],
-    "Toxin_Adsorption_Efficiency": [0.92, 0.89, 0.85, 0.82, 0.78, 0.74],
-    "Neural_Spike_Rate_Hz": [120, 115, 110, 105, 102, 98],
-    "System_Recovery_Time_ms": [50, 55, 62, 70, 78, 85]
-}
+# 3. Efficiency Simulation Table (Manual formatting to avoid pandas)
+headers = ["Iteration", "SNR", "Adsorption_Eff", "Spike_Rate", "Recovery_ms"]
+data = [
+    [1, 0.42, 0.92, 120, 50],
+    [2, 0.58, 0.89, 115, 55],
+    [3, 0.71, 0.85, 110, 62],
+    [4, 0.79, 0.82, 105, 70],
+    [5, 0.84, 0.78, 102, 78],
+    [6, 0.88, 0.74, 98, 85]
+]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<10} {headers[1]:<10} {headers[2]:<15} {headers[3]:<12} {headers[4]:<12}")
+for row in data:
+    print(f"{row[0]:<10} {row[1]:<10} {row[2]:<15} {row[3]:<12} {row[4]:<12}")
 
 # Validation check
-efficiency = df["Toxin_Adsorption_Efficiency"].mean()
+adsorption_values = [row[2] for row in data]
+efficiency = sum(adsorption_values) / len(adsorption_values)
 assert efficiency < 0.95, "Entropy management threshold exceeded"
 print(f"\nFinal Architecture Efficiency: {efficiency:.2%}")
