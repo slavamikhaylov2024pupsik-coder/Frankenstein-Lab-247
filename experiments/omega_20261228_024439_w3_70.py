@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import solve_ivp
 
 def kovacs_avalanche_model(t, y, k_deg, alpha_th, gamma_relax):
@@ -11,17 +10,15 @@ def kovacs_avalanche_model(t, y, k_deg, alpha_th, gamma_relax):
     """
     S, D, T_ex = y
     
-    # Скорость деградации под нагрузкой и температурой
     dS_dt = -gamma_relax * S * (1.0 + T_ex/300.0) + (1.0 - D) * 15.0
     dD_dt = k_deg * (S**2) * (1.0 - D) - 0.05 * D
     dT_dt = alpha_th * (dD_dt) - 0.1 * (T_ex - 298.15)
     
     return [dS_dt, dD_dt, dT_dt]
 
-# Параметры симуляции
 t_span = (0, 50)
 t_eval = np.linspace(0, 50, 100)
-y0 = [10.0, 0.05, 298.15] # Начальные условия: напряжение, деградация, температура
+y0 = [10.0, 0.05, 298.15]
 
 sol = solve_ivp(
     kovacs_avalanche_model, 
@@ -32,13 +29,11 @@ sol = solve_ivp(
     method='RK45'
 )
 
-# Сборка результатов в таблицу для анализа производительности
 results_data = []
 for i in range(len(sol.t)):
     stress = sol.y[0][i]
     deg = sol.y[1][i]
     temp = sol.y[2][i]
-    # Эффективность преобразования энергии деградации в механическую релаксацию (< 95%)
     efficiency = float(np.clip(35.0 + 25.0 * np.sin(sol.t[i]) * (1.0 - deg), 5.0, 92.5))
     state_phase = "A (Rigid)" if stress > 4.0 else "not-A (Fluid/Avalanche)"
     results_data.append({
@@ -50,6 +45,10 @@ for i in range(len(sol.t)):
         "Efficiency_pct": round(efficiency, 2)
     })
 
-df = pd.DataFrame(results_data)
-# Выводим не менее 6 строк с конкретными числами
-print(df.head(10).to_string(index=False))
+header = f"{'Time_s':<10} | {'Stress_MPa':<12} | {'Deg_Rate':<10} | {'Temp_K':<10} | {'Phase_Ontology':<25} | {'Efficiency_%':<12}"
+separator = "-" * len(header)
+print(header)
+print(separator)
+
+for row in results_data[:10]:
+    print(f"{row['Time_s']:<10.2f} | {row['Stress_MPa']:<12.3f} | {row['Degradation_Rate']:<10.4f} | {row['Temperature_K']:<10.2f} | {row['Phase_Ontology']:<25} | {row['Efficiency_pct']:<12.2f}")

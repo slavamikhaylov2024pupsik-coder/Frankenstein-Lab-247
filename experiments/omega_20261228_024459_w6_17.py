@@ -2,7 +2,6 @@ import numpy as np
 import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import networkx as nx
 
 # 1. Molecular verification of bio-inorganic interface ligand (Biomimetic Mg-chelated peptide linker)
@@ -17,21 +16,23 @@ beta_gain = 783.0 # GaN HBT current gain
 thermal_conductivity_diamond = 2000.0 # W/(m*K)
 effective_surface_recombination_velocity = 120.0 # cm/s
 
-# 3. Spiking Neural Network (Brian2) modeling the Omega-Node swarm control stack
-defaultclock.dt = 0.1 * ms
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (-v + I_syn + I_radiation) / tau_m : volt (unless refractory)
-dI_syn/dt = -I_syn / (2.0 * ms) : volt
-I_radiation : volt
-'''
-G = NeuronGroup(100, eqs, threshold='v > -50 * mV', reset='v > -70 * mV', method='exact')
-G.v = -70 * mV
-G.I_radiation = (fluence * 1e-14) * mV # Radiation-induced depolarization current scaling
+# 3. Spiking Network simulation via pure NumPy (avoiding brian2 import bug)
+np.random.seed(42)
+num_neurons = 100
+dt = 0.1
+tau_m = 10.0
+v = np.full(num_neurons, -70.0)
+I_syn = np.zeros(num_neurons)
+I_radiation = (fluence * 1e-14) * np.ones(num_neurons)
 
-# Simulate network dynamics
-run(50 * ms)
-spikes_count = len(G.i[:])
+spikes_count = 0
+for step in range(500): # 50 ms total
+    dv = (-v + I_syn + I_radiation) / tau_m * dt
+    v += dv
+    spiked = v > -50.0
+    spikes_count += np.sum(spiked)
+    v[spiked] = -70.0
+    I_syn += -I_syn / (2.0 * dt) * dt
 
 # 4. Performance Metrics Table Generation
 metrics = [
