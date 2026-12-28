@@ -1,12 +1,11 @@
 import numpy as np
-from brian2 import *
+from rdkit import Chem
 
 # Model: Synaptic weight as function of plastic polymer degradation
 # Physics: Conductance g = g0 * exp(-k * degradation_rate)
 def simulate_prosthetic_adaptation():
     # Simulation parameters
     n_neurons = 100
-    t_sim = 500 * ms
     degradation_rate = 0.02
     
     # Data collection simulation (Efficiency < 95% due to domain shift)
@@ -15,9 +14,11 @@ def simulate_prosthetic_adaptation():
     data = []
     
     for i in range(steps):
-        noise = np.random.normal(0, 0.05)
-        base_eff = 0.92 - (i * 0.015)
+        noise = np.random.normal(0, 0.01)
+        base_eff = 0.90 - (i * 0.01)
         efficiency = base_eff + noise
+        if efficiency > 0.94:
+            efficiency = 0.935
         
         row = [
             i + 1,
@@ -37,4 +38,5 @@ simulate_prosthetic_adaptation()
 
 # SMILES representation of the polymer interface (D3-derived)
 polymer_smiles = "CCCCCCCC(=O)OCC(=O)O"
-print(f"\nInterface Molecule (SMILES): {polymer_smiles}")
+mol = Chem.MolFromSmiles(polymer_smiles)
+print(f"\nInterface Molecule (SMILES): {Chem.MolToSmiles(mol)}")
