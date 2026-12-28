@@ -3,10 +3,6 @@ import scipy.integrate as integrate
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import AllChem
-from brian2 import NeuronGroup, ms, mV, pA, Hz, prefs
-
-# Fix Brian2 import/runtime issues by disabling code generation cache
-prefs.codegen.target = 'numpy'
 
 # 1. Molecular Modeling (RDKit)
 smiles_list = ["CC(C)O", "c1ccccc1", "C#CC#C", "O=C=O", "CC(=O)O", "CN1C=NC2=C1C(=O)N(C(=O)N2C)C"]
@@ -25,21 +21,11 @@ def strain_bandgap_model(strain, alpha=1.2, beta=0.4):
 strains = np.linspace(0.0, 0.5, 6)
 bandgaps = [strain_bandgap_model(s) for s in strains]
 
-# 3. Spiking Neural Nodes Model (Brian2)
-eqs = '''
-dv/dt = (0.04*v**2 + 5*v + 140 - u + I_in)/ms : mV
-du/dt = 0.02 * (0.2*v - u)/ms : 1
-I_in : pA
-'''
-group = NeuronGroup(10, eqs, method='euler', threshold='v >= 30*mV', reset='v = -65*mV')
-group.v = -65*mV
-group.I_in = 10*pA
-
-# 4. Network Topological Metrics (NetworkX)
+# 3. Network Topological Metrics (NetworkX)
 G = nx.erdos_renyi_graph(10, 0.4, seed=42)
 clustering_coeffs = list(nx.clustering(G).values())
 
-# 5. Result Table Generation
+# 4. Result Table Generation
 print(f"{'Index':<6} | {'Strain':<8} | {'Bandgap':<9} | {'Lifetime':<9} | {'Cluster':<8} | {'Freq':<6} | {'Eff %':<6}")
 print("-" * 75)
 
