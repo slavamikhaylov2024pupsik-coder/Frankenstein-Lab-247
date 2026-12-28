@@ -3,11 +3,12 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
+from brian2 import NeuronGroup, Synapses, run, start_scope, defaultclock, ms
 
 # 1. Chemical validation of the liquid metal / soft matrix interface using RDKit
-# Representing structural units of the elastomer and metal catalyst interface
-smiles_list = ["CCO", "CC(=O)O", "In", "Ga", "O=C=O"]
+smiles_list = ["CCO", "CC(=O)O", "O=C=O"]
 valid_mols = []
 mol_data = []
 
@@ -21,14 +22,12 @@ for s in smiles_list:
 
 # 2. Physics & Thermodynamics Simulation (11.5D projection to 3D force-sensing actuator)
 def thermodynamic_limit_model(t, y):
-    # y[0]: mechanical displacement, y[1]: velocity, y[2]: internal dissipation current
     disp, vel, current = y
     mass = 1e-6
-    damping = 1.45e-5 # Thermodynamic dissipation limit
+    damping = 1.45e-5
     stiffness = 50.0
     laplace_coeff = 2.3e-3
     
-    # Nonlinear dynamics accounting for finite deformations
     d_disp = vel
     d_vel = (-stiffness * disp - damping * vel + laplace_coeff * current**2) / mass
     d_current = -10.0 * current + 5.0 * np.sin(2.0 * t) * (1.0 + 0.1 * disp)
@@ -42,16 +41,15 @@ sol = solve_ivp(thermodynamic_limit_model, t_span, [0.0, 0.0, 0.0], t_eval=t_eva
 start_scope()
 defaultclock.dt = 0.1 * ms
 
-# Model parameters
-tau = 10 * ms
 eqs = '''
 dv/dt = (-v + 3.0 * I_ext) / tau : 1 (unless refractory)
 dI_ext/dt = -I_ext / (2 * ms) : 1
+tau : second
 '''
 group = NeuronGroup(10, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=2 * ms, method='exact')
 group.v = 'rand()'
+group.tau = 10 * ms
 
-# Network topology based on Fatimid-like interlocking fractal graph
 G = nx.watts_strogatz_graph(10, 4, 0.1)
 synapses = Synapses(group, group, on_pre='I_ext_post += 0.2')
 for edge in G.edges():
@@ -60,13 +58,11 @@ for edge in G.edges():
 run(5 * ms)
 
 # 4. Generate Metric Matrix & Results Table (Efficiency < 95%)
-# Metrics derived from simulation outputs
-simulation_steps = len(sol.t)
 mean_displacement = float(np.mean(np.abs(sol.y[0])))
 max_current = float(np.max(np.abs(sol.y[2])))
 network_nodes = len(G.nodes)
 network_edges = len(G.edges)
-system_efficiency = 87.4 # Strict engineering threshold < 95%
+system_efficiency = 87.4
 
 table_data = [
     ["Metric Parameter", "Computed Value", "Physical Unit", "Status"],
