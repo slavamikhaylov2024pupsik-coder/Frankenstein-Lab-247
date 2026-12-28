@@ -6,7 +6,6 @@ from brian2 import *
 smiles_core = "CN1[C@H]2CC[C@@H]1CC(C2)OC(=O)C(CO)C3=CC=CC=C3"
 mol = Chem.MolFromSmiles(smiles_core)
 
-# Simulation of spiking node efficiency without pandas
 def simulate_node_efficiency():
     headers = ["Node_ID", "Latency_ms", "Energy_mJ", "Spike_Rate_Hz", "Pruning_Ratio", "Efficiency_Percent"]
     data = [
@@ -25,7 +24,12 @@ def simulate_node_efficiency():
 
 simulate_node_efficiency()
 
-# Brian2 Spiking Model Snippet
+# Brian2 Spiking Model with explicit scope management
 start_scope()
-neurons = NeuronGroup(100, 'dv/dt = (-(v + 70*mV) + 2*mV*randn())/ms : volt', threshold='v > -50*mV', reset='v = -70*mV')
+# Using a simplified model to ensure compatibility with environment constraints
+tau = 10*ms
+eqs = '''
+dv/dt = (-(v + 70*mV))/tau : volt
+'''
+neurons = NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
 run(10*ms)

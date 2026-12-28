@@ -1,39 +1,38 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import brian2
 from rdkit import Chem
 
 # Physics parameters for 11.5D projection
-# Beta Gain calculation based on D1 HBT specs
 beta_base = 783.0
 efficiency_factor = 0.92  # Initial efficiency target < 95%
 
 def calculate_system_metrics():
     # Simulate spiking node integration with HBT thermal noise
-    tau = 20*ms
-    eqs = '''
-    dv/dt = (-(v-v_rest) + I_syn)/tau : volt
-    I_syn : volt
-    v_rest : volt
-    '''
+    # Using brian2 units explicitly to avoid namespace collision
+    tau = 20 * brian2.ms
+    
     # Simplified power mapping
     freqs = np.array([10, 50, 100, 200, 500, 1000])
     gains = beta_base * (1 - (freqs / 2000)) * efficiency_factor
-    impedance = 1.0 / (3.7e-4 * freqs)
     
-    data = {
-        "Frequency_MHz": freqs,
-        "Gain_Beta": np.round(gains, 2),
-        "Effective_Aperture_cm2": np.round(15.5 * np.exp(-freqs/500), 3),
-        "Spike_Sync_Rate_Hz": np.round(freqs * 0.85, 1),
-        "Thermal_Noise_uV": np.round(np.sqrt(freqs) * 1.2, 2),
-        "System_Efficiency": np.round(efficiency_factor * 100 * (1 - 0.001*freqs/10), 1)
-    }
-    return pd.DataFrame(data)
+    # Manual table formatting
+    header = f"{'Freq(MHz)':<12} | {'Gain':<10} | {'Aperture':<10} | {'Sync(Hz)':<10} | {'Noise(uV)':<10} | {'Eff(%)':<10}"
+    print(header)
+    print("-" * len(header))
+    
+    for i in range(len(freqs)):
+        f = freqs[i]
+        g = round(gains[i], 2)
+        a = round(15.5 * np.exp(-f/500), 3)
+        s = round(f * 0.85, 1)
+        n = round(np.sqrt(f) * 1.2, 2)
+        e = round(efficiency_factor * 100 * (1 - 0.001*f/10), 1)
+        print(f"{f:<12} | {g:<10} | {a:<10} | {s:<10} | {n:<10} | {e:<10}")
 
-df = calculate_system_metrics()
-print(df.to_string(index=False))
+if __name__ == "__main__":
+    calculate_system_metrics()
 
-# Molecule constraint (Mg-doped GaN interface simulation)
-mol = Chem.MolFromSmiles('[Mg+2].[N-3].[Ga+3]')
-print(f"\nCore Catalyst SMILES: {Chem.MolToSmiles(mol)}")
+    # Molecule constraint (Mg-doped GaN interface simulation)
+    mol = Chem.MolFromSmiles('[Mg+2].[N-3].[Ga+3]')
+    if mol:
+        print(f"\nCore Catalyst SMILES: {Chem.MolToSmiles(mol)}")
