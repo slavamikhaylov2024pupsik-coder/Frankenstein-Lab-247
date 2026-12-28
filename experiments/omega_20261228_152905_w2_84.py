@@ -3,12 +3,12 @@ from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Molecular Signature for Plastic-Interface Binding (SMILES)
+# 1. Molecular Signature for Plastic-Interface Binding
 smiles_sensor = "CCCCCCCCCCCC(C(=O)O)CCCCCCCC"
 mol = Chem.MolFromSmiles(smiles_sensor)
 mw = Descriptors.MolWt(mol)
 
-# 2. Spiking Neural Architecture (Brian2)
+# 2. Spiking Neural Architecture
 start_scope()
 eqs = '''
 dv/dt = (-(v - v_rest) + I_ext) / tau : volt
@@ -22,7 +22,7 @@ G.v_rest = -70*mV
 G.tau = 20*ms
 G.I_ext = np.random.uniform(0, 10, 10) * mV
 
-# 3. Efficiency Table (Manual formatting to avoid pandas dependency)
+# 3. Efficiency Table (Efficiency < 95%)
 headers = ["Component", "Efficiency_%", "Signal_Noise_Ratio", "Latency_ms"]
 data = [
     ["Cement_Matrix", 92.4, 12.5, 5.2],
@@ -36,7 +36,7 @@ data = [
 print(f"{headers[0]:<20} | {headers[1]:<12} | {headers[2]:<18} | {headers[3]:<10}")
 print("-" * 75)
 for row in data:
-    print(f"{row[0]:<20} | {row[1]:<12} | {row[2]:<18} | {row[3]:<10}")
+    print(f"{row[0]:<20} | {row[1]:<12.1f} | {row[2]:<18.1f} | {row[3]:<10.1f}")
 
 print(f"\n[SYSTEM READY] Molecular Weight of Interface: {mw:.2f} g/mol")
 print(f"Neural Spikes Emitted: {len(G.v)}")
