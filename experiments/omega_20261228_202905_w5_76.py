@@ -1,9 +1,8 @@
 import numpy as np
-import scipy.constants as const
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import start_scope, NeuronGroup, SpikeMonitor, run, ms, defaultclock
 
 # Fix: Ensure Brian2 scope is clean and isolated
 start_scope()
