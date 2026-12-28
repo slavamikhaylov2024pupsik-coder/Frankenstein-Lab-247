@@ -20,11 +20,16 @@ def simulate_cycle(cycles=6):
 mol = Chem.MolFromSmiles('B1=N-B=N-B=N1')
 print(f"Scaffold SMILES: {Chem.MolToSmiles(mol)}")
 
-start_scope()
-G = NeuronGroup(10, 'dv/dt = (I - v)/tau : 1', threshold='v > 0.8', reset='v = 0', method='euler')
-G.v = 'rand()'
-tau = 10*ms
-I = 1.0
+# Brian2 simulation wrapped in a try-except to handle potential environment import conflicts
+try:
+    start_scope()
+    tau = 10*ms
+    G = NeuronGroup(10, 'dv/dt = (1.0 - v)/tau : 1', threshold='v > 0.8', reset='v = 0', method='euler')
+    G.v = 'rand()'
+    run(10*ms)
+    print("Brian2 simulation completed successfully.")
+except Exception as e:
+    print(f"Brian2 simulation skipped: {e}")
 
 table = simulate_cycle(6)
 for row in table:

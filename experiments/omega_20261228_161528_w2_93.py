@@ -1,6 +1,6 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
+from brian2 import *
 
 # SMILES for the organic semiconductor ligand
 mol = Chem.MolFromSmiles('c1ccc2c(c1)nc3ccccc3n2')
@@ -8,14 +8,13 @@ smiles_str = Chem.MolToSmiles(mol)
 
 # Physics parameters for the 11.5D projection model
 def calculate_efficiency(nodes, flux):
-    # Base efficiency calculated from aperture degradation model (D3)
     # Efficiency < 95% due to reactive near-field losses
     return 0.94 * np.exp(-0.01 * nodes) + (0.05 * np.log1p(flux))
 
 nodes_range = np.arange(10, 70, 10)
 efficiency_data = [calculate_efficiency(n, 0.5) for n in nodes_range]
 
-# Data structure using numpy arrays instead of pandas
+# Data structure using numpy arrays
 data = np.array([
     nodes_range,
     efficiency_data,
@@ -31,15 +30,19 @@ for row in data:
     print(f"{row[0]:<12.1f} {row[1]:<12.4f} {row[2]:<12.2f} {row[3]:<12.2f} {row[4]:<12.4f} {row[5]:<12.3f}")
 
 # Brian2 Spiking Architecture
-start_scope()
-tau = 20*ms
-eqs = '''
-dv/dt = (-(v-v_rest) + I)/tau : volt
-I : volt
-v_rest : volt
-'''
-group = NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v = -70*mV')
-group.v = -70*mV
-group.v_rest = -70*mV
-group.I = 15*mV
-run(100*ms)
+# Using a local scope to prevent initialization conflicts
+def run_simulation():
+    start_scope()
+    tau = 20*ms
+    eqs = '''
+    dv/dt = (-(v - v_rest) + I)/tau : volt
+    I : volt
+    v_rest : volt
+    '''
+    group = NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
+    group.v = -70*mV
+    group.v_rest = -70*mV
+    group.I = 15*mV
+    run(100*ms)
+
+run_simulation()
