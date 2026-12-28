@@ -23,7 +23,7 @@ np.random.seed(42)
 for i in range(10):
     i_ext = np.random.uniform(10, 30)
     sol = odeint(neuron_dynamics, -70.0, [0, 10], args=(i_ext,))
-    membrane_voltages.append(float(sol[-1]))
+    membrane_voltages.append(float(sol[-1, 0]))
 
 # 3. Physics & Energy Harvesting Calculation (SciPy / NumPy)
 beam_energy_gev = np.linspace(1.0, 5.0, 10)

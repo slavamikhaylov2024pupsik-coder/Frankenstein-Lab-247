@@ -1,3 +1,5 @@
+import os
+os.environ['BRIAN_SETUP_CACHE'] = 'False'
 import numpy as np
 from scipy.integrate import solve_ivp
 import networkx as nx
@@ -5,16 +7,12 @@ from brian2 import *
 
 # 1. Параконсистентная модель физического цикла: деградация-регенерация (Rigid & Fluid)
 def system_ode(t, y):
-    # y[0]: structural integrity (Rigidity, A)
-    # y[1]: fluid degradation products (Fluidity, non-A)
-    # y[2]: electrical output / energy
     rigidity, fluid, energy = y
     
     k_degrad = 0.15
     k_regen = 0.08
     k_power = 0.5
     
-    # Paraconsistent simultaneous rates
     d_rigidity = -k_degrad * rigidity * energy + k_regen * fluid * (1.0 - rigidity)
     d_fluid = k_degrad * rigidity * energy - k_regen * fluid
     d_energy = k_degrad * rigidity * 0.9 - k_power * energy
