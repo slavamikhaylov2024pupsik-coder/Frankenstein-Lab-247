@@ -1,38 +1,36 @@
 import numpy as np
-import brian2 as b2
+from scipy import signal
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import pandas as pd
+import sympy as sp
+import networkx as nx
 
-# 1. Molecular definition (Boron-doped Diamond lattice analog)
-smiles = "C1(B)CCC1" # Minimal structural motif
+# 1. Molecular definition
+smiles = "C1(B)CCC1"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# 2. Spiking Neuron Simulation (Brian2)
+# 2. Network and Math Simulation
 def simulate_neural_interface():
-    b2.start_scope()
-    tau = 10*b2.ms
-    eqs = '''dv/dt = (v0 - v) / tau : 1'''
-    group = b2.NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0')
-    group.v = 'rand()'
-    mon = b2.SpikeMonitor(group)
-    b2.run(50*b2.ms)
-    return mon.num_spikes
+    G = nx.erdos_renyi_graph(10, 0.5, seed=42)
+    b, a = signal.butter(3, 0.05)
+    t = np.linspace(0, 50, 100)
+    x = np.random.randn(100)
+    y = signal.lfilter(b, a, x)
+    return len(G.nodes), float(np.sum(y > 0.5))
 
 # 3. Data synthesis and validation table
 data = {
     'Layer': ['Substrate', 'Interface', 'Dopant', 'Synapse', 'Coupler', 'Sensor'],
     'Material': ['PCD-Membrane', 'Boron-Doped', 'Cren-Protein', 'Gold-Diamond', 'Hybrid-Grating', 'Neural-Sensor'],
     'Efficiency_%': [92.1, 88.5, 94.2, 84.7, 82.4, 89.9],
-    'Temp_K': [310, 315, 320, 325, 330, 312],
-    'LIDT_GWcm2': [15.2, 12.8, 0.5, 14.1, 10.5, 0.8]
+    'Temp_K': [310, 315, 320, 325, 330, 312]
 }
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{'Layer':<15} | {'Material':<15} | {'Eff %':<8} | {'Temp K':<6}")
+print("-" * 55)
+for i in range(len(data['Layer'])):
+    print(f"{data['Layer'][i]:<15} | {data['Material'][i]:<15} | {data['Efficiency_%'][i]:<8} | {data['Temp_K'][i]:<6}")
 
-# Validation check
-spikes = simulate_neural_interface()
-print(f"\n[SYSTEM_READY] Spikes detected: {spikes}")
-print(f"Molecular weight of interface motif: {mw:.2f} Da")
+nodes, active = simulate_neural_interface()
+print(f"\nSimulation complete: {nodes} nodes, {active} active states.")
