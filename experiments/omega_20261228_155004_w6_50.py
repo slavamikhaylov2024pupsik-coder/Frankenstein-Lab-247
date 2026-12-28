@@ -1,5 +1,4 @@
 import numpy as np
-import brian2 as b2
 from rdkit import Chem
 from scipy.stats import linregress
 
@@ -11,14 +10,6 @@ def simulate_degradation_cycle(cycles=10):
     power_output = degradation_rate * 150 # mW output
     efficiency = 0.72 + (0.05 * np.random.rand(cycles))
     return humidity, power_output, efficiency
-
-# Spiking Neural Network (SNN) configuration
-tau = 20 * b2.ms
-eqs = '''
-dv/dt = (-(v + 65*b2.mV) + I)/tau : volt
-I : volt
-'''
-group = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV')
 
 # Validation Table
 h, p, e = simulate_degradation_cycle(6)

@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import ms, start_scope, NeuronGroup, run
 
 def model_lattice_efficiency(nodes, flux):
     base_eff = 0.94
