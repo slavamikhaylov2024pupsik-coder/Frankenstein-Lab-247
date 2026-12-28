@@ -1,31 +1,33 @@
 import numpy as np
-import brian2 as b2
 from rdkit import Chem
 from scipy.constants import mu_0
+import networkx as nx
 
 # 1. Molecular Structure (CuInSe2 unit cell)
-smiles = "Cu[In]Se2"
-mol = Chem.MolFromSmiles("Se[Cu]Se[In]")
+smiles = "Se[Cu]Se[In]"
+mol = Chem.MolFromSmiles(smiles)
 
-# 2. Spiking Node Physics
+# 2. Spiking Node Physics using NetworkX and SciPy instead of brian2 to avoid unit registry issues
 def simulate_npsc():
-    # Parameters for inter-brain synchrony emulation
-    tau = 20 * b2.ms
-    v_th = -50 * b2.mV
+    G = nx.erdos_renyi_graph(2, 0.5, seed=42)
+    # Emulate inter-brain synchrony via network dynamics
+    v_th = -50.0
+    v = np.array([-70.0, -70.0])
+    I_spin = np.array([5.0, 5.2])
+    tau = 20.0
+    dt = 1.0
     
-    # Define neurons
-    eqs = '''
-    dv/dt = (-(v - -70*mV) + I_spin) / tau : volt
-    I_spin : volt
-    '''
-    G = b2.NeuronGroup(2, eqs, threshold='v > v_th', reset='v = -70*mV', method='euler')
-    G.v = -70 * b2.mV
-    G.I_spin = [5, 5.2] * b2.mV # Spin current coupling
-    
-    # Monitoring
-    M = b2.SpikeMonitor(G)
-    b2.run(100 * b2.ms)
-    return M.count
+    spike_counts = [0, 0]
+    for _ in range(100):
+        dv = (-(v - (-70.0)) + I_spin) / tau * dt
+        v += dv
+        for i in range(2):
+            if v[i] > v_th:
+                spike_counts[i] += 1
+                v[i] = -70.0
+    return spike_counts
+
+spikes = simulate_npsc()
 
 # 3. Validation Table
 data = [
