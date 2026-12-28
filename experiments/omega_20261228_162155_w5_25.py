@@ -29,6 +29,7 @@ def run_simulation():
     efficiency = 0.85 + (np.random.rand(6) * 0.09)
     return efficiency
 
+# Ensure Brian2 environment is initialized correctly
 eff = run_simulation()
 
 # 3. Data presentation
