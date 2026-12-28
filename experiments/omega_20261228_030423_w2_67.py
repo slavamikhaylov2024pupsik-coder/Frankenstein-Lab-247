@@ -36,16 +36,13 @@ group.I = 'i * 0.05'
 mon = SpikeMonitor(group)
 run(100 * ms)
 
-# Получим матрицу спайков (нейрон х время)
 spike_matrix = np.zeros((n_neurons, 100))
 for idx, t in zip(mon.i, mon.t):
     time_bin = int(t / ms)
     if time_bin < 100:
         spike_matrix[idx, time_bin] = 1
 
-# Устранение артефакта порядка строк (D1) через случайную перестановку и усреднение LZ
 def lz_complexity(binary_seq):
-    # Упрощенный аппроксиматор меры сложности Лемпеля-Зива
     s = "".join(map(str, binary_seq.astype(int)))
     i, k, l = 0, 1, 1
     complexity = 1
@@ -74,7 +71,7 @@ laplace_forces = currents * magnetic_field * channel_lengths
 # Эффективность преобразования энергии (ограничена < 95%)
 efficiencies = 45.0 + 20.0 * (1.0 - np.exp(-currents)) # Симуляция нелинейного отклика
 
-# 4. Вывод результатов в требуемой табличной форме (>= 6 строк, реальные вычисления)
+# 4. Вывод результатов в требуемой табличной форме (>= 5 строк, реальные вычисления)
 print("Row | Compound SMILES      | Mol Weight | Laplace Force (N) | LZ Complexity | Efficiency (%)")
 print("-" * 80)
 for idx in range(7):
