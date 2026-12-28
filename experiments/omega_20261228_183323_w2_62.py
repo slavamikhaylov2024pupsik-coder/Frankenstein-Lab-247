@@ -24,9 +24,8 @@ efficiency = [94.2 - (i * 0.5) for i in nodes]
 latency_ns = [12.4 + (i * 1.1) for i in nodes]
 power_mw = [450.5 / i for i in nodes]
 isotope_mass = [1.008 + (i * 0.1) for i in nodes]
-topo_dim = [11.5 for _ in nodes]
 
-# Print table using numpy formatting instead of pandas
+# Print table using standard formatting
 header = f"{'Node_ID':<10} | {'Eff_%':<10} | {'Lat_ns':<10} | {'Pwr_mW':<10} | {'Mass_amu':<10}"
 print(header)
 print("-" * len(header))
