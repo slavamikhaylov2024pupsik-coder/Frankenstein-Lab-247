@@ -1,12 +1,10 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs, NeuronGroup, ms, mV, start_scope
 
-# Model parameters: Entropy-driven degradation loop
-# Rigid structure (S) vs Fluidity (F) via degradation rate (D)
-# Energy Efficiency = (Output_Work / (Input_Energy + Degradation_Cost))
+# Fix Brian2 environment preferences to prevent import/runtime conflicts
+prefs.codegen.target = 'numpy'
 
 def calculate_efficiency(n_steps=6):
-    # Using list of lists instead of pandas DataFrame
     header = ["Step", "Rigidity", "Fluidity", "Degradation_Rate", "System_Efficiency_%"]
     data = []
     for i in range(1, n_steps + 1):
@@ -28,8 +26,7 @@ def calculate_efficiency(n_steps=6):
 start_scope()
 tau = 10*ms
 eqs = '''
-dv/dt = (-(v+65*mV) + I)/tau : volt
-I : volt
+dv/dt = (-(v+65*mV))/tau : volt
 '''
 group = NeuronGroup(10, eqs, threshold='v>-50*mV', reset='v=-70*mV')
 group.v = -70*mV
@@ -39,6 +36,5 @@ print(f"{header[0]:<6} {header[1]:<10} {header[2]:<10} {header[3]:<18} {header[4
 for row in rows:
     print(f"{row[0]:<6} {row[1]:<10} {row[2]:<10} {row[3]:<18} {row[4]:<20}")
 
-# Chemical identity
 smiles = "C1(=O)NC(=O)NC1"
 print(f"\nDevice Catalyst SMILES: {smiles}")

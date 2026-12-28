@@ -1,6 +1,7 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, ms, mV, start_scope
 
 # Define PFAS degradation model parameters
 molecules = ["FC(F)(F)C(F)(F)C(=O)O", "FC(F)(F)C(F)(OC(F)(F)C(F)(F)F)C(=O)O"]
