@@ -3,11 +3,12 @@ from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Core Mechanism: SNN-based sensor readout
+# Set preference to avoid complex compilation issues in restricted environments
+prefs.codegen.target = 'numpy'
+
 def simulate_sensor_network():
-    # Model molecule: Sensitizer for organic interface (Polypyrrole derivative)
-    mol = Chem.MolFromSmiles('c1cc(nc1)C=C') # Simplified conductive monomer
-    mw = Descriptors.MolWt(mol)
+    # Model molecule: Polypyrrole derivative
+    mol = Chem.MolFromSmiles('c1cc(nc1)C=C')
     
     # SNN parameters
     tau = 10*ms
@@ -17,11 +18,13 @@ def simulate_sensor_network():
     '''
     
     # Simulation of spike frequency based on evaporation rate
-    # Efficiency threshold < 95% due to thermal losses
+    # Efficiency threshold < 95% (0.95)
     evaporation_rates = np.linspace(0.6, 0.94, 6)
     spike_counts = []
     
     for rate in evaporation_rates:
+        # Reset Brian2 state for each iteration
+        start_scope()
         G = NeuronGroup(1, eqs, threshold='v>1', reset='v=0', method='euler')
         G.I = rate * 10
         M = SpikeMonitor(G)
