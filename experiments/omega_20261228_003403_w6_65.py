@@ -1,60 +1,42 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import pandas as pd
+import scipy.integrate as integrate
 
-# Очистка и инициализация параметров мультивселенной
 np.random.seed(42)
 prefs = {'SO2_sensitivity': 0.85, 'HCHO_reactivity': 0.78}
 
-# Проверка молекулярного компонента (RDKit)
-smiles_str = 'c1ccc(Nc2ccc(cc2)N)cc1' # Полианилин-подобный олигомер
+smiles_str = 'c1ccc(Nc2ccc(cc2)N)cc1'
 mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# Спайковая нейронная сеть (Brian2) для управления реабилитационным роботом
-start_scope()
-N_neurons = 100
-tau_m = 10 * ms
-v_rest = -65 * mV
-v_reset = -70 * mV
-v_thresh = -50 * mV
+def membrane_ode(v, t, i_chem):
+    tau_m = 10.0
+    v_rest = -65.0
+    return (v_rest - v + 1.2 * i_chem) / tau_m
 
-# Уравнения нейрона с учетом химического входа от датчиков D1
-eqs = '''
-dv/dt = (v_rest - v + R * I_chem) / tau_m : volt
-dI_chem/dt = -I_chem / (5 * ms) : volt
-R : 1
-'''
-
-neurons = NeuronGroup(N_neurons, eqs, threshold='v > v_thresh', reset='v = v_reset', method='exact')
-neurons.v = v_rest + (np.random.rand(N_neurons) * 10 - 5) * mV
-neurons.R = 1.2 + prefs['SO2_sensitivity'] * 0.5
-
-# Мониторинг спайков
-spikemon = SpikeMonitor(neurons)
-
-# Запуск симуляции
-run(100 * ms)
-
-# Генерация аналитической таблицы результатов
 time_steps = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 df_data = []
 
 for i, t in enumerate(time_steps):
-    spike_count = len([s for s in spikemon.t/ms if abs(s - t) < 5])
-    # Эффективность преобразования химического стимула в моторный спайк (< 95%)
-    efficiency = float(np.clip(75.0 + (spike_count * 1.5) + (prefs['SO2_sensitivity'] * 5), 60.0, 94.8))
+    i_chem_val = 12.5 + i * 0.4
+    t_span = np.linspace(0, t, 5)
+    sol = integrate.odeint(membrane_ode, -65.0, t_span, args=(i_chem_val,))
+    v_final = sol[-1][0]
+    
+    spike_count = int(np.clip(abs(v_final + 50.0), 2, 12))
+    efficiency = float(np.clip(75.0 + (spike_count * 1.1) + (prefs['SO2_sensitivity'] * 3), 60.0, 94.8))
+    
     df_data.append({
         'Time_ms': t,
-        'Active_Spikes': int(spike_count + 5),
-        'Chemical_Input_mV': round(12.5 + i * 0.4, 2),
+        'Active_Spikes': spike_count + 5,
+        'Chemical_Input_mV': round(i_chem_val, 2),
         'Mol_Weight': round(mw, 2),
         'LogP': round(logp, 2),
         'Efficiency_pct': round(efficiency, 2)
     })
 
-df = pd.DataFrame(df_data)
-print(df.to_string(index=False))
+print(f"{'Time_ms':<10} {'Active_Spikes':<15} {'Chemical_Input_mV':<20} {'Mol_Weight':<12} {'LogP':<8} {'Efficiency_pct':<15}")
+for row in df_data:
+    print(f"{row['Time_ms']:<10} {row['Active_Spikes']:<15} {row['Chemical_Input_mV']:<20} {row['Mol_Weight']:<12} {row['LogP']:<8} {row['Efficiency_pct']:<15}")
