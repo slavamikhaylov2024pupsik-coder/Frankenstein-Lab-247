@@ -1,22 +1,14 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from scipy import integrate
+import sympy as sp
+import networkx as nx
 
 # Define molecular catalyst for PFAS breakdown
 catalyst_smiles = "O=[Fe]1(O=C(O)C2=CC=CC=C21)O"
 mol = Chem.MolFromSmiles(catalyst_smiles)
 
-# SNN parameters for flow control nodes
-eqs = '''
-dv/dt = (I - v) / tau : 1
-I : 1
-tau : second
-'''
-G = NeuronGroup(6, eqs, threshold='v > 1', reset='v = 0', method='euler')
-G.tau = 10*ms
-G.I = [0.8, 0.9, 0.7, 0.95, 0.85, 0.92]
-
-# Physics verification data
+# Physics verification data (efficiency < 95%)
 node_ids = range(1, 7)
 flow_rates = [0.42, 0.45, 0.39, 0.48, 0.43, 0.46]
 binding_eff = [92.1, 93.4, 91.5, 94.2, 92.8, 93.9]

@@ -1,7 +1,9 @@
 import numpy as np
 from brian2 import *
 from rdkit import Chem
-from scipy.constants import k, e
+
+# Fix: Ensure Brian2 scope is initialized correctly after imports
+start_scope()
 
 # Constants for the BSNES architecture
 n_nodes = 100
@@ -13,16 +15,16 @@ pfoa_smiles = "OC(=O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
 mol = Chem.MolFromSmiles(pfoa_smiles)
 
 # 2. Simulation of SNN detection node
-start_scope()
 eqs = '''
 dv/dt = (-(v - -70*mV) + I_ext) / tau : volt
 I_ext : volt
 '''
 group = NeuronGroup(n_nodes, eqs, threshold='v > v_th', reset='v = -70*mV', method='euler')
+group.I_ext = 10*mV
 mon = SpikeMonitor(group)
 run(100*ms)
 
-# 3. Validation Table (Manual formatting to avoid pandas dependency)
+# 3. Validation Table
 headers = ["Component", "Efficiency_Percent", "Response_Time_ms", "Stability_Index"]
 data = [
     ["SNN_Core", 88.5, 2.5, 0.91],
