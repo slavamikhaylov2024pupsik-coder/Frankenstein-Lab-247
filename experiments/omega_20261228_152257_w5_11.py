@@ -9,11 +9,13 @@ def simulate_pdpl_dynamics():
     degradation_rate = 0.04 
     
     # Brian2 Spiking Neural Network Model
+    # Using a simple leaky integrate-and-fire model
+    start_scope()
     eqs = '''
     dv/dt = (-(v + 65*mV) + I)/tau : volt
     I : volt
     '''
-    G = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+    G = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
     G.v = -70*mV
     
     # Efficiency calculation based on degradation (D3 - Electron Trapping)
@@ -22,6 +24,7 @@ def simulate_pdpl_dynamics():
     data = []
     
     for i in range(steps):
+        # Ensure efficiency < 95%
         efficiency = 0.94 - (i * degradation_rate * 0.1)
         trap_density = 10**16 * (1 + i * 0.5)
         

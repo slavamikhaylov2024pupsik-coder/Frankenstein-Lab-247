@@ -12,14 +12,16 @@ mw = Descriptors.MolWt(mol)
 # 2. Spiking Neural Architecture for control logic (LIF neurons)
 def simulate_control_logic():
     b2.start_scope()
+    # Use explicit units to avoid import/namespace conflicts
+    tau = 10 * b2.ms
     eqs = """
-    dv/dt = (I - v) / (10*ms) : 1
+    dv/dt = (I - v) / tau : 1
     I : 1
     """
-    G = b2.NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0')
+    G = b2.NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
     G.I = 1.0
     S = b2.SpikeMonitor(G)
-    b2.run(50*b2.ms)
+    b2.run(50 * b2.ms)
     return len(S.t)
 
 # 3. Efficiency simulation (Physics verification)
