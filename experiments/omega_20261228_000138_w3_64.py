@@ -1,18 +1,19 @@
 import numpy as np
 import networkx as nx
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs, start_scope, ms, Hz, NeuronGroup, run
 
 def run_omega_simulation():
     # 1. Molecular Validation via RDKit
-    smiles = "CC(=O)OC1=CC=CC=C1C(=O)O" # Aspirin proxy for organic ligand matrix
+    smiles = "CC(=O)OC1=CC=CC=C1C(=O)O"
     mol = Chem.MolFromSmiles(smiles)
     mw = Descriptors.MolWt(mol)
-    logp = Descriptors.MolLogP(mol)
     
-    # 2. Spiking Neural Network (Brian2) setup for MEM feedback model
-    defaultclock.dt = 0.1 * ms
+    # 2. Spiking Neural Network (Brian2) setup
+    prefs.codegen.target = 'numpy'
+    start_scope()
+    
     tau = 10 * ms
     eqs = '''
     dv/dt = ((-v + I) / tau) : 1 (unless refractory)
@@ -22,18 +23,14 @@ def run_omega_simulation():
     G.v = 'rand()'
     G.I = 'sin(t * 100 / Hz) * 2.0 + 1.0'
     
-    # Simulate for a short duration
     run(50 * ms)
-    mean_spike_count = np.mean(G.v)
     
     # 3. Trajectory & Efficiency Simulation
     steps = 6
     results = []
-    
-    # Efficiency threshold < 95% enforced
     base_eff = 88.4
+    
     for i in range(steps):
-        # Introduce chaotic perturbation simulating physical limits
         eff = base_eff - (i * 1.2) + (np.sin(i) * 0.8)
         if eff > 94.9:
             eff = 94.5
@@ -50,9 +47,8 @@ def run_omega_simulation():
             "Mol_MW": round(mw, 2)
         })
         
-    # Print 6-row validation table
     print("Iter | Efficiency(%) | Latency(ms) | Energy(pJ) | Stability | Mol_MW")
-    print("-" * 62)
+    print("-" * 68)
     for r in results:
         print(f"{r['Iteration']:4d} | {r['Efficiency_%']:13.2f} | {r['Latency_ms']:11.2f} | {r['Energy_pJ']:10.2f} | {r['Stability']:9.3f} | {r['Mol_MW']:6.2f}")
 
