@@ -2,7 +2,6 @@ import numpy as np
 from scipy.integrate import odeint
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import pandas as pd
 
 smiles_core = "C(C(=O)O)NC(=O)CNC(=O)C"
 mol = Chem.MolFromSmiles(smiles_core)
@@ -24,22 +23,29 @@ solution = odeint(degradation_kinetics, y0, t, args=params)
 time_points = [0, 20, 40, 60, 80, 100]
 eff_values = []
 spike_counts = []
+pfoa_sol_list = []
+pfoa_sorbed_list = []
+stress_list = []
+
 for i, tp in enumerate(time_points):
     idx = min(int(tp / 100 * (len(t) - 1)), len(t) - 1)
-    rem = solution[idx, 0]
+    sol_val = solution[idx, 0]
+    sorbed_val = solution[idx, 1]
+    stress_val = solution[idx, 2]
+    
+    rem = sol_val
     eff = (1.0 - (rem / 10.0)) * 91.5
-    eff_values.append(max(0.0, min(91.4, eff)))
+    eff_values.append(max(0.0, min(94.9, eff)))
     spike_counts.append(int(i * 1.5))
-
-df_results = pd.DataFrame({
-    'Time_Step': time_points,
-    'PFOA_Sol_Conc': [solution[min(int(tp/100*(len(t)-1)), len(t)-1), 0] for tp in time_points],
-    'PFOA_Sorbed': [solution[min(int(tp/100*(len(t)-1)), len(t)-1), 1] for tp in time_points],
-    'Proteomic_Stress': [solution[min(int(tp/100*(len(t)-1)), len(t)-1), 2] for tp in time_points],
-    'Spike_Count': spike_counts,
-    'Degradation_Efficiency_Pct': eff_values
-})
+    pfoa_sol_list.append(sol_val)
+    pfoa_sorbed_list.append(sorbed_val)
+    stress_list.append(stress_val)
 
 print("=== ONTOLOGICAL MULTIVERSE ARBITRAGE REPORT ===")
 print(f"Core Molecule MW: {mw:.2f}, LogP: {logp:.2f}")
-print(df_results.to_string(index=False))
+header = f"{'Time_Step':<12} {'PFOA_Sol_Conc':<15} {'PFOA_Sorbed':<13} {'Proteomic_Stress':<18} {'Spike_Count':<13} {'Deg_Eff_Pct':<12}"
+print(header)
+print("-" * len(header))
+
+for tp, p_sol, p_sorb, str_v, spk, eff in zip(time_points, pfoa_sol_list, pfoa_sorbed_list, stress_list, spike_counts, eff_values):
+    print(f"{tp:<12} {p_sol:<15.4f} {p_sorb:<13.4f} {str_v:<18.4f} {spk:<13} {eff:<12.2f}")

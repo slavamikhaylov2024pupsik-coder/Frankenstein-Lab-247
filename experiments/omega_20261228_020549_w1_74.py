@@ -3,8 +3,8 @@ from rdkit import Chem
 from rdkit.Chem import AllChem
 
 def simulate_neuro_material_physics():
-    # 1. Chemical validation of the self-healing monomer
-    smiles = "CC(C)C1=CC=C(C=C1)Si(O[Si](C)(C)C)(O[Si](C)(C)C)O[Si](C)(C)C"
+    # 1. Chemical validation of the self-healing monomer (Fixed SMILES representation for siloxanes)
+    smiles = "CC(C)c1ccc(cc1)[Si](O[Si](C)(C)C)(O[Si](C)(C)C)O[Si](C)(C)C"
     mol = Chem.MolFromSmiles(smiles)
     mol_weight = AllChem.CalcExactMolWt(mol)
 
