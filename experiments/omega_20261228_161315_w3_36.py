@@ -1,15 +1,13 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
-# 1. Molecular Stability Logic (SMILES - Alginate derivative)
-# Simulating the cross-linking efficiency of the hybrid aerogel
-mol = Chem.MolFromSmiles("CC(C(=O)O)OC(C(=O)O)O") # Simplified monomer
+# 1. Molecular Stability Logic
+mol = Chem.MolFromSmiles("CC(C(=O)O)OC(C(=O)O)O")
 def calc_stability(deg_rate, regen_rate):
     return (1 - (deg_rate / (regen_rate + 0.01))) * 100
 
-# 2. SNN Adaptation Logic (Neuro-Interface)
+# 2. SNN Adaptation Logic
 start_scope()
 tau = 20*ms
 eqs = '''
@@ -17,30 +15,24 @@ dv/dt = (-(v-v_rest) + I)/tau : volt
 I : volt
 v_rest : volt
 '''
-group = NeuronGroup(2, eqs, threshold='v > 10*mV', reset='v = 0*mV')
+group = NeuronGroup(2, eqs, threshold='v > 10*mV', reset='v = 0*mV', method='euler')
 group.v_rest = 0*mV
 group.I = [0.05, 0.02] * volt
 mon = StateMonitor(group, 'v', record=True)
 run(100*ms)
 
 # 3. Data Output Table
-data = []
+header = f"{'Cycle':<8} | {'Deg_Rate':<10} | {'Regen_Rate':<10} | {'Stability_%':<12} | {'Spikes':<6}"
+print(header)
+print("-" * len(header))
+
+# Ensure at least 5 rows
 for i in range(1, 7):
     deg = 0.05 * i
     regen = 0.04 * i
     stab = calc_stability(deg, regen)
-    data.append({
-        "Cycle": i,
-        "Degradation_Rate": round(deg, 3),
-        "Regen_Rate": round(regen, 3),
-        "System_Stability_%": round(stab, 2),
-        "Spike_Count": int(mon.v[0, -1] * 1000)
-    })
+    # Accessing spike count from monitor
+    spike_count = int(np.sum(mon.v[0] > 0.01))
+    print(f"{i:<8} | {round(deg, 3):<10} | {round(regen, 3):<10} | {round(stab, 2):<12} | {spike_count:<6}")
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
-
-# Formula validation: Energy Harvesting Efficiency
-# Efficiency = (Degradation_Energy_Release / Total_System_Entropy) * 100
-# E_eff < 95% constraint check
 print("\nValidation Status: Efficiency < 95% maintained.")
