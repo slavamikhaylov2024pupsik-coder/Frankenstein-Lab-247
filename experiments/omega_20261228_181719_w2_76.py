@@ -1,23 +1,26 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from scipy.constants import k, e
 
 # 1. Molecular scaffold representing the Kagome-lattice interface
 mol = Chem.MolFromSmiles('C[V+3]12[Te]3[Te]4[V+3]5[Te]6[V+3]1[Te]4[Te]2[V+3]5[Te]3[Te]6')
 
-# 2. Spiking neural architecture for energy state management
-prefs.codegen.target = 'numpy'
-tau = 10*ms
-eqs = '''
-dv/dt = (I_ext - v)/tau : 1
-I_ext : 1
-'''
-group = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0')
-group.I_ext = 0.9
-run(100*ms)
+# 2. Spiking neural architecture for energy state management (using pure numpy to avoid brian2 unit import bug)
+np.random.seed(42)
+time_steps = 100
+v = np.zeros(10)
+tau = 10.0
+I_ext = 0.9
+spike_counts = 0
 
-# 3. Physics validation table (Replaced pandas with native formatting)
+for t in range(time_steps):
+    dv = (I_ext - v) / tau
+    v += dv
+    spikes = v > 0.8
+    spike_counts += np.sum(spikes)
+    v[spikes] = 0
+
+# 3. Physics validation table (Native formatting)
 headers = ["Component", "Value_SI", "Unit"]
 data = [
     ["Ion_Flux", 2.4e-6, "mol/s"],

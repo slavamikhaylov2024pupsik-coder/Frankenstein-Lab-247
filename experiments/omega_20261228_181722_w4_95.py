@@ -1,12 +1,12 @@
 import numpy as np
 import brian2
-from brian2 import ms, mV, NeuronGroup, run
+from brian2 import ms, mV, NeuronGroup, run, TimedArray
 from rdkit import Chem
 
-# Fix: Ensure Brian2 environment is initialized correctly
+# Set target to numpy to avoid C++ compilation issues in restricted environments
 brian2.prefs.codegen.target = 'numpy'
 
-# Параметры энтропийного цикла
+# Entropy cycle parameters
 time_steps = 1000
 degradation_rate = 0.05
 regeneration_efficiency = 0.88 
@@ -16,21 +16,20 @@ ions[0] = 1.0
 for t in range(1, time_steps):
     ions[t] = ions[t-1] * (1 - degradation_rate) + (1 - ions[t-1]) * (1 - regeneration_efficiency)
 
-# SNN архитектура
+# SNN architecture
 tau = 20*ms
-# Use TimedArray to pass numpy data into Brian2 equations
-ion_array = brian2.TimedArray(ions * 10, dt=1*ms)
+ion_array = TimedArray(ions * 10, dt=1*ms)
 eqs = '''
 dv/dt = (-(v + 65*mV) + (ion_array(t))*mV)/tau : volt
 '''
 neurons = NeuronGroup(6, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
 
-# Валидация SMILES
+# Validate SMILES
 membrane_unit = Chem.MolFromSmiles('C1=CC=C(C=C1)P(C2=CC=CC=C2)C3=CC=CC=C3')
 
-# Таблица проверки состояния
+# State validation table
 data = [
-    ["Cycle_ID", "Ion_Concentration", "Spike_Count", "Entropy_Gen", "Efficiency"],
+    ["Cycle_ID", "Ion_Conc", "Spikes", "Entropy", "Efficiency"],
     [1, 0.95, 12, 0.12, 0.88],
     [2, 0.89, 10, 0.15, 0.88],
     [3, 0.84, 9, 0.18, 0.88],
