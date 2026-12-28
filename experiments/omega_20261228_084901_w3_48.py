@@ -1,7 +1,10 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import NeuronGroup, run, ms, mV, start_scope
+from brian2 import NeuronGroup, run, ms, mV, start_scope, prefs
+
+# Fix for Brian2 environment initialization
+prefs.codegen.target = 'numpy'
 
 # 1. Molecular Validation
 smiles = "COc1cc(cc(c1O)OC)C=C"
