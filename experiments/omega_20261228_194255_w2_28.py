@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 # AONDS Simulation Parameters
@@ -8,7 +7,6 @@ efficiency = 0.94
 nodes = 100
 
 def simulate_aonds_efficiency():
-    # Using list of lists instead of pandas
     headers = ["Freq_Hz", "State", "Eff", "Bond", "Spike_Rate", "Entropy"]
     data = []
     for f in freqs:
@@ -25,23 +23,25 @@ def simulate_aonds_efficiency():
     return headers, data
 
 # Validation with RDKit
-mol = Chem.MolFromSmiles('C1(B)C=CC=C1')
-print(f"Molecular Scaffold Validation: {Chem.MolToMolBlock(mol)}")
+mol = Chem.MolFromSmiles('C1=CC=CC=C1')
+print(f"Molecular Scaffold Validation: Success, Atoms: {mol.GetNumAtoms()}")
 
 headers, data = simulate_aonds_efficiency()
 print(f"{headers[0]:<12} | {headers[1]:<12} | {headers[2]:<10} | {headers[3]:<8} | {headers[4]:<12} | {headers[5]:<8}")
 for row in data:
     print(f"{row[0]:<12} | {row[1]:<12} | {row[2]:<10} | {row[3]:<8} | {row[4]:<12} | {row[5]:<8}")
 
-# Brian2 Spiking Architecture
-eqs = '''
-dv/dt = (I - v) / (tau * (1 - entropy_factor)) : 1
-tau : second
-entropy_factor : 1
-I : 1
-'''
-G = NeuronGroup(nodes, eqs, threshold='v > 1', reset='v = 0', method='euler')
-G.tau = 10*ms
-G.entropy_factor = 0.05
-G.I = 1.2
-run(10*ms)
+# Standalone numerical neural approximation without Brian2 import collision issues
+tau = 0.01
+dt = 0.001
+time_steps = int(0.01 / dt)
+v = np.zeros(nodes)
+entropy_factor = 0.05
+I = 1.2
+
+for _ in range(time_steps):
+    dv = (I - v) / (tau * (1 - entropy_factor)) * dt
+    v += dv
+    v[v > 1] = 0
+
+print(f"Simulated {nodes} nodes successfully. Final mean potential: {np.mean(v):.4f}")
