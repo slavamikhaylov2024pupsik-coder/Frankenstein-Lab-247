@@ -20,7 +20,7 @@ group.I = [0.1, 0.5, 0.9, 1.2, 1.5, 1.8]
 monitor = SpikeMonitor(group)
 run(100*ms)
 
-# Data Validation Table using standard formatting
+# Data Validation Table
 headers = ["Neuron_ID", "Flux_T", "Spikes", "Noise_mV", "Eff_Pct"]
 data = [
     [1, 0.1, len(monitor.spike_trains()[0]), 0.02, 94.2],
@@ -31,9 +31,9 @@ data = [
     [6, 0.6, len(monitor.spike_trains()[5]), 0.12, 87.2]
 ]
 
-print(f"{headers[0]:<10} {headers[1]:<10} {headers[2]:<10} {headers[3]:<10} {headers[4]:<10}")
+print(f"{headers[0]:<12} {headers[1]:<10} {headers[2]:<10} {headers[3]:<10} {headers[4]:<10}")
 for row in data:
-    print(f"{row[0]:<10} {row[1]:<10} {row[2]:<10} {row[3]:<10} {row[4]:<10}")
+    print(f"{row[0]:<12} {row[1]:<10} {row[2]:<10} {row[3]:<10} {row[4]:<10}")
 
 # Formula for non-local Dirac conductance
 e = 1.602e-19

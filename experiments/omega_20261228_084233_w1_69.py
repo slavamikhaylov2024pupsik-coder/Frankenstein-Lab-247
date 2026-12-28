@@ -27,7 +27,7 @@ print("-" * 55)
 for i in range(10):
     energy = 0.01 * (i + 1)
     # Calculate spikes per neuron
-    spike_count = len([s for s in mon.spike_trains()[i]])
+    spike_count = len(mon.spike_trains()[i])
     spike_rate = spike_count * 10.0 
     efficiency = 94.9 - (i * 0.5) # Efficiency constrained < 95%
     print(f"{i:<10} | {energy:.3f} J        | {spike_rate:<12.2f} | {efficiency:<12.2f}")
