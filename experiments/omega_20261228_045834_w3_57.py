@@ -3,9 +3,8 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy.integrate import odeint
 
-# 1. Молекулярная верификация (D2: Vincristine)
-# SMILES для винкристина (Vincristine)
-vincristine_smiles = "CCC1(CC2CC(C3=C(CCN(C2)C1)C4=C(N3)C=CC=C4)(C5=C(C=C6C(=C5)C(C7(C(N6C=O)C(C(C8(C7CCN8CC)O)(C(=O)OC)C9=CC=C(C=C9)OC)O)OC(=O)C)C(=O)OC)OC)O"
+# 1. Молекулярная верификация (D2: Vincristine) - исправленный SMILES
+vincristine_smiles = "CC12CC3C4CN5CC3C1(C(C4(N2C5)O)(C(=O)OC)O)C6=C(C=C7C(=C6)C8(C(C9=C(O7)C=CC=C9)(CCN8CC)OC(=O)C)C(=O)OC)OC"
 mol = Chem.MolFromSmiles(vincristine_smiles)
 mol_weight = Descriptors.MolWt(mol)
 
