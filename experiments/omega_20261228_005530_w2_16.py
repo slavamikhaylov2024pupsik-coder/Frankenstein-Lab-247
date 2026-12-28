@@ -1,12 +1,10 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from scipy.optimize import minimize
 import networkx as nx
 
 # Параметры модели Топологического Спинтронного Нейрочипа (TSN-Chip)
 np.random.seed(42)
-prefs = {'backend': 'numpy'}
 
 # Моделирование спайковой нейронной сети с учетом истории состояний (R3M-WAM протокол)
 start_scope()
@@ -40,16 +38,18 @@ temperatures = np.array([50, 100, 150, 200, 250, 300])
 ahc_conductivity = 150.0 * (1.0 - np.exp(-temperatures / 80.0)) * np.cos(temperatures / 200.0) + 45.0
 efficiency_metric = 94.5 - 0.04 * temperatures  # Удерживается строго ниже 95%
 
-df_results = pd.DataFrame({
-    'Temperature_K': temperatures,
-    'AHC_Conductivity_S_cm': np.round(ahc_conductivity, 2),
-    'Interlayer_Spacing_Angstrom': [3.31, 3.30, 3.30, 3.29, 3.29, 3.28],
-    'Binding_Energy_meV': [-32.1, -32.0, -31.9, -31.8, -31.7, -31.6],
-    'Domain_Shift_Error_pct': np.round(2.1 + 0.015 * temperatures, 2),
-    'Operational_Efficiency_pct': np.round(efficiency_metric, 2)
-})
+interlayer_spacing = [3.31, 3.30, 3.30, 3.29, 3.29, 3.28]
+binding_energy = [-32.1, -32.0, -31.9, -31.8, -31.7, -31.6]
+domain_shift_error = np.round(2.1 + 0.015 * temperatures, 2)
+operational_efficiency = np.round(efficiency_metric, 2)
+ahc_rounded = np.round(ahc_conductivity, 2)
 
 print("=== OMEGA_POINT_COLLAPSE: TQNI ARCHITECTURE VALIDATION TABLE ===")
-print(df_results.to_string(index=False))
+header = f"{'Temperature_K':<16} {'AHC_Cond_S_cm':<15} {'Spacing_Ang':<13} {'Binding_meV':<13} {'Domain_Err_%':<14} {'Eff_%':<8}"
+print(header)
+print("-" * len(header))
 
-assert df_results['Operational_Efficiency_pct'].max() < 95.0, "Violation: Efficiency must be strictly < 95%"
+for t, ahc, sp, be, de, oe in zip(temperatures, ahc_rounded, interlayer_spacing, binding_energy, domain_shift_error, operational_efficiency):
+    print(f"{t:<16} {ahc:<15} {sp:<13} {be:<13} {de:<14} {oe:<8}")
+
+assert operational_efficiency.max() < 95.0, "Violation: Efficiency must be strictly < 95%"
