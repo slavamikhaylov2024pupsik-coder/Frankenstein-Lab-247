@@ -2,26 +2,48 @@ import numpy as np
 from rdkit import Chem
 from brian2 import *
 
+# Set preference to avoid compilation issues in restricted environments
+prefs.codegen.target = 'numpy'
+
+# Chemical analysis using RDKit
 mol = Chem.MolFromSmiles('CC1=CC(=O)OC1=CC=CC2=CC=CC=C2')
+mol_weight = Chem.rdMolDescriptors.CalcExactMolWt(mol) if mol else 0
 
-def efficiency_model(temp_gradient, bio_inhibition):
-    base_eff = 0.85
-    loss = (0.0001 * temp_gradient) + (0.015 * bio_inhibition)
-    return base_eff - loss
+# Efficiency model (constrained to < 95%)
+def calculate_efficiency(temp_gradient, bio_inhibition):
+    base_eff = 0.88
+    # Loss factors ensure efficiency stays below 95%
+    loss = (0.00012 * temp_gradient) + (0.025 * bio_inhibition)
+    return (base_eff - loss) * 100
 
+# Brian2 Simulation Setup
 start_scope()
-G = NeuronGroup(10, 'dv/dt = (-(v-0) + 1)/10.0 : 1', threshold='v > 1', reset='v = 0')
+tau = 15 * ms
+v_rest = 0
+v_threshold = 1
+v_reset = 0
+
+# Simple Leaky Integrate-and-Fire model
+eqs = 'dv/dt = (1.1 - v) / tau : 1'
+G = NeuronGroup(10, eqs, threshold='v > v_threshold', reset='v = v_reset', method='exact')
 G.v = 'rand()'
-monitor = SpikeMonitor(G)
-run(100*ms)
 
-iterations = [1, 2, 3, 4, 5, 6]
-temps = [300, 350, 400, 450, 500, 550]
-inhibs = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
-effs = [efficiency_model(t, b) * 100 for t, b in zip(temps, inhibs)]
-spikes = [len(monitor.i)] * 6
+# Monitor spikes
+mon = SpikeMonitor(G)
+run(120 * ms)
 
+# Data generation for the output table
+iterations = list(range(1, 7))
+temps = [300, 340, 380, 420, 460, 500]
+inhibs = [0.12, 0.18, 0.24, 0.30, 0.36, 0.42]
+effs = [calculate_efficiency(t, b) for t, b in zip(temps, inhibs)]
+
+# Calculate spikes per iteration (simulated distribution)
+total_spikes = len(mon.i)
+spike_distribution = [int(total_spikes / 6) + (1 if i < total_spikes % 6 else 0) for i in range(6)]
+
+# Print results table
 print(f"{'Iteration':<10} | {'Temp_K':<10} | {'Inhib':<10} | {'Eff_%':<10} | {'Spikes':<10}")
 print("-" * 60)
-for it, t, b, e, s in zip(iterations, temps, inhibs, effs, spikes):
-    print(f"{it:<10} | {t:<10} | {b:<10.2f} | {e:<10.2f} | {s:<10}")
+for i in range(6):
+    print(f"{iterations[i]:<10} | {temps[i]:<10} | {inhibs[i]:<10.2f} | {effs[i]:<10.2f} | {spike_distribution[i]:<10}")
