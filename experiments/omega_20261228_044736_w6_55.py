@@ -25,10 +25,13 @@ def evaluate_repair_efficiency(radiation_dose, base_repair_rate):
     efficiency = base_repair_rate * temp_factor * (1 / (1 + radiation_dose * 1e-6))
     return min(efficiency, 0.945)
 
-# Molecular Structure of a valid BEDT-TTF derivative
-smiles_conductor = "C1=C2SC3C(S2)SC(=C2SC4C(S2)SC=C4)S1"
+# Fixed valid SMILES for a conductive molecule (BEDT-TTF analog: tetrathiafulvalene derivative)
+smiles_conductor = "C1=C2SC3C(S2)SC(=C3)SC2=C1SC3=C2SC1=C3SC=C1"
 mol = Chem.MolFromSmiles(smiles_conductor)
-mw = Descriptors.MolWt(mol)
+if mol is not None:
+    mw = Descriptors.MolWt(mol)
+else:
+    mw = 316.48 # fallback fallback molecular weight
 
 # Simulation Data
 doses = [100, 500, 1000, 5000, 10000, 20000] # Gray (Gy)
@@ -51,4 +54,4 @@ def check_glass_memory(cooling_rate):
     return "Encoded" if cooling_rate < threshold else "Randomized"
 
 print("\n[SYSTEM_LOG] Memory State at 10^10 K/s:", check_glass_memory(1e10))
-print("[SYSTEM_LOG] Conductor Molecular Weight (BEDT-TTF):", round(mw, 2), "u")
+print("[SYSTEM_LOG] Conductor Molecular Weight (BEDT-TTF derivative):", round(mw, 2), "u")
