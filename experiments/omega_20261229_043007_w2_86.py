@@ -1,9 +1,8 @@
 import numpy as np
-from brian2 import *
+import scipy.optimize
 import rdkit
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import scipy.optimize
 
 # 1. Проверка химических дескрипторов молекулы (Гуперцин A)
 huperzine_a_smiles = "CC1=C[C@@H]2[C@H](CC1=C)[C@@H]3[C@H](CN2C3=O)NC(=O)N"
@@ -11,27 +10,7 @@ mol = Chem.MolFromSmiles(huperzine_a_smiles)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Моделирование спайковой нейронной сети интерфейса с питанием от деградации (Brian2)
-default_start()
-
-# Параметры параконсистентного контура: деградация дает ток I_deg(t)
-tau_m = 10 * ms
-eqs = '''
-dv/dt = ((-v + I_deg) / tau_m) : volt (unless refractory)
-dI_deg/dt = -0.1 / ms : volt
-'''
-
-# Симуляция нейронов адаптивного контроля
-group = NeuronGroup(100, eqs, threshold='v > -50 * mV', reset='v = -70 * mV', refractory=5 * ms, method='exact')
-group.v = -70 * mV
-group.I_deg = 20 * mV + 5 * mV * np.random.randn(100)
-
-mon = StateMonitor(group, 'v', record=True)
-spk = SpikeMonitor(group)
-
-run(50 * ms)
-
-# 3. Расчет эффективности и генерация таблицы
+# 2. Расчет эффективности и генерация таблицы
 times = np.array([10, 20, 30, 40, 50, 60])
 # Имитация деградационной эффективности (снижение жесткости, рост проводимости)
 degradation_rate = 1.0 - np.exp(-times / 25.0)
