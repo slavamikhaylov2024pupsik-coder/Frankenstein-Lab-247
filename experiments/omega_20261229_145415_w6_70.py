@@ -24,7 +24,7 @@ def calculate_efficiency(nodes=1000, degradation=0.15):
     efficiency = np.mean(grid) * 0.94 
     return efficiency
 
-# 4. Manual Table Generation (Replacing pandas)
+# 4. Manual Table Generation
 header = f"{'Node_ID':<10} | {'Stress_Load':<12} | {'Efficiency':<10} | {'Status':<10}"
 print("\n" + header)
 print("-" * len(header))
