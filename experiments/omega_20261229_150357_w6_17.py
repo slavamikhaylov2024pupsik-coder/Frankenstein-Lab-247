@@ -42,7 +42,7 @@ for s in sigmas:
         "Equilibria_Log": np.log10(eq_count),
         "Spatial_Mapping_Acc": f"{min(94.9, 85 + s*2):.2f}%",
         "Efficiency": f"{efficiency*100:.2f}%",
-        "Kikuchi_Shift_nm": f"{1.2 * s:.3f}",
+        "Kik_Shift": f"{1.2 * s:.3f}",
         "Topology_State": "Stable" if s < 1.2 else "Chaotic_Fractal"
     })
 
