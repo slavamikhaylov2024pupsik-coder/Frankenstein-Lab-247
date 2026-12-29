@@ -1,6 +1,8 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
+from brian2 import start_scope, NeuronGroup, ms, run
 import scipy.stats as stats
 
 # Constant: Efficiency threshold < 95%
@@ -24,9 +26,9 @@ I : 1
 '''
 group = NeuronGroup(1, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
 group.I = 1.5
+run(1*ms)
 
 # Numerical Sweep Table
-# Replacing pandas with standard list formatting to avoid dependency errors
 header = f"{'MP_Area':<10} | {'PFOA_Conc':<10} | {'Energy_Out':<12} | {'Efficiency':<10} | {'Status':<10}"
 print(header)
 print("-" * len(header))
