@@ -1,6 +1,7 @@
 import numpy as np
 import scipy.constants as const
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 
 # Energy conservation: E_out <= E_in
 # Efficiency constraint: < 95%
@@ -40,7 +41,8 @@ if __name__ == "__main__":
     mol = Chem.MolFromSmiles(smiles_interface)
     
     print(f"\nInterface Molecule SMILES: {smiles_interface}")
-    print(f"Molecular Weight: {Chem.Descriptors.MolWt(mol):.2f} g/mol")
+    # Fixed: Imported Descriptors directly from rdkit.Chem.Descriptors
+    print(f"Molecular Weight: {Descriptors.MolWt(mol):.2f} g/mol")
     
     # Verification of energy conservation constraint
     # Efficiency is fixed at 0.85 * 0.92 = 78.2%, which is < 95%
