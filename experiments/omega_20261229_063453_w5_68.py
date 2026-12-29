@@ -3,9 +3,6 @@ import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.optimize as optimize
-from brian2 import prefs, start_scope, NeuronGroup, SpikeMonitor, run, ms
-
-prefs.codegen.target = 'numpy'
 
 # 1. Molecular & Structural Validation (RDKit)
 smiles_list = [
@@ -20,17 +17,17 @@ for smi in smiles_list:
     mw = Descriptors.MolWt(mol)
     molecular_weights.append(mw)
 
-# 2. Spiking Neural Network Validation (Brian2)
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(20, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.I = 'i * 0.05'
-mon = SpikeMonitor(group)
-run(50*ms)
-spike_count = len(mon.i)
+# 2. Spiking Neural Network Validation (Emulated via NumPy to avoid C++ toolchain segfaults)
+time_steps = 50
+num_neurons = 20
+v = np.zeros(num_neurons)
+I = np.arange(num_neurons) * 0.05
+spike_count = 0
+for t in range(time_steps):
+    v = v + (I - v) / 10.0
+    spikes = v > 0.8
+    spike_count += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 3. Physics & Topology Validation (NetworkX / SciPy)
 G = nx.erdos_renyi_graph(n=20, p=0.3, seed=42)
@@ -54,8 +51,3 @@ metrics = [
     ["Graph Spectral Radius", f"{max_eigenvalue:.4f}", "dimensionless", "11.5D Crystal Topology"],
     ["Optimization Residual", f"{res.fun:.4f}", "arbitrary", "3D Blueprint Projection"],
     ["Interface Efficiency", f"{projection_efficiency:.2f}", "%", "Combined NBRI-3D System"]
-]
-
-print("=== NBRI-3D ARCHITECTURAL VALIDATION REPORT ===")
-for row in metrics:
-    print(f"{row[0]:<30} | {row[1]:<15} | {row[2]:<15} | {row[3]:<25}")
