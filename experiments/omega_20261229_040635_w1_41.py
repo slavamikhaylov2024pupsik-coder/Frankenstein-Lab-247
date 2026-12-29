@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
@@ -10,7 +9,6 @@ def simulate_cpcn_node():
     mw = AllChem.CalcExactMolWt(mol)
 
     # 2. Физика метаповерхности LiNbO3 (D3)
-    # n_eff = n_0 + dn/dc * concentration
     n0_linbo3 = 2.21 
     dn_dc = 0.015 # Индекс изменения от концентрации H2O2
     
@@ -48,13 +46,13 @@ def simulate_cpcn_node():
             "Efficiency_pct": round(min(efficiency, 94.9), 2)
         })
 
-    return pd.DataFrame(results)
+    return results
 
 if __name__ == "__main__":
-    df = simulate_cpcn_node()
+    data = simulate_cpcn_node()
     print("--- CPCNI-1 Performance Metrics (11.5D Projection) ---")
-    print(df.to_string(index=False))
-
-    # Verification formulas
-    # Pockels Effect: Delta_n = -0.5 * n^3 * r_33 * E
-    # SNN Integration: dV/dt = (I_optical - V)/tau
+    headers = list(data[0].keys())
+    print(f"{' | '.join(headers)}")
+    print("-" * 85)
+    for row in data:
+        print(f"{str(row['H2O2_uM']):<10} | {str(row['Refrac_Index']):<12} | {str(row['Spike_Rate_Hz']):<15} | {str(row['SNR_dB']):<8} | {str(row['Photon_Flux_au']):<15} | {str(row['Efficiency_pct']):<15}")
