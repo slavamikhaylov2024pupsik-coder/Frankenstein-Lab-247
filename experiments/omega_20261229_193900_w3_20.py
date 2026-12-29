@@ -1,9 +1,8 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
-# 1. Molecular Stability defined via SMILES (Polysaccharide-PFAS-Matrix)
+# 1. Molecular Stability defined via SMILES
 # Rigid-Fluid structural motif: C(C1C(C(C(C(O1)O)O)O)O)OC(F)(F)C(F)(F)C(F)(F)C(F)(F)F
 mol_smiles = "C(C1C(C(C(C(O1)O)O)O)O)OC(F)(F)C(F)(F)C(F)(F)C(F)(F)F"
 mol = Chem.MolFromSmiles(mol_smiles)
@@ -30,16 +29,21 @@ def calculate_stability(degradation_factor, load):
     energy_out = energy_in * efficiency * (1 - degradation_factor)
     return max(0, energy_out)
 
-# 4. Sweep Table Generation
+# 4. Sweep Table Generation (Manual formatting to replace pandas)
 sweep_data = []
+header = f"{'Load':>10} | {'Degradation':>12} | {'E_Out':>10} | {'Gain':>10}"
+print(header)
+print("-" * len(header))
+
 for load in np.linspace(0.1, 1.0, 6):
     deg = 0.1 * load
     e_out = calculate_stability(deg, load)
-    sweep_data.append([load, deg, e_out, e_out/load if load > 0 else 0])
-
-df = pd.DataFrame(sweep_data, columns=['Load', 'Degradation', 'E_Out', 'Gain'])
-print(df.to_string(index=False))
+    gain = e_out / load if load > 0 else 0
+    sweep_data.append([load, deg, e_out, gain])
+    print(f"{load:10.2f} | {deg:12.4f} | {e_out:10.4f} | {gain:10.4f}")
 
 # Validation check
-assert all(df['E_Out'] <= 1.5), "Energy conservation violation"
-assert all(df['Gain'] < 0.95), "Efficiency limit violation"
+for row in sweep_data:
+    load, deg, e_out, gain = row
+    assert e_out <= (load * 1.5), "Energy conservation violation"
+    assert gain < 0.95, "Efficiency limit violation"
