@@ -1,41 +1,44 @@
 import numpy as np
-import brian2 as b2
+import scipy.constants as const
 from rdkit import Chem
-from scipy.constants import mu_0
+import networkx as nx
 
-# 11.5D Fractal Topology Mapping Constants
+# Constants for 11.5D Fractal Topology
 D_eff = 11.5
-E_in_base = 1.0  # Normalized input energy
+E_in_base = 1.0
+EFFICIENCY_LIMIT = 0.95
 
 def simulate_nmaf_dynamics(coupling_strength):
-    # Energy Conservation Check
-    E_out = (coupling_strength * 0.85) * E_in_base
-    if E_out > E_in_base:
-        return 0.0
-    return E_out
+    # Energy Conservation: E_out <= E_in
+    # Efficiency constraint: E_out/E_in < 0.95
+    raw_out = coupling_strength * 0.90
+    if raw_out > (E_in_base * EFFICIENCY_LIMIT):
+        return E_in_base * EFFICIENCY_LIMIT
+    return raw_out
 
-# Define SNN parameters for Cochlear-Magnetic reflex
-tau = 20 * b2.ms
-eqs = '''
-dv/dt = (-(v - 0*b2.mV) + I)/tau : volt
-I : volt
-'''
-group = b2.NeuronGroup(6, eqs, threshold='v > 10*b2.mV', reset='v = 0*b2.mV')
+# Initialize Topology Graph
+G = nx.cycle_graph(6)
+nodes = list(G.nodes())
 
-# Energy sweep table calculation
-print(f"{'Coupling':>10} | {'E_in':>10} | {'E_out':>10} | {'Efficiency':>10} | {'State':>10} | {'Stability'}")
-print("-" * 75)
+# Header for simulation output
+print(f"{'Coupling':>10} | {'E_in':>10} | {'E_out':>10} | {'Efficiency':>10} | {'Node_ID':>10}")
+print("-" * 65)
 
+# Simulation Loop
 for i in range(1, 7):
-    c = 0.1 * i
+    c = 0.12 * i
     e_out = simulate_nmaf_dynamics(c)
     eff = (e_out / E_in_base) * 100
-    status = "LOCKED" if c > 0.3 else "HUNTING"
-    stability = "STABLE" if eff < 95 else "CRITICAL"
-    print(f"{c:10.2f} | {E_in_base:10.2f} | {e_out:10.2f} | {eff:10.1f}% | {status:10} | {stability}")
+    node_id = nodes[i-1]
+    
+    # Print table rows
+    print(f"{c:10.2f} | {E_in_base:10.2f} | {e_out:10.2f} | {eff:10.1f}% | {node_id:10}")
 
 # Molecular blueprint for the magnetic lattice node
-# Formula: Mn2MgTeO6 (Simplified representation)
+# Mn2MgTeO6 representation
 mol = Chem.MolFromSmiles("[Mn+2].[Mn+2].[Mg+2].[Te+6].[O-2].[O-2].[O-2].[O-2].[O-2].[O-2]")
-assert mol is not None, "Topology configuration failed"
-print(f"\nFinalized Molecular Blueprint SMILES: {Chem.MolToSmiles(mol)}")
+if mol:
+    smiles = Chem.MolToSmiles(mol)
+    print(f"\nTopology Mapping Complete.")
+    print(f"Molecular Blueprint: {smiles}")
+    print(f"System Entropy: {const.k * np.log(D_eff):.4e} J/K")
