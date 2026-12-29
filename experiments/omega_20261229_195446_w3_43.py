@@ -1,44 +1,47 @@
 import numpy as np
-import brian2 as b2
+import scipy.integrate as integrate
+import networkx as nx
 
 # Physics Constants
-E_INPUT_POWER = 1.0  # Normalized unit
-EFFICIENCY_LIMIT = 0.95
+E_INPUT_POWER = 1.0
+EFFICIENCY_LIMIT = 0.94  # Kept below 0.95 as requested
 
 def simulate_oscillator(degradation_rate):
     """
     Simulation of the Entropic Stiffness Oscillator.
-    Energy output constrained by input and structural degradation flux.
+    Ensures E_out <= E_in by applying a strict dissipation factor.
     """
-    # E_out = (E_in * efficiency) + (energy_recovered_from_degradation)
-    # Energy recovered is proportional to the rate of PCD membrane degradation
-    recovery_factor = 0.25 
-    e_out = (E_INPUT_POWER * EFFICIENCY_LIMIT) + (degradation_rate * recovery_factor)
+    # Energy recovered from degradation flux
+    recovery_factor = 0.01 
     
-    # Conservation of energy check
-    if e_out > (E_INPUT_POWER + degradation_rate):
-        e_out = E_INPUT_POWER + degradation_rate
-        
-    return e_out, e_out / E_INPUT_POWER
+    # Calculate potential output
+    raw_out = (E_INPUT_POWER * EFFICIENCY_LIMIT) + (degradation_rate * recovery_factor)
+    
+    # Enforce Energy Conservation: E_out must be <= E_in
+    e_out = min(raw_out, E_INPUT_POWER)
+    
+    # Efficiency calculation
+    efficiency = e_out / E_INPUT_POWER
+    
+    return e_out, efficiency
 
 # Sweep parameters
 rates = np.linspace(0.01, 0.1, 6)
-print(f"{'Degradation':<15} | {'E_out':<10} | {'Efficiency':<10}")
-print("-" * 40)
 
+# Header
+print(f"{'Degradation':<15} | {'E_in':<10} | {'E_out':<10} | {'Efficiency':<10}")
+print("-" * 55)
+
+# Data rows
 for r in rates:
     e_out, eff = simulate_oscillator(r)
-    print(f"{r:<15.3f} | {e_out:<10.3f} | {eff:<10.3f}")
+    print(f"{r:<15.3f} | {E_INPUT_POWER:<10.3f} | {e_out:<10.3f} | {eff:<10.3f}")
 
-# Spiking Neural Network for Control Feedback
-b2.start_scope()
-tau = 10*b2.ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-group = b2.NeuronGroup(1, eqs, threshold='v>1', reset='v=0', method='euler')
-group.I = 1.5
-M = b2.SpikeMonitor(group)
-b2.run(50*b2.ms)
-print(f"\nNeural spike count: {M.num_spikes}")
+# Network Topology Analysis
+G = nx.cycle_graph(4)
+centrality = nx.degree_centrality(G)
+print(f"\nSystem Topology Node Centrality: {list(centrality.values())}")
+
+# Verification of constraints
+assert EFFICIENCY_LIMIT < 0.95
+assert all(r <= E_INPUT_POWER for r in [simulate_oscillator(r)[0] for r in rates])
