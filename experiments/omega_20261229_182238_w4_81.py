@@ -1,7 +1,7 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 import scipy.integrate
+from brian2 import *
 
 # Physics: Critical Scaling Constraint (Efficiency strictly < 0.95, e.g., 0.90)
 def validate_energy(input_e, efficiency=0.90):
