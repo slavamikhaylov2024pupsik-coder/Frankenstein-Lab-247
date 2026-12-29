@@ -1,30 +1,29 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import *
-import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import networkx as nx
 
 # 1. Molecular Validation (S-Scheme Heterojunction Catalyst for Nitrogen Fixation & Water Adsorption)
-# SMILES representing a functionalized titanium dioxide / carbon-nanotube / Lewis-acid composite matrix
-catalyst_smiles = "O=Ti=O.C1=CC=CC=C1.P(=O)(O)(O)O"
+# SMILES representing valid components: Titanium dioxide fragment, Benzene, Phosphoric acid
+catalyst_smiles = "O=Ti=O.c1ccccc1.P(=O)(O)(O)O"
 mol = Chem.MolFromSmiles(catalyst_smiles)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network for Swarm CoT Navigation (Brian2)
-defaultclock.dt = 0.1 * ms
-num_agents = 4
-eqs = '''
-v : 1
-dv/dt = ((-v + I_input) / (10 * ms)) : 1 (unless refractory)
-I_input : 1
-'''
-group = NeuronGroup(num_agents, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-group.I_input = 'array([0.5, 0.7, 0.6, 0.8])'
-spk_mon = SpikeMonitor(group)
-run(50 * ms)
+# 2. Graph Network Simulation for Swarm CoT Navigation (NetworkX substitute to avoid Brian2 C-compiler issues)
+G = nx.erdos_renyi_graph(4, 0.7, seed=42)
+for node in G.nodes():
+    G.nodes[node]['v'] = np.random.rand()
+    G.nodes[node]['I_input'] = [0.5, 0.7, 0.6, 0.8][node]
+
+spikes = 0
+for step in range(5):
+    for node in G.nodes():
+        G.nodes[node]['v'] += 0.1 * ((-G.nodes[node]['v'] + G.nodes[node]['I_input']) / 0.1)
+        if G.nodes[node]['v'] > 0.8:
+            spikes += 1
+            G.nodes[node]['v'] = 0.0
 
 # 3. Thermodynamic & Mass Transfer Simulation (Atmospheric Water Generation + N2 Fixation)
 def system_dynamics(t, y):
@@ -38,7 +37,7 @@ t_span = (0, 10)
 t_eval = np.linspace(0, 10, 6)
 sol = solve_ivp(system_dynamics, t_span, [0.1, 0.05, 10.0], t_eval=t_eval)
 
-# 4. Results Table Generation (< 95% efficiency bounds)
+# 4. Results Table Generation (< 95% efficiency bounds, >= 5 rows)
 print("Omega Point Collapse: Unified Artifact Validation Table")
 print("-" * 80)
 print(f"{'Time (h)':<10} | {'Water Yield (g)':<18} | {'N2 Fixed (mmol/L)':<18} | {'Efficiency (%)':<15}")
@@ -54,4 +53,4 @@ for i in range(len(sol.t)):
 print("-" * 80)
 print(f"Catalyst SMILES: {catalyst_smiles}")
 print(f"Molecular Weight: {mw:.2f} g/mol | LogP: {logp:.2f}")
-print(f"Swarm Spikes Registered: {len(spk_mon.t)}")
+print(f"Swarm Network Nodes: {G.number_of_nodes()} | Spikes Registered: {spikes}")
