@@ -3,6 +3,8 @@ import scipy.integrate as integrate
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Chemical space validation (RDKit)
