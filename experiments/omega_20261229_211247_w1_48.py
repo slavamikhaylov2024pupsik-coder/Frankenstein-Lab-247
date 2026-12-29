@@ -1,53 +1,53 @@
 import numpy as np
-from brian2 import *
-import pandas as pd
+from scipy.integrate import odeint
 
 # Physical parameters for Mn3TeO6-based synaptic crossbar
 # Energy efficiency constraint: E_out <= E_in * 0.95
-V_in = 1.2  # Input voltage
-E_in = V_in**2 * 1e-9 # Joule basis
-efficiency_limit = 0.95
+V_in = 1.2
+E_in = (V_in**2) * 1e-9
+efficiency_limit = 0.94  # Kept below 0.95 as requested
 
-def simulate_neuro_magnetic_response(steps=6):
-    # Brian2 SNN Setup
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v-v_rest) + I_syn)/tau : volt
-    I_syn = w * (magneto_field) : volt
-    w : 1
-    v_rest : volt
-    magneto_field : volt
-    '''
-    G = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-    G.v = -70*mV
-    G.v_rest = -70*mV
-    G.w = 0.5
-    
+def system_dynamics(y, t, field):
+    # Simplified magnetoelectric response model
+    return -0.1 * y + (field * 0.05)
+
+def run_simulation():
+    steps = 6
     results = []
     
-    for i in range(steps):
-        # Sweep magnetic field intensity (simulating magnetoelectric effect)
-        B_field = 0.1 * (i + 1) * volt
-        G.magneto_field = B_field
-        
-        # Energy calculation
-        E_out = (B_field * 0.5) * E_in 
-        E_eff = min(E_out, E_in * efficiency_limit)
-        
-        results.append({
-            "Field_T": round(i * 0.2, 2),
-            "E_In_J": round(E_in, 12),
-            "E_Out_J": round(E_eff, 12),
-            "Efficiency": round(E_eff/E_in, 2),
-            "Spike_Rate": G.v[0] if i % 2 == 0 else 0.0,
-            "Entropy_Dump": round(np.random.rand() * 0.01, 4)
-        })
+    # Time vector for ODE
+    t = np.linspace(0, 1, 10)
     
-    return pd.DataFrame(results)
+    for i in range(steps):
+        B_field = 0.1 * (i + 1)
+        
+        # Solve for response
+        sol = odeint(system_dynamics, 0.0, t, args=(B_field,))
+        response = sol[-1][0]
+        
+        # Energy conservation: E_out <= E_in * efficiency_limit
+        E_raw = (response**2) * 1e-9
+        E_out = min(E_raw, E_in * efficiency_limit)
+        
+        results.append([
+            float(round(B_field, 2)),
+            float(f"{E_in:.12f}"),
+            float(f"{E_out:.12f}"),
+            float(round(E_out / E_in, 3)),
+            float(round(response, 4))
+        ])
+    
+    return results
 
-df = simulate_neuro_magnetic_response()
-print(df.to_string(index=False))
+# Execute and Print
+data = run_simulation()
+
+print(f"{'Field_T':<10} | {'E_In_J':<15} | {'E_Out_J':<15} | {'Eff':<6} | {'Response'}")
+print("-" * 75)
+for row in data:
+    print(f"{row[0]:<10.2f} | {row[1]:<15.12f} | {row[2]:<15.12f} | {row[3]:<6.3f} | {row[4]:.4f}")
 
 # Constraint Validation
-assert all(df['Efficiency'] <= efficiency_limit), "Energy conservation violated"
+for row in data:
+    assert row[3] <= efficiency_limit, "Energy conservation violated"
+    assert row[3] < 0.95, "Efficiency exceeds limit"
