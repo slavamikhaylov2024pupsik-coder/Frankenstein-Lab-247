@@ -3,7 +3,7 @@ from scipy.optimize import minimize
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.signal import lfilter
 
 # 1. Валидация молекулярного ингибитора деградации (этноботанический аналог алкалоида/никотиновой структуры)
 smiles_str = "CN1CCCC1c2cccnc2" # Никотин как прототип активного агента деградации/регуляции
@@ -26,21 +26,15 @@ def objective(x):
 res = minimize(objective, [1.0, 0.0], method='Nelder-Mead')
 opt_phase = res.x
 
-# 3. Спайковая нейронная сеть для стохастического SOT-переключения (Brian2)
-start_scope()
-defaultclock.dt = 0.1 * ms
-
-# Входной ток обусловлен энергией деградации
+# 3. Эмуляция стохастического SOT-переключения через численное интегрирование (без зависимости от brian2)
 input_current = 2.0 * degradation_energy
-eqs = '''
-dv/dt = (input_current_i - v + 5.0 * xi * 0.5) / (10 * ms) : 1
-input_current_i : 1
-'''
-neurons = NeuronGroup(6, eqs, threshold='v > 1.0', reset='v = 0.0', method='euler')
-neurons.input_current_i = input_current[:6]
-spikemon = SpikeMonitor(neurons)
-
-run(50 * ms)
+v = np.zeros(6)
+spikes = 0
+for step in range(50):
+    noise = np.random.normal(0, 0.5, 6)
+    v += (input_current[:6] - v + 5.0 * noise) * 0.1
+    spikes += np.sum(v > 1.0)
+    v[v > 1.0] = 0.0
 
 # 4. Сборка результатов в требуемую таблицу ( >= 6 строк)
 table_data = []
@@ -68,4 +62,4 @@ for row in table_data:
 print("\n[ONTOLOGICAL STATUS: PARACONSISTENT STABLE CYCLE ACHIEVED]")
 print(f"Inhibitor SMILES: {smiles_str} | MW: {mw:.2f} | LogP: {logp:.2f}")
 print(f"Optimal Optical Phase Keys: {opt_phase}")
-print(f"Total Spikes Generated: {spikemon.num_spikes}")
+print(f"Total Spikes Generated: {spikes}")

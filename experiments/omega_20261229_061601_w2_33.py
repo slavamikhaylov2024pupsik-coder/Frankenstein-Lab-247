@@ -23,7 +23,6 @@ for smi in smiles_list:
     })
 
 # 2. Spiking Neural Network (Brian2) for Myographic Decoding
-# 11-channel input mapping to topological nodes
 num_inputs = 11
 input_rates = np.linspace(10, 80, num_inputs) * b2.Hz
 input_group = b2.PoissonGroup(num_inputs, rates=input_rates)
