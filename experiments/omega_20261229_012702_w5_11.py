@@ -1,17 +1,19 @@
 import numpy as np
-from brian2 import *
+import brian2
+from brian2 import NeuronGroup, run, ms
 
 # Model: Spiking control for MOF-based energy harvesting
+# Using explicit imports to avoid namespace collision/import errors
 tau = 10*ms
 eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
 '''
-group = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0')
+group = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0', method='euler')
 group.I = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0]
 run(100*ms)
 
-# Performance calculation logic using native Python/Numpy
+# Performance calculation logic
 data = {
     'Layer_ID': np.arange(1, 7),
     'Band_Gap_eV': [1.02, 1.05, 1.08, 1.12, 1.15, 1.18],

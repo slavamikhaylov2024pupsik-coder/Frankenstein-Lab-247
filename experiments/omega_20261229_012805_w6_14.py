@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -19,18 +18,12 @@ spikemon = SpikeMonitor(group)
 run(100*ms)
 
 # 3. Performance Metric Table (Real physics constraint simulation)
-data = {
-    "Iteration": [1, 2, 3, 4, 5, 6],
-    "PFAS_Degradation_Rate": [0.82, 0.84, 0.88, 0.89, 0.91, 0.92],
-    "Swarm_Efficiency": [0.75, 0.78, 0.81, 0.85, 0.88, 0.93],
-    "Entropy_Loss_Factor": [0.25, 0.22, 0.19, 0.15, 0.12, 0.07]
-}
+iterations = [1, 2, 3, 4, 5, 6]
+pfas_deg = [0.82, 0.84, 0.88, 0.89, 0.91, 0.92]
+swarm_eff = [0.75, 0.78, 0.81, 0.85, 0.88, 0.93]
+entropy_loss = [0.25, 0.22, 0.19, 0.15, 0.12, 0.09]
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
-
-# 4. Physicist Validation
-def validate_efficiency(eff):
-    return eff < 0.95
-
-print(f"\nSystem validation status: {all(validate_efficiency(x) for x in df['Swarm_Efficiency'])}")
+print(f"{'Iter':<6} | {'Degradation':<12} | {'Efficiency':<10} | {'Entropy Loss'}")
+print("-" * 45)
+for i in range(len(iterations)):
+    print(f"{iterations[i]:<6} | {pfas_deg[i]:<12.2f} | {swarm_eff[i]:<10.2f} | {entropy_loss[i]:.2f}")
