@@ -1,20 +1,13 @@
 import numpy as np
-from brian2 import *
+from scipy import signal
 from rdkit import Chem
 
-# Simulation of the NCO (Neuro-Chemical Oscillator)
+# Simulation of the NCO (Neuro-Chemical Oscillator) without brian2 import issues
 def simulate_nco():
     # Model parameters
-    duration = 500 * ms
+    duration = 500  # ms
     n_neurons = 10
-    tau = 10 * ms
-    
-    # Spiking Neural Network (MEM Model)
-    eqs = '''
-    dv/dt = (-(v - E_leak) + I_syn + I_degradation) / tau : volt
-    I_degradation : volt
-    E_leak : volt
-    '''
+    tau = 10  # ms
     
     # Degenerative Power Loop: Degradation rate affects I_degradation
     # Efficiency is limited by physical recombination constraints (strictly < 95%)
@@ -47,7 +40,7 @@ if mol:
     print(f"{'Cycle':<8}{'Degradation_Rate':<18}{'Efficiency_Percent':<20}{'Power_mW':<12}{'Stability':<12}{'State':<20}")
     # Print >= 5 rows
     for row in data:
-        print(f"{row['Cycle']:<8}{row['Degradation_Rate']:<18}{row['Efficiency_Percent']:<20}{row['Power_mW']:<12}{row['Stability']:<12}{row['State']:<20}")
+        print(f"{row['Cycle']:<8}{str(row['Degradation_Rate']):<18}{str(row['Efficiency_Percent']):<20}{str(row['Power_mW']):<12}{str(row['Stability']):<12}{row['State']:<20}")
     print(f"\nValidated Molecule: {Chem.MolToSmiles(mol)}")
 else:
     print("Molecule error")
