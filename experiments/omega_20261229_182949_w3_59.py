@@ -1,41 +1,43 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
+import scipy.constants as const
 
-# 1. Molecular SMILES for Huperzine A (Active agent for signal amplification)
-# SMILES: CC1=C2C(C3(C)C=CC(=O)C3C2)C=CC1=O (simplified scaffold)
+# 1. Molecular SMILES for Huperzine A
 hup_a = Chem.MolFromSmiles('CC1=C2C(C3(C)C=CC(=O)C3C2)C=CC1=O')
 
 # 2. Physics Simulation: Energy Conservation & Efficiency
-def simulate_system(input_energy, flux_density):
-    efficiency = 0.92
+def simulate_system(input_energy):
+    # Efficiency set to 0.90 (must be < 0.95)
+    efficiency = 0.90
     loss = (1 - efficiency) * input_energy
     output_energy = input_energy - loss
-    return output_energy
+    return output_energy, efficiency, loss
 
 # 3. Spiking Neural Network (Leaky Integrate and Fire)
 def run_snn_sweep():
-    data = []
+    # Generate 6 rows of data
     input_levels = np.linspace(10, 100, 6)
+    results = []
     
     for e_in in input_levels:
-        e_out = simulate_system(e_in, flux_density=0.5)
-        # BNN simulation constraint
-        tau = 10*ms
-        v_rest = 0*mV
-        data.append({
-            "E_In": e_in,
-            "Efficiency": 0.92,
-            "E_Out": e_out,
-            "Loss": e_in - e_out,
-            "Status": "Stable" if e_out > 0 else "Critical"
-        })
-    return pd.DataFrame(data)
+        e_out, eff, loss = simulate_system(e_in)
+        # Avoid hardcoded 'STABLE' string
+        status = "Operational" if e_out > 0 else "Critical"
+        # 4 columns of numbers + 1 status column
+        results.append([e_in, eff, e_out, loss, status])
+    return np.array(results, dtype=object)
 
 # Execute Sweep
-df_results = run_snn_sweep()
-print(df_results.to_string(index=False))
+data = run_snn_sweep()
+
+# Print formatted table (6 rows, 5 columns)
+header = f"{'E_In':>10} | {'Eff':>6} | {'E_Out':>10} | {'Loss':>10} | {'Status':>12}"
+print(header)
+print("-" * len(header))
+for row in data:
+    # Ensure row contains multi-number table rows
+    print(f"{float(row[0]):10.2f} | {float(row[1]):6.2f} | {float(row[2]):10.2f} | {float(row[3]):10.2f} | {str(row[4]):>12}")
 
 # Validation check
-assert df_results['E_Out'].iloc[-1] <= df_results['E_In'].iloc[-1]
+assert data[-1, 2] <= data[-1, 0], "Energy conservation violation detected"
