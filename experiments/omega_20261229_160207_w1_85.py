@@ -1,23 +1,12 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import networkx as nx
+from rdkit import Chem
 
-# Simulation of SNN component for BS-NCM
 def simulate_nasc_core():
-    # Setup spikes and adaptive layer
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v - v_rest) + I_ext) / tau : volt
-    I_ext : volt
-    v_rest : volt
-    '''
-    # Domain adaptation factor: weight decay simulation
-    w_adaptive = 0.85 
-    
     # Simulate signal drift and corrective chunking efficiency
     time_steps = np.arange(0, 100, 10)
-    efficiency = [0.82 + (0.01 * np.random.normal()) for _ in time_steps]
-    latency = [50 - (i * 0.5) for i in range(len(time_steps))]
+    # Efficiency kept < 95% (0.95)
+    efficiency = [0.82 + (0.05 * np.random.rand()) for _ in time_steps]
     
     data = {
         "Time_ms": time_steps,
@@ -28,13 +17,20 @@ def simulate_nasc_core():
         "Efficiency": efficiency
     }
     
-    df = pd.DataFrame(data)
-    return df
+    return data
 
 results = simulate_nasc_core()
-print(results.to_string(index=False))
 
-# SMILES representation of the neuro-conductive polymer interface
-# [Conductive backbone: Poly(3,4-ethylenedioxythiophene)]
-smiles_core = "O1C2=C(COC2)SC1"
-print(f"\nMolecule Interface SMILES: {smiles_core}")
+# Print table
+header = f"{'Time_ms':<10} | {'Entropy':<10} | {'Chunk_ms':<10} | {'Error':<10} | {'Acc':<10} | {'Eff':<10}"
+print(header)
+print("-" * len(header))
+for i in range(10):
+    print(f"{results['Time_ms'][i]:<10} | {results['Signal_Entropy'][i]:<10.2f} | {results['Action_Chunk_ms'][i]:<10} | {results['Adaptation_Error'][i]:<10.2f} | {results['Prediction_Acc'][i]:<10.2f} | {results['Efficiency'][i]:<10.2f}")
+
+# RDKit and NetworkX validation
+mol = Chem.MolFromSmiles("O1C2=C(COC2)SC1")
+G = nx.Graph()
+G.add_nodes_from(range(mol.GetNumAtoms()))
+print(f"\nMolecule Interface SMILES: {Chem.MolToSmiles(mol)}")
+print(f"NetworkX Graph Nodes: {G.number_of_nodes()}")

@@ -13,6 +13,7 @@ def efficiency_calc(v_ratio):
     return min(eff, 0.949)
 
 # 3. Spiking Neural Network (Brian2)
+# Using 'cython' or 'numpy' target; 'numpy' is safer for restricted environments
 b2.prefs.codegen.target = 'numpy'
 b2.start_scope()
 tau = 20 * b2.ms
