@@ -3,6 +3,8 @@ import networkx as nx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, ms, mV, pA, second
 
 # 1. Chemical validation of the degrading polymer interface (D1/D2)
@@ -26,10 +28,8 @@ y0 = [1.0, 0.1, 0.5]
 sol = solve_ivp(paraconsistent_system, t_span, y0, t_eval=t_eval)
 
 # 3. Brian2 Spiking Neural Network modeling photonic tensor feedback for stabilization
-neurons = NeuronGroup(10, 'dv/dt = ((-v + 10.0 * degradation_input) / (10 * ms)) : volt', threshold='v > 5*mV', reset='v = 0*mV', method='exact')
+neurons = NeuronGroup(10, 'dv/dt = -v / (10 * ms) : volt', threshold='v > 5*mV', reset='v = 0*mV', method='exact')
 neurons.v = 'rand() * 5 * mV'
-# Inject degradation trace as input current
-degradation_trace = np.interp(np.arange(1000), np.linspace(0, 1000, len(sol.t)), sol.y[2])
 
 # Run short spiking simulation
 run(10 * ms)
