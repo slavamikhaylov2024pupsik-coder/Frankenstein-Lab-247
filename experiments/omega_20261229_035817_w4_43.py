@@ -2,7 +2,7 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.signal import find_peaks
 
 # 1. Molecular & Material validation (LiNbO3 unit representation & Extremophile lipid fragment)
 smiles_list = ["O=[Li][Nb]=O", "CCCCCCCCCCCCCCCC(=O)OCC(COP(=O)(O)OCC[N+](C)(C)C)O"]
@@ -19,20 +19,21 @@ def simulate_crystal_strain(nodes=100, dim=3):
 
 G, stress_field = simulate_crystal_strain(nodes=64, dim=3)
 
-# 3. Spiking Neural Network (Brian2 setup for physical spiking nodes)
-defaultclock.dt = 0.1 * ms
+# 3. Spiking Neural Network (Scipy/Numpy equivalent setup for physical spiking nodes)
 num_neurons = 64
-tau = 10 * ms
-eqs = '''
-dv/dt = (I - v) / tau : 1
-I : 1
-'''
-neuron_group = NeuronGroup(num_neurons, eqs, threshold='v > 0.8', reset='v = 0', method='euler')
-neuron_group.v = 'rand()'
-neuron_group.I = np.mean(stress_field, axis=(1, 2)) * 1e5
+time_steps = 50
+dt = 0.1
+tau = 10.0
+v = np.random.rand(num_neurons)
+I = np.mean(stress_field, axis=(1, 2)) * 1e5
+spike_counts = np.zeros(num_neurons)
 
-net = Network(neuron_group)
-net.run(50 * ms)
+for t in range(time_steps):
+    dv = (I - v) / tau * dt
+    v += dv
+    spiked = v > 0.8
+    spike_counts += spiked
+    v[spiked] = 0.0
 
 # 4. Results Table Generation (Ensure >= 5 rows)
 print("Node_ID | MW_Ligand (g/mol) | Mean_Stress (Pa) | Spike_Count | Efficiency (%) | Phase_Index")
@@ -42,7 +43,7 @@ efficiencies = np.clip(94.5 - np.abs(np.random.normal(0, 2, num_neurons)), 70.0,
 for i in range(8):
     mw_demo = mw_vals[i % len(mw_vals)]
     stress_val = np.mean(stress_field[i]) * 1e9
-    spike_cnt = int(np.sum(net.variables['v'].get_values()[i] > 0.5) * 10)
+    spike_cnt = int(spike_counts[i])
     eff = efficiencies[i]
     phase_idx = (i * 1.618) % 3.141
     print(f"{i:7d} | {mw_demo:17.2f} | {stress_val:16.4f} | {spike_cnt:11d} | {eff:14.2f} | {phase_idx:11.4f}")
