@@ -1,4 +1,4 @@
-import os, re, json, time, random, threading, subprocess, requests
+import os, re, ast, json, time, random, threading, subprocess, requests
 from concurrent.futures import ThreadPoolExecutor
 import sources
 
@@ -22,7 +22,8 @@ LENSES = [
 ]
 
 LOCK, GIT_LOCK = threading.Lock(), threading.Lock()
-STATS = {"done": 0, "wins": 0, "push": time.time()}
+STATS = {"done": 0, "wins": 0, "sim_fail": 0, "phys_fail": 0, "push": time.time()}
+ALLOWED_LIBS = {"numpy", "scipy", "rdkit", "brian2", "sympy", "networkx"}
 
 def strip_cjk(t: str) -> str:
     return re.sub(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+", "", t)
@@ -33,7 +34,7 @@ def live_push():
         STATS["push"] = time.time()
         try:
             mail = u([98,111,116,64,117,115,101,114,115,46,110,111,114,101,112,108,121,46,103,105,116,104,117,98,46,99,111,109])
-            cmd = f'git config user.name "Frankenstein-Bot" && git config user.email "{mail}" && git add -A && (git diff --cached --quiet || git commit -m "OMEGA-Sim live batch") && git pull --rebase && git push'
+            cmd = f'git config user.name "Frankenstein-Bot" && git config user.email "{mail}" && git add -A && (git diff --cached --quiet || git commit -m "OMEGA-Sim v2 batch") && git pull --rebase && git push'
             subprocess.run(cmd, shell=True, timeout=30)
             print("   LIVE PUSH COMPLETE!", flush=True)
         except Exception: pass
@@ -65,23 +66,80 @@ def tag(text: str, name: str) -> str:
 
 def clean_code(raw_c: str) -> str:
     return re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", raw_c.strip()).strip()
+def audit_code(code: str) -> tuple:
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return False, f"SyntaxError: {e}"
+
+    imports = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                imports.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imports.add(node.module.split(".")[0])
+
+    if not (imports & ALLOWED_LIBS):
+        return False, f"Missing scientific library import. Must use at least one of: {sorted(ALLOWED_LIBS)}"
+
+    if re.search(r'print\s*\([^)]*["\'].*\b(STABLE|OPTIMAL|PASSED|100%)\b.*["\']', code, re.IGNORECASE):
+        return False, "Hardcoded verdict string in print() (e.g. 'STABLE' or 'OPTIMAL') is forbidden. Compute real metrics."
+
+    for m in re.finditer(r'\b(?:eff|efficiency|eta)\s*=\s*(0?\.\d+|1(?:\.0+)?)', code, re.IGNORECASE):
+        if float(m.group(1)) >= 0.95:
+            return False, f"Unphysical efficiency constant ({m.group(1)} >= 0.95) violates thermodynamic limits."
+
+    return True, "OK"
+
+def audit_output(out_s: str) -> tuple:
+    lines = [ln.strip() for ln in out_s.splitlines() if ln.strip()]
+    if len(lines) < 6:
+        return False, f"Output too short ({len(lines)} lines). Must print >= 6 rows with time/parameter sweep."
+
+    table_rows = [ln for ln in lines if len(re.findall(r"[-+]?\d*\.\d+|\d+", ln)) >= 2]
+    if len(table_rows) < 4:
+        return False, f"Insufficient tabular data ({len(table_rows)} multi-number rows). Print a >= 4-row numerical table."
+
+    for m in re.finditer(r'(\d+(?:\.\d+)?)\s*%', out_s):
+        val = float(m.group(1))
+        if 95.0 <= val <= 100.0:
+            return False, f"Thermodynamic violation in stdout: efficiency/yield {val}% >= 95% threshold."
+
+    e_in_vals = [float(x) for x in re.findall(r'(?:input\s*energy|energy\s*input|e_in)\s*[:=]\s*(\d+(?:\.\d+)?)', out_s, re.IGNORECASE)]
+    e_out_vals = [float(x) for x in re.findall(r'(?:output\s*energy|energy\s*output|energy\s*consumed|total\s*energy|e_out)\s*[:=]\s*(\d+(?:\.\d+)?)', out_s, re.IGNORECASE)]
+    if e_in_vals and e_out_vals and max(e_out_vals) > min(e_in_vals) * 1.001:
+        return False, f"Energy conservation violation: output/consumed energy ({max(e_out_vals)}) exceeds input energy ({min(e_in_vals)})."
+
+    return True, "OK"
+
 def run_sim(code: str, path: str) -> tuple:
     err = "Empty"
     for a in range(3):
-        with open(path, "w", encoding="utf-8") as f: f.write(code)
-        try:
-            p = subprocess.run(["python", path], capture_output=True, text=True, timeout=25)
-            out_s = p.stdout.strip()
-            lines = [ln for ln in out_s.splitlines() if ln.strip()]
-            if p.returncode == 0 and len(lines) >= 4 and re.search(r"\d", out_s):
-                return True, out_s[:1400]
-            err = p.stderr.strip()[:900] or f"Output too short ({len(lines)} lines). Must print >= 4 rows with metrics."
-        except Exception as e: err = str(e)
+        c_ok, c_msg = audit_code(code)
+        if not c_ok:
+            err = f"Static Audit Failed: {c_msg}"
+        else:
+            with open(path, "w", encoding="utf-8") as f: f.write(code)
+            try:
+                p = subprocess.run(["python", path], capture_output=True, text=True, timeout=25)
+                out_s = p.stdout.strip()
+                if p.returncode == 0:
+                    o_ok, o_msg = audit_output(out_s)
+                    if o_ok:
+                        return True, out_s[:1500]
+                    err = f"Physics/Output Audit Failed: {o_msg}\nSTDOUT:\n{out_s[:400]}"
+                else:
+                    err = p.stderr.strip()[:900] or "Non-zero exit code"
+            except Exception as e:
+                err = f"Execution Timeout/Error: {e}"
+
         if a < 2:
-            fix = clean_code(ask_ai(f"Fix Python 3 sim (use rdkit, brian2, scipy, numpy, sympy, or networkx; valid syntax; efficiency < 95%; print >= 5 rows table). Raw code ONLY:\nERR:\n{err}\nCODE:\n{code}", 0.1))
+            fix = clean_code(ask_ai(
+                f"Fix Python 3 scientific simulation. Must import rdkit, brian2, scipy, numpy, sympy, or networkx; obey energy conservation (E_out <= E_in); keep efficiency < 95%; NO hardcoded 'STABLE' strings; print >= 6 rows with >= 4 multi-number table rows. Raw Python ONLY:\nERROR:\n{err}\nCODE:\n{code}", 0.1
+            ))
             if len(fix) > 30: code = fix
     return False, err
-
 def worker(wid: int, end_t: float):
     while time.time() < end_t:
         try:
@@ -95,7 +153,7 @@ def worker(wid: int, end_t: float):
                 f"Audacious R&D Architect under Ontological Lens [{lname}]: {linstr}\nD1 ({s1[2]}): {json.dumps(i1[:2], ensure_ascii=False)}\nD2 ({s2[2]}): {json.dumps(i2[:2], ensure_ascii=False)}\nD3 ({s3[2]}): {json.dumps(i3[:2], ensure_ascii=False)}\n"
                 "Translate insight into a TANGIBLE, BUILDABLE device, molecule, or spiking neural architecture obeying real physics. Clean Russian ONLY (English ONLY for formulas/SMILES). NO CJK. NO invented URLs.\n"
                 f"<REPORT>\n1. ОНТОЛОГИЧЕСКИЙ СИНТЕЗ ({lname})\n2. ПРИКЛАДНОЙ ПРОРЫВ\n3. СБОРКА И ПРОВЕРКА\n</REPORT>\n"
-                "<CODE>\nPython 3 script validating with real libraries (rdkit for molecules/SMILES, brian2 for spiking neurons, scipy/numpy/sympy/networkx for physics). Print >= 6 row table with concrete numbers (efficiency < 95%). Raw Python ONLY.\n</CODE>", 0.92
+                "<CODE>\nPython 3 script validating with real libraries (rdkit for molecules/SMILES, brian2 for spiking neurons, scipy/numpy/sympy/networkx for physics). Enforce energy conservation (E_out <= E_in), efficiency < 95%, no hardcoded status strings, and print >= 6 row numerical sweep table. Raw Python ONLY.\n</CODE>", 0.92
             )
             if not raw: time.sleep(2); continue
             rep = tag(raw, "REPORT") or raw.split("<CODE>")[0].strip()
@@ -106,12 +164,12 @@ def worker(wid: int, end_t: float):
             sfile = f"experiments/omega_{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}_w{wid}_{random.randint(10,99)}.py"
             ok, out = run_sim(code, sfile)
 
-            j_txt = ask_ai(f"Ruthless Nobel-level Physics Referee. Score 1.0..10.0 (>= 7.5 ONLY if zero errors, obeys thermodynamics, real math/simulators, genuinely original moonshot).\nINVENTION:\n{rep}\nSIM OK: {ok}\nOUT:\n{out}\nRussian ONLY. Start with `SCORE: X.X` + 2 sentences.", 0.1)
+            j_txt = ask_ai(f"Ruthless Nobel-level Physics Referee. Score 1.0..10.0 (>= 7.5 ONLY if zero errors, strict energy/mass conservation, real math/simulators, genuinely original moonshot).\nINVENTION:\n{rep}\nSIM OK: {ok}\nOUT:\n{out}\nRussian ONLY. Start with `SCORE: X.X` + 2 sentences.", 0.1)
             sm = re.search(r"SCORE:\s*(\d+(?:\.\d+)?)", j_txt)
             sc = float(sm.group(1)) if (sm and ok) else (5.0 if ok else 2.0)
 
             if 7.2 <= sc < 8.8 and ok and time.time() < end_t - 25:
-                evo = ask_ai(f"Upgrade prototype ({sc}/10) to perfection: eliminate bottlenecks, refine parameters. Keep >= 6 row table in <CODE>:\n{rep}\nCritique: {j_txt}\nOutput <REPORT>...</REPORT> and <CODE>...</CODE>.", 0.6)
+                evo = ask_ai(f"Upgrade prototype ({sc}/10) to perfection: eliminate bottlenecks, refine parameters. Keep >= 6 row table and strict conservation laws in <CODE>:\n{rep}\nCritique: {j_txt}\nOutput <REPORT>...</REPORT> and <CODE>...</CODE>.", 0.6)
                 er, ec = tag(evo, "REPORT"), clean_code(tag(evo, "CODE"))
                 if er and len(ec) > 30:
                     eok, eout = run_sim(ec, sfile)
@@ -125,13 +183,16 @@ def worker(wid: int, end_t: float):
             card = f"\n---\n### [{ts}] [{lname}] {s1[2]} x {s2[2]} x {s3[2]} | Score: **{sc}/10**\n\n{rep}\n\n**Источники:**\n{links}\n\n**Аудит:** {j_txt.strip()}\n**Симуляция (`{sfile}`):**\n```text\n{out}\n```\n"
             with LOCK:
                 STATS["done"] += 1
+                if not ok:
+                    if "Audit Failed" in out: STATS["phys_fail"] += 1
+                    else: STATS["sim_fail"] += 1
                 with open("ARCHIVE_LOG.md", "a", encoding="utf-8") as af: af.write(card)
                 if sc >= 7.5 and ok:
                     STATS["wins"] += 1
                     if not os.path.exists("WINNERS.md"):
                         with open("WINNERS.md", "w", encoding="utf-8") as wf: wf.write("# Frankenstein-Lab-247 - Ontological + Real-Simulator Breakthroughs (>= 7.5/10)\n")
                     with open("WINNERS.md", "a", encoding="utf-8") as wf: wf.write(card)
-                print(f"[W{wid}] #{STATS['done']} [{lname}] -> {sc}/10 (Wins: {STATS['wins']})", flush=True)
+                print(f"[W{wid}] #{STATS['done']} [{lname}] -> {sc}/10 | Wins:{STATS['wins']} PhysFail:{STATS['phys_fail']} SimFail:{STATS['sim_fail']}", flush=True)
 
             if sc >= 8.5 and ok and TG_TOKEN and TG_CHAT_ID:
                 msg = f"OMEGA ПРОРЫВ ({sc}/10) [{lname}]\n{s1[2]} x {s2[2]} x {s3[2]}\n\n{rep}\n\nИСТОЧНИКИ:\n{links}\n\n{j_txt.strip()}\nСИМУЛЯЦИЯ:\n{out[:500]}"
@@ -140,8 +201,8 @@ def worker(wid: int, end_t: float):
         except Exception: time.sleep(1)
 
 if __name__ == "__main__":
-    print(f"OMEGA-ONTOLOGY + REAL SIMULATORS: {len(GROQ_KEYS)} Groq + {len(GEM_KEYS)} Google | 6 threads x 18 min", flush=True)
+    print(f"OMEGA-ONTOLOGY v2.0 (PHYSICS GUARD ACTIVE): {len(GROQ_KEYS)} Groq + {len(GEM_KEYS)} Google | 6 threads", flush=True)
     end_t = time.time() + 19800
     with ThreadPoolExecutor(max_workers=6) as pool:
         for w in range(1, 7): pool.submit(worker, w, end_t)
-    print(f"OMEGA FINISHED: Total={STATS['done']}, Winners={STATS['wins']}", flush=True)
+    print(f"OMEGA v2.0 FINISHED: Total={STATS['done']}, Wins={STATS['wins']}, PhysFail={STATS['phys_fail']}, SimFail={STATS['sim_fail']}", flush=True)
