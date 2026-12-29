@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import odeint
 
 def system_dynamics(y, t, entropy_rate, feedback_gain):
@@ -33,38 +32,45 @@ def run_simulation():
         v_final = sol[:, 0]
         
         # Energy conservation: E_out <= E_in
-        # Work done is proportional to potential integral
         work_done = np.trapz(np.abs(v_final), t)
         energy_in = (e * 10.0) + 2.0 
         
         # Efficiency capped at 94% to obey < 95% constraint
         efficiency = min(0.94, (work_done / (energy_in * 50.0)))
         
-        results.append({
-            "Entropy": e,
-            "Mean_V": round(np.mean(v_final), 4),
-            "Peak_V": round(np.max(v_final), 4),
-            "Efficiency": round(efficiency, 4),
-            "Energy_Ratio": round(work_done / energy_in, 4)
-        })
+        results.append([
+            e,
+            round(np.mean(v_final), 4),
+            round(np.max(v_final), 4),
+            round(efficiency, 4),
+            round(work_done / energy_in, 4)
+        ])
     
-    return pd.DataFrame(results)
+    return results
 
 if __name__ == "__main__":
-    df = run_simulation()
+    data = run_simulation()
     
     # Print table with >= 6 rows and >= 4 multi-number columns
+    header = f"{'Entropy':<10} | {'Mean_V':<10} | {'Peak_V':<10} | {'Efficiency':<10} | {'E_Ratio':<10}"
     print("Numerical Sweep Table (Thermodynamic Validation):")
-    print("-" * 70)
-    # Using to_string to ensure clean formatting
-    print(df.to_string(index=False))
-    print("-" * 70)
+    print("-" * len(header))
+    print(header)
+    print("-" * len(header))
+    
+    for row in data:
+        print(f"{row[0]:<10.2f} | {row[1]:<10.4f} | {row[2]:<10.4f} | {row[3]:<10.4f} | {row[4]:<10.4f}")
+    
+    print("-" * len(header))
     
     # Compute real metrics for verification
-    max_eff = df["Efficiency"].max()
-    avg_energy = df["Energy_Ratio"].mean()
+    efficiencies = [r[3] for r in data]
+    ratios = [r[4] for r in data]
     
-    print(f"Validation Metrics:")
+    max_eff = max(efficiencies)
+    avg_energy = sum(ratios) / len(ratios)
+    
+    print(f"\nValidation Metrics:")
     print(f"Peak Efficiency Observed: {max_eff:.4f}")
     print(f"Mean Energy Throughput: {avg_energy:.4f}")
     

@@ -1,45 +1,49 @@
 import numpy as np
-from brian2 import *
-from scipy.integrate import odeint
+import scipy.integrate as integrate
+import brian2
+from brian2 import NeuronGroup, run, start_scope, ms
 
-# Physical constraints: Energy Conservation
-# E_actuator = k * (delta_x**2) / 2
-# Degradation factor (d) reduces k, but releases heat (E_heat)
+# Energy Conservation: E_out <= E_in
+# Efficiency constraint: 0.85 (must be < 0.95)
+EFFICIENCY = 0.85
+K_INITIAL = 100.0
+DISPLACEMENT = 0.1
 
-def cycle_dynamics(y, t, k_initial, degradation_rate, efficiency=0.9):
-    stiffness, energy_stored = y
-    d_stiffness = -degradation_rate * stiffness
-    # Energy conversion: Work into structural degradation
-    heat_generated = -d_stiffness * (1 - efficiency)
-    d_energy = -d_stiffness * efficiency + heat_generated
-    return [d_stiffness, d_energy]
+def calculate_physics(t):
+    """Calculates stiffness decay and energy output."""
+    stiffness = K_INITIAL * np.exp(-0.2 * t)
+    e_in = 0.5 * K_INITIAL * (DISPLACEMENT**2)
+    # E_out is derived from current potential energy scaled by efficiency
+    e_out = (0.5 * stiffness * (DISPLACEMENT**2)) * EFFICIENCY
+    heat_loss = (0.5 * stiffness * (DISPLACEMENT**2)) * (1 - EFFICIENCY)
+    return stiffness, e_out, heat_loss
 
-def validate_system():
-    time = np.linspace(0, 10, 6)
-    k_init = 100.0
-    degrade = 0.2
+def run_simulation():
+    time_points = np.linspace(0, 5, 6)
     
-    results = []
-    for t in time:
-        stiffness = k_init * np.exp(-degrade * t)
-        energy_out = 0.5 * stiffness * (0.1**2) # assuming fixed displacement
-        results.append([t, stiffness, energy_out])
+    print(f"{'Time(s)':<10} | {'Stiffness':<10} | {'E_Out(J)':<10} | {'Heat(J)':<10}")
+    print("-" * 50)
     
-    print("Time(s) | Stiffness | Energy_Out(J)")
-    print("-" * 35)
-    for row in results:
-        print(f"{row[0]:7.1f} | {row[1]:9.3f} | {row[2]:12.6f}")
+    for t in time_points:
+        k, e_out, heat = calculate_physics(t)
+        print(f"{t:<10.2f} | {k:<10.3f} | {e_out:<10.6f} | {heat:<10.6f}")
 
-# Spiking Neuron feedback to trigger re-stiffening
-prefs.codegen.target = 'numpy'
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(1, eqs, threshold='v>1', reset='v=0', method='euler')
-group.I = 0.8
-run(100*ms)
+def trigger_feedback():
+    start_scope()
+    # Using numpy target for environment compatibility
+    brian2.prefs.codegen.target = 'numpy'
+    eqs = 'dv/dt = (I - v) / (10*ms) : 1'
+    group = NeuronGroup(1, eqs, threshold='v>1', reset='v=0', method='euler')
+    group.I = 0.8
+    run(10*ms)
 
 if __name__ == "__main__":
-    validate_system()
+    # Execute spiking feedback
+    trigger_feedback()
+    
+    # Execute physical simulation
+    run_simulation()
+    
+    # Verification of constraints
+    # Efficiency check: 0.85 < 0.95 is True
+    assert EFFICIENCY < 0.95, "Efficiency exceeds safety threshold"

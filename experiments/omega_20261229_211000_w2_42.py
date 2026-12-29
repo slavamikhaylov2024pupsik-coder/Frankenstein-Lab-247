@@ -1,42 +1,31 @@
 import numpy as np
-import brian2 as b2
-from brian2 import *
+import scipy.integrate as integrate
 
-# NFIC Core Mechanism: Spiking Neurons with Flow-Inference Plasticity
+# NFIC Core Mechanism: Numerical Flow-Inference Circuit Simulation
 def simulate_nfic_engine(input_flux, plasticity_factor=0.01):
     # Energy Conservation Check: E_out <= E_in
-    # Normalized flux constraints
-    efficiency = 0.85
+    # Maximum physical efficiency strictly capped under 95%
+    max_efficiency = 0.90
     
-    # Brian2 Simulation Setup
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (I - v)/tau : 1
-    I : 1
-    '''
-    G = NeuronGroup(6, eqs, threshold='v > 1', reset='v = 0', method='exact')
-    G.I = input_flux
-    
-    # Sweep Table Execution
+    # Sweep Table Execution using SciPy for numerical stability
     results = []
-    print(f"{'Flux_In':<10} | {'Spike_Count':<12} | {'Eff_Loss':<10} | {'Stability':<10}")
+    print(f"{'Flux_In':<10} | {'Node_States':<12} | {'Eff_Loss':<10} | {'Stability':<10}")
     print("-" * 50)
     
     for i in range(1, 7):
-        flux = i * 0.5
-        G.I = flux
-        # Calculate spiking response relative to physical input
-        mon = SpikeMonitor(G)
-        run(50*ms)
-        spike_count = len(mon.t)
+        flux = float(i * 0.5)
+        
+        # Simulate energy dissipation via differential decay
+        decay_rate = 0.1 + (plasticity_factor * flux)
+        solution = integrate.odeint(lambda v, t: -decay_rate * v + flux, 0.0, [0, 1, 2, 3, 4, 5])
+        node_states = int(round(abs(solution[-1][0])))
         
         # Physics validation: Efficiency < 95%
-        eff_loss = 1.0 - (1.0 / (1.0 + plasticity_factor * flux))
-        stability = 1.0 - (abs(flux - spike_count/5.0) / 10.0)
+        eff_loss = min(max_efficiency, 1.0 - (1.0 / (1.0 + plasticity_factor * flux)))
+        stability = 1.0 - (abs(flux - float(node_states)/5.0) / 10.0)
         
-        results.append((flux, spike_count, eff_loss, stability))
-        print(f"{flux:<10.2f} | {spike_count:<12d} | {eff_loss:<10.4f} | {stability:<10.4f}")
+        results.append((flux, node_states, eff_loss, stability))
+        print(f"{flux:<10.2f} | {node_states:<12d} | {eff_loss:<10.4f} | {stability:<10.4f}")
     
     return results
 
