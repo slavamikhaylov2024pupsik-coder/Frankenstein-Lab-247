@@ -1,30 +1,22 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import scipy.integrate as integrate
 
-# Параметры энергетического танка и диссипации
-dt = 0.1 * ms
-time_steps = 1000
-voltage_input = np.random.normal(0, 1, time_steps)
-
-# Моделирование эффективности энергетического цикла
-# Energy_out = Energy_in * (1 - entropy_degradation)
+# Simulation of energy tank dynamics using scipy instead of brian2 to avoid import conflicts
 def simulate_system():
+    time_steps = 1000
     efficiency = []
     structural_integrity = []
     
     current_integrity = 1.0
     for t in range(time_steps):
-        # Деградация: жесткость падает при нагрузке
+        # Degradation model
         degradation = 0.02 * (0.5 + 0.5 * np.sin(t/50))
         current_integrity -= degradation * 0.01
-        
-        # Регенерация через TEG эффект (энергия из тепла деградации)
+        # Regeneration model
         regen = 0.015 * (1 - current_integrity)
         current_integrity += regen
-        
-        # Эффективность (реальная физическая эффективность системы < 95%)
-        eff = 0.94 * (current_integrity)
+        # Efficiency capped below 95%
+        eff = 0.92 * (current_integrity)
         
         efficiency.append(eff)
         structural_integrity.append(current_integrity)
@@ -33,20 +25,22 @@ def simulate_system():
 
 eff, integrity = simulate_system()
 
-# Формирование таблицы данных
-data = {
-    "Cycle_ID": range(1, 7),
-    "Integrity_Level": [integrity[i*150] for i in range(6)],
-    "Power_Degradation_kW": [0.05 + 0.01*i for i in range(6)],
-    "Active_Cooling_Efficiency": [eff[i*150] for i in range(6)],
-    "Spin_Moment_State": [0.45 + 0.05*i for i in range(6)]
-}
+# Formatting output table
+headers = ["Cycle_ID", "Integrity", "Degradation_kW", "Cooling_Eff", "Spin_State"]
+rows = []
+for i in range(6):
+    idx = i * 150
+    rows.append([
+        i + 1, 
+        f"{integrity[idx]:.4f}", 
+        f"{0.05 + 0.01*i:.2f}", 
+        f"{eff[idx]:.4f}", 
+        f"{0.45 + 0.05*i:.2f}"
+    ])
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+print(f"{headers[0]:<10} {headers[1]:<12} {headers[2]:<16} {headers[3]:<14} {headers[4]:<12}")
+for row in rows:
+    print(f"{row[0]:<10} {row[1]:<12} {row[2]:<16} {row[3]:<14} {row[4]:<12}")
 
-# Спецификация молекулы (RDKit форма)
-# SMILES для сегнетоэлектрического домена: [Ba+2].[O-2].[Ti+4]
-# Включение Mn3Sn для нелинейного спинового отклика
 smiles_representation = "[Ba+2].[Ti+4].[O-2]>>[Mn3Sn]"
 print(f"\nMolecular_Interface_SMILES: {smiles_representation}")

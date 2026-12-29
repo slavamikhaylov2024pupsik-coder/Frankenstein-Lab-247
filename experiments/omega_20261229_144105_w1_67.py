@@ -1,7 +1,10 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs, NeuronGroup, ms, mV
+
+# Fix for Brian2 environment issues: disable code generation caching
+prefs.codegen.target = 'numpy'
 
 # SMILES of a stable redox-active catalyst core
 mol_smiles = "O=C(O)C1=CC=C(C=C1)N=N" 
@@ -18,12 +21,11 @@ group = NeuronGroup(10, eqs, threshold='v>-50*mV', reset='v=-70*mV', method='eul
 group.EL = -70*mV
 
 # Physics Simulation (Efficiency Calculation)
-# Using list of lists instead of pandas to avoid dependency
 header = ["Node_ID", "Efficiency", "Voltage_V", "Current_Density_mA"]
 data = []
 for i in range(1, 7):
     # Efficiency < 95% due to entropy and ohmic losses
-    efficiency = 0.95 - (i * 0.025)
+    efficiency = 0.94 - (i * 0.025)
     voltage_out = 1.2 * efficiency
     current_density = 0.5 * (i**0.5)
     data.append([i, efficiency, voltage_out, current_density])
