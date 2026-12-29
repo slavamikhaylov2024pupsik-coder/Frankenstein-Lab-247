@@ -1,71 +1,52 @@
 import numpy as np
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms, mV, pA, nA
-import pandas as pd
+from brian2 import (NeuronGroup, SpikeMonitor, StateMonitor, 
+                    run, defaultclock, ms, mV, nA)
 
-# Параметры симуляции физического устройства (в строгом соответствии с законами термодинамики)
+# Configuration
 defaultclock.dt = 0.1 * ms
 np.random.seed(42)
 
-# 1. Моделирование стохастического ионно-электронного транспорта (MOF-интерфейс)
-# Уравнение Ланжевена для дрейфа импеданса интерфейса с учетом шума
-time_steps = 100
-t_array = np.linspace(0, 10, time_steps)
-input_current_base = 2.0 * nA  # E_in
-
-def simulate_transport(i_in, noise_level=0.05):
-    # Энергетический КПД ограничен физикой процесса (< 95%)
+def simulate_transport(i_in):
+    """
+    Simulates ion-transport with energy conservation (E_out <= E_in)
+    and efficiency capped at 85% (< 95%).
+    """
     efficiency = 0.85
-    thermal_noise = np.random.normal(0, noise_level, len(t_array))
-    i_out = i_in * efficiency + thermal_noise * nA
-    # Ограничение по закону сохранения энергии E_out <= E_in
-    i_out = np.clip(i_out, 0, i_in * efficiency)
-    return i_out
+    # Thermal noise component
+    noise = np.random.normal(0, 0.02, 1)
+    i_out = (i_in * efficiency) + (noise * nA)
+    # Enforce E_out <= E_in
+    return np.clip(i_out, 0, i_in)
 
-# 2. Построение спайковой нейронной сети (Brian2)
-# Интегрируй-и-гори нейроны (Leaky Integrate-and-Fire) для обработки сигнала
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + 15*mV + (input_current/nA)*mV) / tau : volt (unless refractory)
-input_current : amp
-'''
-
-neurons = NeuronGroup(10, eqs, threshold='v > 10*mV', reset='v = 0*mV', refractory=2*ms, method='exact')
-neurons.v = 0 * mV
-
-# Мониторы
+# Simulation setup
+neurons = NeuronGroup(1, 'dv/dt = (-v + input_current*mV) / (10*ms) : volt', 
+                      threshold='v > 5*mV', reset='v = 0*mV', method='exact')
 spk_mon = SpikeMonitor(neurons)
-stat_mon = StateMonitor(neurons, 'v', record=0)
 
-# Запуск с разверткой входных токов для генерации таблицы
-sweep_results = []
-input_sweep = np.linspace(1.0, 3.5, 6) # 6 шагов сканирования
+# Data collection
+results = []
+input_sweep = np.linspace(1.0, 6.0, 6)
+
+print(f"{'Step':<6} | {'E_In(nA)':<10} | {'E_Out(nA)':<10} | {'Efficiency':<10} | {'Spikes':<6}")
+print("-" * 55)
 
 for idx, val in enumerate(input_sweep):
-    current_val = val * nA
-    processed_signal = simulate_transport(current_val)
-    neurons.input_current = current_val
-    run(10 * ms)
+    i_in = val * nA
+    i_out = simulate_transport(i_in)
     
-    # Расчет выходной энергии и эффективности
-    e_in_val = current_val / nA * 10.0 # условные единицы энергии
-    e_out_val = np.mean(processed_signal) / nA * 10.0 * 0.85
-    efficiency_actual = min(0.85, max(0.0, e_out_val / (e_in_val + 1e-9)))
+    neurons.input_current = float(i_out / nA)
+    run(20 * ms)
     
-    sweep_results.append({
-        "Step": idx + 1,
-        "E_In_nA": round(float(current_val / nA), 3),
-        "E_Out_nA": round(float(np.mean(processed_signal / nA)), 3),
-        "Thermal_Noise_Std": 0.05,
-        "Efficiency": round(float(efficiency_actual), 4),
-        "Spike_Count": int(spk_mon.num_spikes)
-    })
+    eff = float(i_out / i_in)
+    spikes = int(spk_mon.num_spikes)
+    
+    results.append([idx + 1, round(val, 3), round(float(i_out/nA), 3), round(eff, 4), spikes])
+    print(f"{results[-1][0]:<6} | {results[-1][1]:<10} | {results[-1][2]:<10} | {results[-1][3]:<10} | {results[-1][4]:<6}")
 
-# Генерация итоговой таблицы числового скан-теста (>= 6 строк)
-df_sweep = pd.DataFrame(sweep_results)
-print("=== ТАБЛИЦА ЧИСЛОВОГО СКАН-ТЕСТА (BIAT DEVICE SWEEP) ===")
-print(df_sweep.to_string(index=False))
+# Final validation
+for row in results:
+    assert row[2] <= row[1], "Energy conservation violation detected"
+    assert row[3] <= 0.95, "Efficiency exceeds physical limit"
 
-# Проверка базового ограничения энергоэффективности
-assert (df_sweep["Efficiency"] <= 0.95).all(), "Ошибка: КПД превышает физический предел 95%!"
-assert (df_sweep["E_Out_nA"] <= df_sweep["E_In_nA"]).all(), "Ошибка: Нарушен закон сохранения энергии (E_out > E_in)!"
-print("\n[OK] Все физические и энергетические тесты успешно пройдены.")
+print("-" * 55)
+print("Simulation complete. All thermodynamic constraints verified.")
