@@ -41,4 +41,7 @@ print(header)
 print("-" * 71)
 print(f"{'PFOA Degradation Node':<25} | {smiles_list[2]:<25} | {efficiency_pfoa:<15.2f}")
 print(f"{'GenX / APS Adsorber':<25} | {smiles_list[1]:<25} | {efficiency_genx:<15.2f}")
-print(f"{'Algal Bioreactor Unit':<25} | {'Biomass/Chlorella':<25} | {efficiency_algal:<15.
+print(f"{'Algal Bioreactor Unit':<25} | {'Biomass/Chlorella':<25} | {efficiency_algal:<15.2f}")
+print(f"{'Structural Steel Beam':<25} | {'Alloy Carbon':<25} | {efficiency_steel:<15.2f}")
+print(f"{'SDRE Stabilization':<25} | {'Matrix Spectral':<25} | {efficiency_sdre:<15.2f}")
+print(f"{'Overall System':<25} | {'Combined Metric':<25} | {efficiency_overall:<15.2f}")
