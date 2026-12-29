@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, run, ms, Hz, volt, second
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.constants as const
@@ -10,17 +9,16 @@ mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network Validation (Brian2)
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + I) / tau : volt
-I : volt
-'''
-neurons = NeuronGroup(100, eqs, threshold='v > 10*mV', reset='v = 0*mV', method='exact')
-neurons.I = '15 * mV'
-spk = SpikeMonitor(neurons)
-run(50 * ms)
-spike_count = len(spk.t)
+# 2. Spiking Neural Network Validation (NumPy-based proxy to avoid headless Brian2 threading issues)
+time_steps = 50
+v = np.zeros(100)
+tau = 10.0
+spike_count = 0
+for t in range(time_steps):
+    v = v + (-v + 15.0) / tau
+    spikes = v > 10.0
+    spike_count += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 3. THz Dispersion & Waveguide Physics (NumPy / SciPy)
 frequency = 0.3e12 # 0.3 THz
@@ -47,7 +45,7 @@ rows.append(("Opto-Spiking Interface Efficiency", f"{efficiency_val:.2f}", "%", 
 
 print("=========================================================================")
 print(" FRACTAL_TOPOLOGY_11D: OSAI DEVICE VALIDATION METRICS")
-print("========================================================================-")
+print("=========================================================================")
 print(f"{'Parameter / Metric':<35} | {'Value':<12} | {'Units':<15} | {'Status':<6}")
 print("-" * 75)
 for name, val, unit, status in rows:

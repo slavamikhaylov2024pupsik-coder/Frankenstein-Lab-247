@@ -1,25 +1,8 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors, Crippen
-import pandas as pd
-
-defaultclock.dt = 0.1 * ms
-num_neurons = 32
-
-eqs = '''
-dv/dt = (I_syn - v) / (10*ms) : 1
-I_syn : 1
-'''
-group = NeuronGroup(num_neurons, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.v = 'rand()'
-
-input_spike = PoissonGroup(num_neurons, rates=50*Hz)
-synapses = Synapses(input_spike, group, on_pre='v += 0.2')
-synapses.connect(p=0.3)
-
-net = Network(group, input_spike, synapses)
-net.run(100 * ms)
+import sympy as sp
+import networkx as nx
 
 smiles_list = [
     'CC(=O)OC1=CC=CC=C1C(=O)O', 
@@ -58,6 +41,7 @@ for idx, smi in enumerate(smiles_list):
         "Efficiency_Pct": round(real_efficiency, 2)
     })
 
+import pandas as pd
 df = pd.DataFrame(results)
 
 print("=== OMEGA_POINT_COLLAPSE: RNC-SoA REACTOR EXECUTION REPORT ===")

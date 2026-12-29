@@ -3,6 +3,8 @@ import scipy.optimize as opt
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 def simulate_system():
@@ -45,7 +47,7 @@ def simulate_system():
     mon = StateMonitor(G, 'v', record=True)
     run(50 * ms)
     
-    mean_voltage = np.mean(mon.v/volt)
+    mean_voltage = float(np.mean(mon.v/volt))
 
     # 3. Network Topology Optimization (Path shortcutting for Swarm Drones / Fluid Adsorption)
     G_net = nx.erdos_renyi_graph(15, 0.4, seed=42)
