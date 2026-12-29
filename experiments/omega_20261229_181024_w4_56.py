@@ -1,12 +1,11 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
 # Physics Constants
 N_FLUENCE_RANGE = np.linspace(1e9, 1e17, 6)
-DIAMOND_EFFICIENCY_LIMIT = 0.94 # Efficiency < 95%
-E_INPUT_EV = 2.0 # Incident neutron energy impact factor
+DIAMOND_EFFICIENCY_LIMIT = 0.94 
+E_INPUT_EV = 2.0 
 
 def calculate_energy_output(fluence):
     # NV-center density follows sqrt(fluence) scaling up to saturation
@@ -27,24 +26,24 @@ group.v = -70*mV
 
 # Sweep table calculation
 results = []
+header = f"{'Fluence':<15} | {'NV_Density':<15} | {'E_Out_eV':<10} | {'Efficiency':<10}"
+print(header)
+print("-" * len(header))
+
 for f in N_FLUENCE_RANGE:
     e_out = calculate_energy_output(f)
-    results.append({
-        "Fluence_n_cm2": f,
-        "NV_Density_Est": np.sqrt(f),
-        "E_Out_eV": e_out,
-        "Efficiency": (e_out / E_INPUT_EV)
-    })
-
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
+    eff = (e_out / E_INPUT_EV)
+    results.append((f, np.sqrt(f), e_out, eff))
+    print(f"{f:<15.2e} | {np.sqrt(f):<15.2e} | {e_out:<10.4f} | {eff:<10.4f}")
 
 # Molecular representation of NV-center cluster
-# N-C4 structure with vacancy (V)
 smiles = "N1(C2C1CCC2)C" 
 mol = Chem.MolFromSmiles(smiles)
 if mol:
-    print(f"\nValidated Molecule: {Chem.MolToMolBlock(mol)[:50]}...")
+    print(f"\nValidated Molecule: {Chem.MolToMolBlock(mol)[:50].replace(chr(10), ' ')}...")
 
 # Energy Conservation Validation
-assert all(r["Efficiency"] <= DIAMOND_EFFICIENCY_LIMIT for r in results)
+for r in results:
+    assert r[3] <= DIAMOND_EFFICIENCY_LIMIT, "Energy conservation violation detected"
+
+print("\nSimulation complete. All constraints satisfied.")

@@ -4,7 +4,7 @@ from brian2 import *
 # Constants
 N_NEURONS = 100
 EFFICIENCY_LIMIT = 0.92  # Constraint: < 0.95
-T_DURATION = 100 * ms
+T_DURATION = 50 * ms
 
 # Spiking Neuron Model: Leaky Integrate and Fire
 eqs = '''

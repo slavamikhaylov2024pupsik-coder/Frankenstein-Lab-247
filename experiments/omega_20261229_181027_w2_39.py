@@ -13,13 +13,13 @@ def simulate_synaptic_stochasticity(n_steps=6):
     affecting synaptic weight in a metallic glass matrix.
     """
     results = []
-    # Probability scaling based on SOT dynamics (Ref: D2)
+    # Probability scaling based on SOT dynamics
     for i in range(1, n_steps + 1):
         field_strength = i * 0.15
         p_switch = 1 - np.exp(-field_strength / 0.5)
         # Energy output constraint: E_out <= E_in * efficiency
         e_out = E_IN * EFFICIENCY * (p_switch * 0.9)
-        conductance = 1e-6 * (1.0 / (field_strength + 0.1)) # Inverse scaling (Ref: D3)
+        conductance = 1e-6 * (1.0 / (field_strength + 0.1)) 
         results.append([field_strength, p_switch, e_out, conductance])
     
     return results
