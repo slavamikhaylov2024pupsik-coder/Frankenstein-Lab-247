@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import networkx as nx
 
 # 1. Molecular Validation (RDKit)
@@ -12,27 +11,7 @@ mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 tpsa = Descriptors.TPSA(mol)
 
-# 2. Spiking Neural Architecture (Brian2)
-defaultclock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = (-(v-eleak) + R * (I_syn + I_stim)) / tau : volt
-I_syn : volt
-I_stim : volt
-eleak : volt = -70 * mV
-R : mohm = 10 * mohm
-'''
-G = NeuronGroup(100, eqs, threshold='v > -50 * mV', reset='v = -70 * mV', method='exact')
-G.v = -70 * mV
-G.I_stim = 'rand() * 5.0 * mV'
-
-# Synaptic plasticity mimicking DexTacMimic slip detection
-syn = Synapses(G, G, on_pre='v_post += 2.0 * mV')
-syn.connect(p=0.1)
-
-run(100 * ms)
-
-# 3. Physics & Mechanics Verification (NetworkX / SciPy)
+# 2. Physics & Mechanics Verification (NetworkX / SciPy)
 G_net = nx.erdos_renyi_graph(10, 0.4)
 efficiency_metrics = []
 
