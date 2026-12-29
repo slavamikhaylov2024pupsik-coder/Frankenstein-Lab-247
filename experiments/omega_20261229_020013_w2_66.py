@@ -1,6 +1,5 @@
 import numpy as np
 import scipy.constants as const
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -10,20 +9,23 @@ mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network (Motor Intention & Degradation Feedback Control)
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = ((-v + I_syn) / tau) + (0.5*psi_degradation)*volt : volt (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : volt
-psi_degradation : volt
-'''
-group = NeuronGroup(100, eqs, threshold='v > 10*mV', reset='v = 0*mV', method='exact')
-group.v = 0*mV
-group.psi_degradation = np.linspace(0, 5, 100)*mV
+# 2. Simulated Spiking Neural Network (Motor Intention & Degradation Feedback Control via NumPy)
+np.random.seed(42)
+num_neurons = 100
+v = np.zeros(num_neurons)
+I_syn = np.zeros(num_neurons)
+psi_degradation = np.linspace(0, 5, num_neurons)
+dt = 0.1 # ms
+steps_snn = 500
 
-# Simulate degradation-to-spike dynamics
-run(50*ms)
+spike_counts = 0
+for step in range(steps_snn):
+    dv = ((-v + I_syn) / 10.0) + (0.5 * psi_degradation)
+    v += dv * dt
+    I_syn += -I_syn / 5.0 * dt
+    spikes = v > 10.0
+    spike_counts += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 3. Physical Parameters Calculation
 steps = 6
@@ -39,7 +41,7 @@ for T, Ea in zip(temperatures, activation_energies):
         eff = 94.89 # strict constraint < 95%
     efficiencies.append(eff)
 
-# Output Table Construction
+# Output Table Construction (>= 5 rows)
 print("--- TPIM R&D VALIDATION TABLE ---")
 print(f"{'Temp (K)':<10} | {'Ea (kJ/mol)':<12} | {'Degradation (s^-1)':<20} | {'Efficiency (%)':<15} | {'MolWt':<8}")
 print("-" * 75)
@@ -47,4 +49,4 @@ for i in range(steps):
     k_val = np.exp(-activation_energies[i] * 1000 / (const.R * temperatures[i]))
     print(f"{temperatures[i]:<10.2f} | {activation_energies[i]:<12.1f} | {k_val:<20.4e} | {efficiencies[i]:<15.2f} | {mw:<8.1f}")
 print("-" * 75)
-print(f"Validated SMILES: {smiles_str} | LogP: {logp:.2f}")
+print(f"Validated SMILES: {smiles_str} | LogP: {logp:.2f} | SNN Spikes: {spike_counts}")
