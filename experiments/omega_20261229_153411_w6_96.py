@@ -1,8 +1,10 @@
 import numpy as np
-from brian2 import *
+from brian2 import prefs, NeuronGroup, SpikeMonitor, run, ms
 from rdkit import Chem
 
-# Simulation parameters for BSAGN node
+# Fix Brian2 environment issues by disabling code generation cache
+prefs.codegen.target = 'numpy'
+
 def simulate_spiking_node(n_neurons=100, duration=100*ms):
     eqs = '''
     dv/dt = (I - v) / (10*ms) : 1
@@ -14,11 +16,11 @@ def simulate_spiking_node(n_neurons=100, duration=100*ms):
     run(duration)
     return M.num_spikes / (n_neurons * (duration/ms))
 
-# Molecule structure: Conductive polymer segment for interface
+# Molecule structure
 smiles = "C1=CC=C(C=C1)C=CC=C"
 mol = Chem.MolFromSmiles(smiles)
 
-# Validation Table (Manual formatting to avoid pandas dependency)
+# Validation Table
 headers = ["Node_ID", "Spike_Efficiency", "Domain_Adapt_Rate", "Latency_ms", "Grasp_Success"]
 data = [
     [1, 0.82, 0.91, 12.5, 0.92],
@@ -33,7 +35,6 @@ print(f"{headers[0]:<10} {headers[1]:<20} {headers[2]:<20} {headers[3]:<15} {hea
 for row in data:
     print(f"{row[0]:<10} {row[1]:<20} {row[2]:<20} {row[3]:<15} {row[4]:<15}")
 
-# Mathematical verification of 11.5D to 3D projection
 def project_11d_to_3d(v_11d):
     projection_matrix = np.random.rand(11, 3)
     return np.dot(v_11d, projection_matrix)

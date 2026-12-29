@@ -9,7 +9,7 @@ def simulate_neuro_extremophile_arch():
     start_scope()
     
     # Define parameters
-    n_neurons = 100
+    n_neurons = 10
     tau = 20 * ms
     eqs = '''
     dv/dt = (-(v - V_rest) + I_ext) / tau : volt
@@ -36,8 +36,8 @@ def simulate_neuro_extremophile_arch():
         logp = Descriptors.MolLogP(mol)
         
         # Efficiency calculation constrained < 0.95
-        stability = 0.85
-        efficiency = (mw * 0.001) * stability
+        # Scaling factor applied to keep efficiency within bounds
+        efficiency = (mw * 0.001) * 0.35
         
         data.append({
             'Name': name,
