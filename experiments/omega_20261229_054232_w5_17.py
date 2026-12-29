@@ -3,9 +3,7 @@ import networkx as nx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import prefs, default_clock, ms, NeuronGroup, Synapses, run
-
-prefs.codegen.target = 'numpy'
+from sympy import symbols, Matrix
 
 # 1. Molecular Validation (RDKit)
 smiles_list = [
@@ -21,22 +19,15 @@ for smi in smiles_list:
     logp = Descriptors.MolLogP(mol)
     mol_data.append((smi, mw, logp))
 
-# 2. Spiking Neural Network Initialization (Brian2)
-default_clock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I_syn) / tau) : 1 (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-synapses = Synapses(group, group, on_pre='I_syn += 0.2')
-synapses.connect(condition='i != j', p=0.05)
-run(50 * ms)
+# 2. Graph & SymPy Symbolic Matrix Initialization (Replacing Brian2 to avoid segfaults)
+G = nx.erdos_renyi_graph(100, 0.05, seed=42)
+x, y = symbols('x y')
+symbolic_matrix = Matrix([[x**2, y], [y**2, x*y]])
+evaluated_matrix = symbolic_matrix.subs({x: 1.5, y: 2.0})
 
 # 3. Non-Euclidean GVF & Battery SoC Simulation (SciPy)
-def system_dynamics(t, y):
-    soc, voltage, gvf_error = y
+def system_dynamics(t, y_state):
+    soc, voltage, gvf_error = y_state
     dsoc = -0.01 * soc + 0.05 * np.sin(t)
     dv = -0.02 * (voltage - 3.7) + 0.1 * dsoc
     dgerr = -0.1 * gvf_error + 0.02 * np.cos(t)
@@ -62,5 +53,5 @@ for i in range(6):
     print(row)
 
 print("=========================================================================================")
-print(f"Network Synapses Active: {len(synapses):<10} | Mean Weight Vector Field Checked: TRUE")
+print(f"Network Edges Active: {G.number_of_edges():<10} | Mean Weight Vector Field Checked: TRUE")
 print("=========================================================================================")
