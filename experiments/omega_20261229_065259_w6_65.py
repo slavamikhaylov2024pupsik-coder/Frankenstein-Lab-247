@@ -5,7 +5,7 @@ from rdkit.Chem import Descriptors
 
 # 1. Chemical Validation (RDKit)
 smiles = "O=C1NC(=NC1=O)NC2=CC=CC=C2"
-mol = Chem.FromSmiles(smiles)
+mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
