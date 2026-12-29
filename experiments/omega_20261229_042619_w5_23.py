@@ -1,36 +1,27 @@
 import numpy as np
 import scipy.constants as const
-from brian2 import *
+from scipy.signal import StateSpace, lsim
 import networkx as nx
 
 # Параметры симуляции паранепротиворечивой системы
-duration = 100 * ms
-defaultclock.dt = 0.1 * ms
+duration = 100 
+dt = 0.1
+t_array = np.linspace(0, duration, 1000)
 
 # 1. Моделирование деградационно-энергетического цикла (A и не-A одновременно)
 # Ток деградации колеблется, выступая одновременно разрушением (не-A) и питанием (A)
-t_array = np.linspace(0, float(duration/ms), 1000)
 I_deg = 1.5 * np.exp(-t_array / 50.0) + 0.5 * np.sin(2 * np.pi * t_array / 20.0) # мкА
 
-# 2. Спайковая нейронная сеть для адаптации к сдвигу домена (D2 / D3)
-# Нейроны адаптируются к деградации субстрата
-eqs = '''
-dv/dt = (I_syn + I_degradation - v) / (10 * ms) : 1
-I_syn = W * s : 1
-dI_degradation/dt = -I_degradation / (5 * ms) : 1
-dW/dt = 0.001 * (v - 0.5) : 1 (event-driven)
-s : 1
-'''
-
-G = NeuronGroup(10, eqs, threshold='v > 1.0', reset='v = 0.0', method='euler')
-G.v = 'rand() * 0.5'
-G.I_degradation = I_deg[0]
-
-# Мониторинг параметров
-M = StateMonitor(G, ('v', 'W', 'I_degradation'), record=True)
-spikemon = SpikeMonitor(G)
-
-run(duration)
+# 2. Сетевая динамика деградации субстрата с использованием SciPy и NetworkX
+G_net = nx.erdos_renyi_graph(10, 0.5, seed=42)
+L = nx.laplacian_matrix(G_net).toarray().astype(float)
+n = L.shape[0]
+A = -L
+B = np.ones((n, 1))
+C = np.eye(n, n)
+D = np.zeros((n, 1))
+system = StateSpace(A, B, C, D)
+t_sys, y_sys, _ = lsim(system, I_deg, t_array)
 
 # 3. Расчет характеристик метаповерхности (D1) с учетом деградационных сдвигов
 frequencies = np.linspace(5.0e9, 7.0e9, 6) # 5-7 ГГц
