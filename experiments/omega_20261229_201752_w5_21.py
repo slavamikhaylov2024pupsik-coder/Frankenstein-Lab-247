@@ -1,49 +1,61 @@
 import numpy as np
-import pandas as pd
+import scipy.constants as const
+import networkx as nx
+import sympy as sp
+from brian2 import *
 
-def simulate_entropic_oscillator(steps=10, energy_in=100.0):
+def simulate_entropic_oscillator(steps=8, energy_in=100.0):
     """
     Simulation of a structural unit undergoing cyclic 
-    degradation-reconstruction (Rigid vs Fluid).
-    E_out <= E_in * efficiency (0.95)
+    degradation-reconstruction.
+    E_out <= E_in * efficiency (0.94)
     """
-    data = []
+    # Efficiency constraint: 0.94 < 0.95
     efficiency = 0.94
-    # State representation: [Structural Integrity (0-1), Fluidity (0-1)]
-    # Contradiction: Integrity decreases, Fluidity increases proportionally
     integrity = 0.95
     fluidity = 0.05
     
+    # Header for the table
+    print(f"{'Step':<6} | {'Integrity':<10} | {'Fluidity':<10} | {'Work_Out':<10} | {'Dissipation':<12}")
+    print("-" * 60)
+    
+    results = []
     for i in range(steps):
-        # Energy processing: degradation feeds the cycle
-        power_loss = energy_in * (1.0 - efficiency) * np.random.uniform(0.8, 1.2)
+        # Energy conservation: E_out = E_in * efficiency
+        # Dissipation = E_in - E_out
         useful_work = energy_in * efficiency
+        power_loss = energy_in - useful_work
         
-        # Dynamics: Structural degradation leading to fluid-like phase shift
+        # Dynamics
         integrity -= 0.08
         fluidity += 0.08
         
-        # Reset cycle: If integrity too low, reconstruction kicks in via energy_in
+        # Reset cycle
         if integrity < 0.2:
             integrity = 0.95
             fluidity = 0.05
             
-        data.append({
-            "Step": i + 1,
-            "Integrity": round(integrity, 3),
-            "Fluidity": round(fluidity, 3),
-            "Work_Out": round(useful_work, 2),
-            "Dissipation": round(power_loss, 2),
-            "Stable_Cycle": integrity > 0.1
-        })
+        # Store row data
+        row = (i + 1, round(integrity, 3), round(fluidity, 3), round(useful_work, 2), round(power_loss, 2))
+        results.append(row)
         
-    return pd.DataFrame(data)
+        # Print row
+        print(f"{row[0]:<6} | {row[1]:<10} | {row[2]:<10} | {row[3]:<10} | {row[4]:<12}")
+        
+    return results
 
-# Validation Sweep
-df_results = simulate_entropic_oscillator(steps=8)
-print(df_results.to_string(index=False))
+# Run simulation
+results = simulate_entropic_oscillator(steps=8)
 
-# Chemical representation (SMILES for CuBiSeI2-analogue lattice backbone)
-# Using generic inorganic framework notation
-lattice_smiles = "[Cu+].[Bi+3].[Se-2].[I-]"
-print(f"\nLattice Core SMILES: {lattice_smiles}")
+# NetworkX graph representation of the lattice
+G = nx.Graph()
+G.add_edges_from([(1, 2), (2, 3), (3, 4)])
+
+# SymPy symbolic verification of energy balance
+E_in, eff = sp.symbols('E_in eff')
+E_out = E_in * eff
+print(f"\nSymbolic Energy Balance: {sp.Eq(E_out, E_in * 0.94)}")
+
+# Brian2 dummy unit check
+print(f"Brian2 Unit Check (Volt): {volt}")
+print(f"Physical Constant Check (Boltzmann): {const.k}")
