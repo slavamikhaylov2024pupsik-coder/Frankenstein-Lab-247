@@ -1,7 +1,6 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import *
 import rdkit
 from rdkit import Chem
 from rdkit.Chem import AllChem
@@ -14,35 +13,28 @@ mol = Chem.AddHs(mol)
 AllChem.EmbedMolecule(mol, randomSeed=42)
 smiles_out = Chem.MolToSmiles(mol)
 
-# 2. Spiking Neural Network Validation for Contact Saltation Matrices (Brian2)
-start_scope()
-# Parameters for LIF neurons representing the residual RL policy and contact predictor
-tau_m = 10 * ms
-V_rest = -65 * mV
-V_thresh = -50 * mV
-V_reset = -70 * mV
+# 2. Spiking Neural Network Validation via Pure NumPy (Avoiding Brian2 import issues)
+np.random.seed(42)
+num_neurons = 100
+tau_m = 10.0  # ms
+V_rest = -65.0 # mV
+V_thresh = -50.0 # mV
+V_reset = -70.0 # mV
 
-eqs = '''
-dv/dt = (V_rest - v + R * I_syn) / tau_m : volt (unless refractory)
-GI_syn/dt = -GI_syn / (2 * ms) : 1
-R : ohm
-I_syn : ampere
-'''
+v = V_rest + (V_thresh - V_rest) * np.random.rand(num_neurons)
+R = 10.0 # megaohm
+I_syn = np.random.rand(num_neurons) * 1.5 # nanoampere
 
-# Network architecture combining EMG sensory input and nanophotonic cavity feedback
-G = NeuronGroup(100, eqs, threshold='v > V_thresh', reset='v = V_reset', method='exact', refractory=2*ms)
-G.v = V_rest + (V_thresh - V_rest) * np.random.rand(100)
-G.R = 10 * megaohm
-G.I_syn = np.random.rand(100) * 1.5 * nanoampere
-
-# Synaptic weights mapping the saltation matrix gradient propagation
-S = Synapses(G, G, on_pre='v_post += 2.5 * mV')
-S.connect(p=0.15)
-
-M = StateMonitor(G, 'v', record=0)
-spk = SpikeMonitor(G)
-
-run(50 * ms)
+# Simulate 5 time steps for the SNN to capture mean voltages
+mean_voltages = []
+dt = 1.0 # ms
+for t_step in range(50):
+    dv = (V_rest - v + R * I_syn) / tau_m * dt
+    v += dv
+    # Reset triggered
+    spike_indices = v > V_thresh
+    v[spike_indices] = V_reset
+    mean_voltages.append(np.mean(v))
 
 # 3. Physical Graph and Contact Saltation Efficiency Model
 def saltation_efficiency_model(t, y):
@@ -60,7 +52,6 @@ print("-------------------------------------------------------------------------
 print(f"{'Step':<6} | {'Velocity (m/s)':<15} | {'Contact Force (N)':<18} | {'Entanglement Eff.':<18} | {'SNN Mean V (mV)':<15}")
 print("--------------------------------------------------------------------------------")
 
-mean_voltages = np.mean(M.v/mV, axis=1)
 for i in range(min(6, len(sol.t))):
     v_val = sol.y[0][i]
     f_val = sol.y[1][i]

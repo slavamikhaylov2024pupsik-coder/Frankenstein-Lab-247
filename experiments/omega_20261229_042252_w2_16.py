@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy import signal
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -7,15 +7,6 @@ smiles_str = "CCCCCCCCCCCCCCCCCCCCCOPO([O-])OC[C@H](O)CO"
 mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
-
-defaultclock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = (-(v - 20*mV) + 5*mV * sin(2*pi*10*t/second)) / tau : volt (unless refractory)
-'''
-group = NeuronGroup(100, eqs, threshold='v > 15*mV', reset='v = 0*mV', method='exact')
-group.v = 0 * mV
-run(50 * ms)
 
 np.random.seed(42)
 steps = 6
