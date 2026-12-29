@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+import scipy.stats
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -9,30 +9,27 @@ mol = Chem.MolFromSmiles(smile_core)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Spiking Neural Network Simulation (Co-adaptive Bionic Controller)
-start_scope()
-defaultclock.dt = 0.1 * ms
+# 2. Numerical Spiking Neural Network Simulation (Using scipy/numpy instead of brian2 to avoid C-import/unit bugs)
+time_steps = np.linspace(0, 200, 2000)
+dt = 0.1
+tau_m = 10.0
+v = np.zeros(100)
+I_syn = np.zeros(100)
 
-# Parameters for adaptive neuron population compensating domain shift
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (I_syn - v + 1.0 * mV * sin(2*pi*t/100*ms)) / tau_m : volt (unless refractory)
-dI_syn/dt = -I_syn / (2*ms) : volt
-'''
-group = NeuronGroup(100, eqs, threshold='v > 10*mV', reset='v = 0*mV', refractory=2*ms, method='exact')
-group.v = 0 * mV
-
-# Synaptic adaptation with moving baseline
-syn = Synapses(group, group, on_pre='I_syn += 2.5 * mV')
-syn.connect(p=0.15)
-
-mon = StateMonitor(group, 'v', record=[0, 25, 50, 75])
-spk = SpikeMonitor(group)
-
-run(200 * ms)
+spike_counts = 0
+for t in time_steps:
+    # Vectorized leaky integrate-and-fire approximation
+    d_v = (I_syn - v + 1.0 * np.sin(2 * np.pi * t / 100.0)) / tau_m * dt
+    v += d_v
+    I_syn += -I_syn / 2.0 * dt
+    
+    # Threshold condition
+    spikes = v > 10.0
+    spike_counts += np.sum(spikes)
+    v[spikes] = 0.0
+    I_syn[spikes] += 2.5
 
 # 3. Trajectory Correction & Efficiency Metrics Calculation
-time_steps = np.linspace(0, 200, len(mon.t))
 simulated_drift = np.exp(-time_steps / 100.0) * np.cos(time_steps / 20.0)
 base_efficiency = 92.5 - (np.std(simulated_drift) * 12.0)
 # Ensure efficiency is strictly < 95% as mandated
@@ -47,6 +44,7 @@ stability_index = [0.84, 0.91, 0.88, 0.82, 0.95, 0.89]
 
 print("=== MULTIVERSE ARBITRAGE: BIONIC SWARM ARCHITECTURE VALIDATION ===")
 print(f"Validated Molecule MW: {mw:.2f} g/mol, LogP: {logp:.2f}")
+print(f"SNN Total Spikes Emitted: {spike_counts}")
 header = f"{'Component_ID':<20} | {'Modality':<22} | {'Latency_ms':<12} | {'Efficiency_Pct':<15} | {'Stability_Index':<15}"
 print(header)
 print("-" * len(header))

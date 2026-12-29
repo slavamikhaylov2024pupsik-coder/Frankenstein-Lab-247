@@ -51,7 +51,6 @@ run(10*ms)
 # 3. Network Topology
 G = nx.erdos_renyi_graph(10, 0.4, seed=42)
 clustering_coef = nx.average_clustering(G)
-path_length = nx.average_shortest_path_length(G)
 
 table_rows = [
     ["Node_ID", "SMILES_Hash", "MW", "LogP", "TPSA", "Spike_Hz", "Eff_%"],
