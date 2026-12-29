@@ -46,4 +46,6 @@ for row in data:
 G = nx.cycle_graph(6)
 G.add_node("Fe_Dopant")
 print(f"\nLattice Topology Nodes: {G.number_of_nodes()}")
-print(f"System Entropy Variance: {stats.variance(dr_sweep):.2f}")
+
+# Fix: Use numpy.var instead of scipy.stats.variance
+print(f"System Entropy Variance: {np.var(dr_sweep):.2f}")
