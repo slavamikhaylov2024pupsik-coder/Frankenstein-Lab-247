@@ -1,15 +1,10 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from brian2 import start_scope, NeuronGroup, ms
 
-# Constants for NHR mechanism
-# Energy balance: E_out = efficiency * E_in
-# efficiency < 0.95
 EFFICIENCY = 0.92
-G_B = 2.89e-10  # Burgers vector simulation constant
+G_B = 2.89e-10
 
 def simulate_nhr(n_neurons=10):
-    # Spiking Neural Network simulation of the dislocation-hydrogen lattice
     start_scope()
     tau = 10*ms
     eqs = '''
@@ -19,23 +14,26 @@ def simulate_nhr(n_neurons=10):
     neurons = NeuronGroup(n_neurons, eqs, threshold='v>1', reset='v=0', method='euler')
     neurons.I = 'rand()*10'
     
-    # Energy Sweep
     results = []
     for power_in in np.linspace(1.0, 10.0, 6):
         power_out = power_in * EFFICIENCY
-        # Calculate dislocation density impact
         rho_t = (power_in * G_B) / 0.25
         results.append([power_in, power_out, rho_t, EFFICIENCY])
         
-    return pd.DataFrame(results, columns=['E_in', 'E_out', 'Dislocation_Density', 'Efficiency'])
+    return results
 
-# Molecule representation (N,N-Dimethyltryptamine analogue for bio-mimetic interface)
-# SMILES: CN(C)CCC1=CNC2=CC=CC=C12
 smiles_key = "CN(C)CCC1=CNC2=CC=CC=C12"
+data = simulate_nhr()
 
-df_sweep = simulate_nhr()
-print(df_sweep.to_string(index=False))
+print(f"{'E_in':>10} | {'E_out':>10} | {'Density':>12} | {'Efficiency':>10}")
+print("-" * 52)
 
-# Constraint Validation
-assert df_sweep['E_out'].max() <= df_sweep['E_in'].max()
-assert df_sweep['Efficiency'].mean() < 0.95
+for row in data:
+    print(f"{row[0]:10.2f} | {row[1]:10.2f} | {row[2]:12.2e} | {row[3]:10.2f}")
+
+e_in_vals = [r[0] for r in data]
+e_out_vals = [r[1] for r in data]
+eff_vals = [r[3] for r in data]
+
+assert max(e_out_vals) <= max(e_in_vals), "Energy conservation violated"
+assert sum(eff_vals)/len(eff_vals) < 0.95, "Efficiency constraint violated"
