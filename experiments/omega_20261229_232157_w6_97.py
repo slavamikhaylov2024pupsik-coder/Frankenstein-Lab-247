@@ -1,11 +1,12 @@
 import numpy as np
 import scipy.constants as const
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, prefs, defaultclock, run, ms, mV, pA, nS, Hz
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
+from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, defaultclock, run, ms, mV, pA, nS, Hz
 import networkx as nx
 
 # Enforce reproducible strict numerical states
 np.random.seed(42)
-prefs.codegen.target = 'numpy'
 defaultclock.dt = 0.1 * ms
 
 # 1. Physical constants & thermodynamics verification (E_out <= E_in)
