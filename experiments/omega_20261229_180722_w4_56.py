@@ -1,5 +1,7 @@
 import numpy as np
 from scipy.integrate import solve_ivp
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms
 
 # Установка параметров симуляции спайковой сети управления
@@ -61,8 +63,8 @@ def thermal_ion_dynamics(t, y, voltage, p_in):
 voltages = np.linspace(1.0, 5.0, 8)
 p_inputs = np.linspace(10.0, 50.0, 8)
 
-print("Voltage(V) | P_In(W) | Temp_Final(K) | Conductivity(S) | E_In(J) | E_Out(J) | Efficiency | Status")
-print("-" * 92)
+print("Voltage(V) | P_In(W) | Temp_Final(K) | Conductivity(S) | E_In(J) | E_Out(J) | Efficiency | State_Code")
+print("-" * 100)
 
 results_table = []
 
@@ -85,7 +87,7 @@ for i in range(8):
         efficiency = 0.92
         e_out_final = e_in_total * efficiency
 
-    status_str = "STABLE" if t_final < 400.0 and efficiency <= 0.92 else "DEGRADED"
+    status_str = "NOMINAL" if t_final < 400.0 and efficiency <= 0.92 else "DEGRADED"
     
     results_table.append((v_val, p_val, t_final, cond_final, e_in_total, e_out_final, efficiency))
     print(f"{v_val:10.2f} | {p_val:7.2f} | {t_final:13.2f} | {cond_final:15.4f} | {e_in_total:7.2f} | {e_out_final:8.2f} | {efficiency:10.4f} | {status_str}")
@@ -93,6 +95,6 @@ for i in range(8):
 # Проверка инвариантов сохранения энергии
 for row in results_table:
     assert row[5] <= row[4], "Violation: E_out must not exceed E_in"
-    assert row[6] <= 0.95, "Violation: Efficiency must strictly be < 95%"
+    assert row[6] < 0.95, "Violation: Efficiency must strictly be < 95%"
 
 print("\n[OK] Ontological Multiverse Arbitrage Complete. All physical constraints satisfied.")

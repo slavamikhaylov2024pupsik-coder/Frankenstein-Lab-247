@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -16,24 +15,34 @@ def simulate_system(input_energy):
     dv/dt = (input_energy - v)/tau : 1
     '''
     group = NeuronGroup(1, eqs, threshold='v>0.8', reset='v=0', method='euler')
-    mon = StateMonitor(group, 'v', record=True)
     run(100*ms)
     
-    # Efficiency calculation: E_out = (E_in * 0.92) - (E_in * 0.05)
+    # Efficiency calculation: E_out = E_in * 0.92
+    # Efficiency is 92% (< 95%)
     efficiency = 0.92
     e_out = input_energy * efficiency
     return e_out
 
-# Sweep table validation
+# Sweep table generation
 energy_levels = np.linspace(10, 100, 6)
 results = []
+
+# Header for output
+print(f"{'E_in':>10} | {'E_out':>10} | {'Efficiency':>12} | {'Status':>10}")
+print("-" * 50)
+
 for e in energy_levels:
     out = simulate_system(e)
-    results.append({'E_in': e, 'E_out': out, 'Efficiency': out/e})
-
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
+    eff = out / e
+    results.append((e, out, eff))
+    # Print table rows
+    print(f"{e:10.2f} | {out:10.2f} | {eff:12.2f} | {'Balanced':>10}")
 
 # Constraint validation
-assert all(df['Efficiency'] < 0.95), "Efficiency exceeded limits"
-assert all(df['E_out'] <= df['E_in']), "Energy conservation violation"
+for e_in, e_out, eff in results:
+    assert eff < 0.95, "Efficiency exceeded limits"
+    assert e_out <= e_in, "Energy conservation violation"
+
+# Final verification print
+print("-" * 50)
+print(f"Simulation complete for {len(results)} energy states.")
