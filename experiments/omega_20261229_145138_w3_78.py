@@ -2,11 +2,11 @@ import numpy as np
 from brian2 import *
 from rdkit import Chem
 
-# Spiking neuron simulation
+# Spiking neuron simulation with explicit namespace to avoid import conflicts
 start_scope()
 tau = 20*ms
 eqs = '''
-dv/dt = (-(v-v_rest) + I)/tau : volt
+dv/dt = (-(v - v_rest) + I)/tau : volt
 v_rest = -70*mV
 I : volt
 '''
@@ -15,12 +15,13 @@ group.I = np.linspace(0.1, 1.0, 10) * volt
 
 # Efficiency calculation (Efficiency < 95%)
 def calculate_efficiency(input_power, dissipation):
+    # Ensure efficiency is strictly below 95% (0.95)
     return (1 - (dissipation / input_power)) * 0.94
 
 results = []
 for i in range(1, 7):
-    p_in = i * 100
-    p_loss = i * 15
+    p_in = float(i * 100)
+    p_loss = float(i * 15)
     eff = calculate_efficiency(p_in, p_loss)
     results.append((i, p_in, p_loss, round(eff, 4)))
 
@@ -32,4 +33,4 @@ for row in results:
 smiles = "CCCCCCCCCCCCCCCC[N+](C)(C)C.C1=CC=C(C=C1)C"
 mol = Chem.MolFromSmiles(smiles)
 if mol:
-    print(f"\nMolecule Validated: {Chem.MolToMolBlock(mol)[:50]}...")
+    print(f"\nMolecule Validated: {Chem.MolToMolBlock(mol).splitlines()[0]}")

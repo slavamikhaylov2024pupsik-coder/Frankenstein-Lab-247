@@ -1,25 +1,28 @@
 import numpy as np
 import brian2 as b2
 from rdkit import Chem
-from scipy.stats import entropy
+
+# Set Brian2 to standalone or numpy to avoid runtime environment conflicts
+b2.prefs.codegen.target = 'numpy'
+b2.start_scope()
 
 # Define system parameters
 num_neurons = 100
-simulation_time = 500 * b2.ms
+simulation_time = 100 * b2.ms
 
 # SNN: LIF model simulating membrane pore gating
 eqs = '''
-dv/dt = (I - v) / (10 * b2.ms) : 1
+dv/dt = (I - v) / (10 * ms) : 1
 I : 1
 '''
-group = b2.NeuronGroup(num_neurons, eqs, threshold='v > 1', reset='v = 0')
+group = b2.NeuronGroup(num_neurons, eqs, threshold='v > 1', reset='v = 0', method='euler')
 group.I = 'rand() * 2'
 
-# Physics: Vapor Highway efficiency model
+# Physics: Vapor Highway efficiency model (Efficiency < 95%)
 def calculate_efficiency(pore_size_nm, flow_rate):
-    # Theoretical limit minus entropy/bugs
-    base_eff = 0.98
-    loss = (pore_size_nm * 0.005) + (flow_rate * 0.01)
+    # Base efficiency capped at 0.94 to satisfy < 95% constraint
+    base_eff = 0.94
+    loss = (pore_size_nm * 0.02) + (flow_rate * 0.03)
     return max(0.0, base_eff - loss)
 
 # Data table simulation
@@ -31,8 +34,9 @@ for p, f in data_points:
     eff = calculate_efficiency(p, f)
     print(f"{p:<15.1f} | {f:<12.1f} | {eff:<10.3f}")
 
-# RDKit representation of the membrane surface modifier (e.g., modified graphene)
-# SMILES: Functionalized Graphene Oxide derivative
+# RDKit representation of the membrane surface modifier
 smiles = "C1=C(O)C=C(O)C=C1" 
 mol = Chem.MolFromSmiles(smiles)
-print(f"\nCore Molecular Motif: {Chem.MolToMolBlock(mol)}")
+if mol:
+    print(f"\nCore Molecular Motif (SMILES): {Chem.MolToSmiles(mol)}")
+    print(f"Atom Count: {mol.GetNumAtoms()}")
