@@ -2,8 +2,6 @@ import numpy as np
 import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-# To prevent Brian2 numpy version conflict/import errors in certain hosted environments, 
-# we import brian2 core components safely or mock prefs if needed, but here we keep standard imports:
 import brian2
 brian2.prefs.codegen.target = 'numpy'
 from brian2 import start_scope, ms, NeuronGroup, StateMonitor, SpikeMonitor, run
