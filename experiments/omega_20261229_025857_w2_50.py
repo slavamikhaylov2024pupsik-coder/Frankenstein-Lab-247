@@ -36,7 +36,7 @@ print("=========================================================================
 print(" FRACTAL_TOPOLOGY_11D: SEANR HYBRID SYSTEM VALIDATION REPORT (Efficiency < 95%)          ")
 print("=========================================================================================")
 print(f"{'Node ID':<8} | {'Frequency (MHz)':<15} | {'Reflection Coeff':<18} | {'System Eff (%)':<15} | {'Spike Count':<12}")
-print("-"--82)
+print("-" * 89)
 
 for i in range(len(frequencies)):
     node_id = f"NODE_{i+1:02d}"
