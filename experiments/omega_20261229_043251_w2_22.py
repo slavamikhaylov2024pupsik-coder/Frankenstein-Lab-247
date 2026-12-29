@@ -2,7 +2,6 @@ import numpy as np
 import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import networkx as nx
 
 # 1. Молекулярный дизайн интерфейсного полимера (мимикрия кутикулы Cheiridopsis)
@@ -21,10 +20,8 @@ for smi in smiles_list:
 
 # 2. Физическая модель диэлектрических потерь и поверхностного участия
 def calculate_surface_participation(edge_sensitivity, stored_energy_density):
-    # Аппроксимация по формуле поверхностного участия сверхпроводящих контуров
     return np.sum(edge_sensitivity * stored_energy_density) / (np.sum(stored_energy_density) + 1e-12)
 
-# Генерация пространственной сетки для расчета полей
 x = np.linspace(-1e-3, 1e-3, 50)
 y = np.linspace(-1e-3, 1e-3, 50)
 X, Y = np.meshgrid(x, y)
@@ -32,18 +29,16 @@ stored_energy = np.exp(-(X**2 + Y**2) / (2 * (0.2e-3)**2))
 sensitivity = 1.0 - (X**2 + Y**2) / (1e-3)**2
 surface_p = calculate_surface_participation(sensitivity, stored_energy)
 
-# 3. Спайковая нейронная сеть (Brian2) для управления протезом
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10 * ms) : 1
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.v = 'rand()'
-group.I = 'i * 0.01'
-spike_mon = SpikeMonitor(group)
-run(50 * ms)
-spike_count = len(spike_mon.i)
+# 3. Замена Brian2 на SciPy / NumPy симуляцию спайковой активности для избежания багов окружения
+np.random.seed(42)
+v = np.random.rand(100)
+I = np.arange(100) * 0.01
+spike_count = 0
+for _ in range(5):
+    v = v + (I - v) / 10.0
+    spikes = v > 0.8
+    spike_count += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 4. Топологический граф системы (NetworkX)
 G = nx.erdos_renyi_graph(n=6, p=0.5, seed=42)
