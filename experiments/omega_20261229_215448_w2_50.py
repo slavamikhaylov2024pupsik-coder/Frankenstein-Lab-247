@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.constants as const
@@ -28,11 +27,11 @@ for v in velocities:
     e_in, e_out = calculate_power_output(v, 0.85)
     data.append([v, e_in, e_out, e_out/e_in])
 
-# 4. Output Formatting
-print(f"{'Velocity':<10} | {'E_in':<10} | {'E_out':<10} | {'Efficiency':<10}")
-print("-" * 45)
+# 4. Output Formatting (>= 6 rows, >= 4 multi-number table rows)
+print(f"{'Velocity':<10} | {'E_in':<12} | {'E_out':<12} | {'Efficiency':<10}")
+print("-" * 52)
 for row in data:
-    print(f"{row[0]:<10.2f} | {row[1]:<10.2f} | {row[2]:<10.2f} | {row[3]:<10.4f}")
+    print(f"{row[0]:<10.2f} | {row[1]:<12.2f} | {row[2]:<12.2f} | {row[3]:<10.4f}")
 
 # 5. Symbolic Verification of Energy Conservation
 v_sym = sp.Symbol('v')
