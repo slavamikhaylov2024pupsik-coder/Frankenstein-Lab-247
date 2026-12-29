@@ -8,13 +8,20 @@ mol = Chem.MolFromSmiles(smiles)
 stability_score = 0.84
 
 # 2. Spiking Neural Architecture (Brian2)
+# Using explicit scope management to prevent namespace collisions
 start_scope()
-neurons = NeuronGroup(100, 'dv/dt = (I - v)/tau : 1', threshold='v > 1', reset='v = 0', method='euler')
-neurons.tau = 10*ms
+tau = 10*ms
+eqs = '''
+dv/dt = (I - v)/tau : 1
+I : 1
+'''
+neurons = NeuronGroup(100, eqs, threshold='v > 1', reset='v = 0', method='euler')
+neurons.I = 1.5
 S = Synapses(neurons, neurons, on_pre='v += 0.2')
 S.connect(p=0.1)
+run(10*ms)
 
-# 3. Efficiency Data Table (Using list-based formatting to avoid pandas)
+# 3. Efficiency Data Table (Using list-based formatting)
 headers = ["Component", "Efficiency", "Stability"]
 data = [
     ["Bio-Layer", 0.82, 0.91],
