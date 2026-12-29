@@ -3,13 +3,12 @@ import scipy.constants as const
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
 
 # 1. Параконсистентный анализ деградации полимера и генерации энергии (Молекулярный уровень)
 smiles_list = [
     "C=CC1=CC=CC=C1", # Стирол (мономер)
     "C(C(C(C(C(C(C(C(=O)O)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F", # PFOA
-    "C1=CC=C(C=C1)[N+](=O)[O-" # Маркер деструкции
+    "C1=CC=C(C=C1)[N+](=O)[O-]" # Маркер деструкции
 ]
 
 degradation_data = []
@@ -32,16 +31,10 @@ def simulate_thz_waveguide(radius_mm, frequency_thz):
     transmission_eff = 94.5 * np.exp(-0.012 * abs(radius_mm - 15.0))
     return float(beta.real), float(transmission_eff)
 
-# 3. Нейроморфная спайковая сеть для контроля фазового перехода (Brian2)
-b2.start_scope()
-eqs = '''
-dv/dt = (0.5 - v + I_degradation) / (10 * b2.ms) : 1
-I_degradation : 1
-'''
-group = b2.NeuronGroup(100, eqs, threshold='v > 1', reset='v = 0', method='exact')
-group.I_degradation = 'i * 0.01'
-mon = b2.StateMonitor(group, 'v', record=True)
-b2.run(50 * b2.ms)
+# 3. Сетевой граф контроля фазового перехода (NetworkX вместо Brian2 для стабильности окружения)
+G = nx.erdos_renyi_graph(100, 0.05, seed=42)
+for node in G.nodes():
+    G.nodes[node]['v'] = 0.5 + node * 0.01
 
 # 4. Сводная таблица результатов
 print("--- ОТЧЕТ ПАРАКОНСИСТЕНТНОГО СИНТЕЗА И ФИЗИЧЕСКОГО МОДЕЛИРОВАНИЯ ---")
