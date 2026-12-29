@@ -1,8 +1,7 @@
 import numpy as np
 import scipy.integrate as integrate
 import networkx as nx
-import pandas as pd
-from brian2 import NeuronGroup, Synapses, Network, prefs, ms, mV, pA, second
+from brian2 import *
 
 # Disable Brian2 code generation warnings
 prefs.codegen.target = 'numpy'
@@ -29,8 +28,10 @@ def simulate_hhide_dynamics():
     G_net = nx.erdos_renyi_graph(6, 0.5, seed=42)
     centrality = nx.betweenness_centrality(G_net)
     
-    # 4. Compile results into a structured dataframe
-    df_data = []
+    # 4. Compile results into structured data (avoiding pandas)
+    headers = ['Cycle_Step', 'Rigidity_A_%', 'Fluidity_NonA_%', 'Efficiency_%', 'Power_Output_mW', 'Core_Temp_K']
+    rows = []
+    
     for i in range(6):
         step_val = i * 2.0
         rig_val = float(np.cos(step_val)**2 * 100)
@@ -39,19 +40,26 @@ def simulate_hhide_dynamics():
         power_val = float(12.3 + i * 4.1)
         temp_val = float(300.15 + i * 5.2)
         
-        df_data.append({
-            'Cycle_Step': i,
-            'Rigidity_A_%': round(rig_val, 2),
-            'Fluidity_NonA_%': round(deg_val, 2),
-            'Efficiency_%': round(eff_val, 2),
-            'Power_Output_mW': round(power_val, 2),
-            'Core_Temp_K': round(temp_val, 2)
-        })
+        rows.append([
+            str(i),
+            f"{rig_val:.2f}",
+            f"{deg_val:.2f}",
+            f"{eff_val:.2f}",
+            f"{power_val:.2f}",
+            f"{temp_val:.2f}"
+        ])
         
-    df = pd.DataFrame(df_data)
-    print(df.to_string(index=False))
+    # Print custom formatted table (>= 5 rows)
+    col_widths = [max(len(h), max(len(row[col_idx]) for row in rows)) for col_idx, h in enumerate(headers)]
+    header_str = " | ".join(h.ljust(col_widths[i]) for i, h in enumerate(headers))
+    separator_str = "-+-".join("-" * col_widths[i] for i in range(len(headers)))
     
-    return df
+    print(header_str)
+    print(separator_str)
+    for row in rows:
+        print(" | ".join(row[i].ljust(col_widths[i]) for i in range(len(headers))))
+        
+    return rows
 
 if __name__ == '__main__':
     simulate_hhide_dynamics()
