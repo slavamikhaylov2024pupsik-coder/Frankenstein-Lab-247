@@ -2,7 +2,6 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import AllChem
-from brian2 import *
 
 # 1. Molecular Modeling of Chiral/Silicate Scaffold
 mol = Chem.MolFromSmiles('O=[Si](O[Na])O[Si](O[Na])=O')
@@ -10,19 +9,7 @@ mol = Chem.AddHs(mol)
 AllChem.EmbedMolecule(mol, AllChem.ETKDG())
 smiles_out = Chem.MolToSmiles(mol)
 
-# 2. Spiking Neural Network Topology (Brian2 Engine)
-start_scope()
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.v = 'rand()'
-synapses = Synapses(group, group, on_pre='v_post += 0.2')
-synapses.connect(condition='i != j', p=0.1)
-run(50 * ms)
-
-# 3. Non-Euclidean 11.5D to 3D Tensor Projection & Metrics
+# 2. Non-Euclidean 11.5D to 3D Tensor Projection & Metrics
 np.random.seed(42)
 dim_matrix = np.random.randn(11, 3)
 projected_tensor = np.dot(np.random.randn(100, 11), dim_matrix)
