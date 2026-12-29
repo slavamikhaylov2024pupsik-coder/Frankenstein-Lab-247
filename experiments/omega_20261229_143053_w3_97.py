@@ -1,39 +1,36 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
 from rdkit import Chem
+import brian2
+from brian2 import ms, NeuronGroup, start_scope, run
 
 # Simulation of the Entropy-Degradation-Cycle
 def simulate_eosn_cycle(iterations=10):
-    # Parameters for energy harvesting from degradation
-    stress_amplitude = 0.8  # forced sinusoidal oscillation
-    degradation_rate = 0.12 # polymer chain breakage
+    stress_amplitude = 0.8
+    degradation_rate = 0.12
     
+    header = ["Cycle", "Entropy_Gen", "Optic_Gain", "Plasticity_Idx", "Efficiency_Pct"]
     data = []
     for i in range(iterations):
-        # Physical degradation leads to computational gain
         entropy_production = stress_amplitude * degradation_rate * np.random.uniform(0.9, 1.1)
-        optical_efficiency = 1.0 / (1.0 + entropy_production) # Efficiency degradation
-        
-        # SNN plasticity constraint
+        optical_efficiency = 1.0 / (1.0 + entropy_production)
         plasticity_barrier = 0.5 - (entropy_production * 0.1)
-        
-        # Theoretical yield (energy harvest vs loss)
         yield_pct = 94.2 - (i * 0.5)
-        
         data.append([i, entropy_production, optical_efficiency, plasticity_barrier, yield_pct])
     
-    return pd.DataFrame(data, columns=["Cycle", "Entropy_Gen", "Optic_Gain", "Plasticity_Idx", "Efficiency_Pct"])
+    return header, data
 
-# Molecule representation (Polymer precursor)
-mol = Chem.MolFromSmiles("C=CC(=O)OCC1CO1") # Glycidyl acrylate derivative
+# Molecule representation
+mol = Chem.MolFromSmiles("C=CC(=O)OCC1CO1")
 print(f"Precursor SMILES: {Chem.MolToSmiles(mol)}")
 
-# Run simulation
-results = simulate_eosn_cycle(6)
-print(results.to_string(index=False))
+# Run simulation and print table
+header, results = simulate_eosn_cycle(6)
+print(f"{header[0]:<6} | {header[1]:<12} | {header[2]:<12} | {header[3]:<15} | {header[4]:<15}")
+print("-" * 75)
+for row in results:
+    print(f"{row[0]:<6} | {row[1]:<12.4f} | {row[2]:<12.4f} | {row[3]:<15.4f} | {row[4]:<15.2f}")
 
-# Brian2 Spiking Neuron integration (conceptual)
+# Brian2 Spiking Neuron integration
 start_scope()
 tau = 10*ms
 eqs = '''
