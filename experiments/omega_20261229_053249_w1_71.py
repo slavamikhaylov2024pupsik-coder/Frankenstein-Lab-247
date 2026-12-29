@@ -37,8 +37,7 @@ nx_graph = nx.erdos_renyi_graph(num_neurons, 0.05, seed=42)
 
 # Физическое моделирование поля (Scipy / NumPy)
 def field_dynamics(t, y):
-    d2y = -np.sin(y) - 0.1 * y
-    return [y[1], d2y]
+    return [y[1], -np.sin(y[0]) - 0.1 * y[1]]
 
 sol = solve_ivp(field_dynamics, [0, 10], [1.0, 0.0], t_eval=np.linspace(0, 10, 6))
 
