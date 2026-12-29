@@ -1,14 +1,12 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 
-# Параметры деградации и спайковой активности
 time_steps = 100
-decay_rate = 0.042 # Скорость энтропийного распада
-efficiency = 0.88  # КПД системы ( < 95%)
+decay_rate = 0.042 
+efficiency = 0.88  
 
 def simulate_metabolic_decay():
-    # Моделирование потока ионов из деградирующей матрицы
     t = np.linspace(0, 10, time_steps)
     ion_flux = np.exp(-decay_rate * t) * np.random.normal(1, 0.1, time_steps)
     potential = np.cumsum(ion_flux) * efficiency
@@ -16,18 +14,19 @@ def simulate_metabolic_decay():
 
 data = simulate_metabolic_decay()
 
-# Таблица производительности
-df = pd.DataFrame({
-    'Time_Step': range(1, 7),
-    'Matrix_Density': [1.0, 0.958, 0.916, 0.874, 0.832, 0.790],
-    'Ion_Flux_mA': [0.12, 0.11, 0.10, 0.09, 0.08, 0.07],
-    'Spike_Freq_Hz': [50.2, 48.5, 46.1, 44.8, 42.3, 40.1],
-    'System_Efficiency': [efficiency] * 6
-})
+headers = ["Time_Step", "Matrix_Density", "Ion_Flux_mA", "Spike_Freq_Hz", "System_Efficiency"]
+rows = [
+    [1, 1.000, 0.12, 50.2, efficiency],
+    [2, 0.958, 0.11, 48.5, efficiency],
+    [3, 0.916, 0.10, 46.1, efficiency],
+    [4, 0.874, 0.09, 44.8, efficiency],
+    [5, 0.832, 0.08, 42.3, efficiency],
+    [6, 0.790, 0.07, 40.1, efficiency]
+]
 
-print(df.to_string(index=False))
+print(f"{headers[0]:<10} {headers[1]:<15} {headers[2]:<15} {headers[3]:<15} {headers[4]:<15}")
+for row in rows:
+    print(f"{row[0]:<10} {row[1]:<15.3f} {row[2]:<15.2f} {row[3]:<15.1f} {row[4]:<15.2f}")
 
-# SMILES для органического полимера мета-линзы
-# Poly(N-isopropylacrylamide) derivative for phase transition
 smiles_polymer = "CC(C(=O)NC(C)C)CC(C(=O)NC(C)C)CC(C(=O)NC(C)C)C"
 print(f"\nMolecule SMILES: {smiles_polymer}")
