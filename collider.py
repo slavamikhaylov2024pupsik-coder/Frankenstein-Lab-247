@@ -186,7 +186,9 @@ def worker(wid: int, end_t: float):
                 if not ok:
                     if "Audit Failed" in out: STATS["phys_fail"] += 1
                     else: STATS["sim_fail"] += 1
-                with open("ARCHIVE_LOG.md", "a", encoding="utf-8") as af: af.write(card)
+                os.makedirs("logs", exist_ok=True)
+                with open(f"logs/archive_{time.strftime('%Y-%m-%d', time.gmtime())}.md", "a", encoding="utf-8") as af: af.write(card)
+                            
                 if sc >= 7.5 and ok:
                     STATS["wins"] += 1
                     if not os.path.exists("WINNERS.md"):
