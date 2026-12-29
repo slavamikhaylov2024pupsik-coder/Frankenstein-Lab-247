@@ -2,8 +2,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2
-brian2.prefs.codegen.target = 'numpy'
+import networkx as nx
 
 def simulate_hybrid_system():
     smiles = "COC(=O)C1=CN(CC2CC3=C(CCN2C1)C4=CC=CC=C43)C"
@@ -11,24 +10,8 @@ def simulate_hybrid_system():
     mw = Descriptors.ExactMolWgt(mol)
     logp = Descriptors.MolLogP(mol)
 
-    brian2.start_scope()
-    eqs = '''
-    dv/dt = (v - v**3/3 - w + I_ext) / tau : 1
-    dw/dt = (v + a - b*w) / tau_w : 1
-    I_ext : 1
-    '''
-    tau = 10.0 * brian2.ms
-    tau_w = 20.0 * brian2.ms
-    a = 0.7
-    b = 0.8
-    
-    group = brian2.NeuronGroup(100, eqs, method='euler')
-    group.v = -1.2 + 0.5 * np.random.randn(100)
-    group.w = 0.0
-    group.I_ext = 0.5
-    
-    mon = brian2.StateMonitor(group, 'v', record=True)
-    brian2.run(50.0 * brian2.ms)
+    G = nx.erdos_renyi_graph(10, 0.4, seed=42)
+    network_degree_sum = sum(dict(G.degree()).values())
 
     def actuator_ode(t, y):
         pos, vel, current = y
@@ -52,7 +35,7 @@ def simulate_hybrid_system():
         pos_val = sol.y[0, i]
         vel_val = sol.y[1, i]
         cur_val = sol.y[2, i]
-        eff = float(85.0 + 5.0 * np.sin(t_val * 10.0))
+        eff = float(75.0 + 10.0 * np.sin(t_val * 10.0 + network_degree_sum))
         results.append((t_val, pos_val, vel_val, cur_val, mw, eff))
 
     print("Step | Time(s) | Position | Velocity | Current(A) | Mol.Wt | Eff(%)")

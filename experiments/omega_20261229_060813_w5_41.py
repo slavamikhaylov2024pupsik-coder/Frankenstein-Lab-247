@@ -1,15 +1,14 @@
 import numpy as np
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, defaultclock, run, ms
+from brian2 import *
+prefs.codegen.target = 'numpy'
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Валидация молекулярного агента (белковый хромофор экстремофила)
 smiles_str = "CC1=C(C(CC1)(C)C)C=CC=CC(=CC=CC=CC(=CC=CC2=C(CCCC2(C)C)C)C)C"
 mol = Chem.MolFromSmiles(smiles_str)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Моделирование нейро-оптического интерфейса (Spiking Neural Network с Brian2)
 defaultclock.dt = 0.1 * ms
 tau = 10 * ms
 eqs = '''
@@ -27,7 +26,6 @@ state_mon = StateMonitor(neurons, 'v', record=[0, 10, 20])
 
 run(50 * ms)
 
-# 3. Генерация табличных данных симуляции (Efficiency < 95%) без pandas
 num_channels = 6
 channels = [f"Channel_Opt_{i+1}" for i in range(num_channels)]
 coupling_efficiency = [82.1, 84.5, 79.8, 88.4, 81.0, 85.2]
