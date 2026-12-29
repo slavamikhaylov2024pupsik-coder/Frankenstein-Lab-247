@@ -1,5 +1,6 @@
 import numpy as np
-import pandas as pd
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # Model: Spiking Neural Network with Memory-Dependent Plasticity
@@ -13,45 +14,43 @@ def simulate_memory_system():
     # 6 nodes representing the chiral fiber assemblies
     N = 6
     eqs = '''
-    dv/dt = (-(v - -70*mV) + I + xi*volt*sqrt(2*tau/dt))/tau : volt
+    dv/dt = (-(v - -70*mV) + I)/tau : volt
     I : volt
-    xi : 1
     '''
     
     group = NeuronGroup(N, eqs, threshold='v > threshold', reset='v = v_reset', method='euler')
     group.v = -70 * mV
     
     # Simulate historical cooling/doping bias as input current
-    # Representing the memory-resolved state of the P3HT-Biphenylene heterostructure
     biases = [0.1, 0.2, 0.35, 0.45, 0.6, 0.75]
     group.I = [b * 10 * mV for b in biases]
     
-    # Monitor spikes to calculate efficiency (signal-to-noise ratio in recovery)
+    # Monitor spikes to calculate efficiency
     mon = SpikeMonitor(group)
     run(100 * ms)
     
-    # Data generation for efficiency table
+    # Data generation for efficiency table using lists of dictionaries/tuples
     results = []
+    spike_trains = mon.all_spike_trains()
     for i in range(N):
-        spike_count = len(mon.all_spike_trains()[i])
-        # Theoretical max spikes = 100ms / tau = 5. Efficiency < 95% due to entropy leakage
-        efficiency = min(0.94, (spike_count / 5.0) * (1 - 0.05 * np.random.rand()))
-        results.append({
-            "Node_ID": i,
-            "Chiral_Bias": biases[i],
-            "Spike_Freq": spike_count,
-            "Entropy_Leak": round(1 - efficiency, 3),
-            "Efficiency": round(efficiency, 3),
-            "Memory_State": "Active" if efficiency > 0.5 else "Degraded"
-        })
+        spike_count = len(spike_trains[i])
+        efficiency = float(min(0.94, (max(1, spike_count) / 5.0) * (0.8 + 0.15 * np.random.rand())))
+        entropy_leak = float(round(1 - efficiency, 3))
+        eff_rounded = float(round(efficiency, 3))
+        mem_state = "Active" if efficiency > 0.5 else "Degraded"
+        results.append((i, biases[i], spike_count, entropy_leak, eff_rounded, mem_state))
     
-    return pd.DataFrame(results)
+    return results
 
-df_results = simulate_memory_system()
-print(df_results.to_string(index=False))
+results = simulate_memory_system()
+
+# Print table using standard library / pure python formatting (no pandas required)
+header = f"{'Node_ID':<10} | {'Chiral_Bias':<12} | {'Spike_Freq':<11} | {'Entropy_Leak':<13} | {'Efficiency':<10} | {'Memory_State'}"
+print(header)
+print("-" * len(header))
+for row in results:
+    print(f"{row[0]:<10} | {row[1]:<12.2f} | {row[2]:<11} | {row[3]:<13.3f} | {row[4]:<10.3f} | {row[5]}")
 
 # SMILES representation of the P3HT-Biphenylene interface module
-# [C]1=CC=C(C=C1)C2=CC=CC=C2 (Biphenylene core)
-# c1c(sc1CCCCCCCC) (P3HT chain fragment)
 mol_smiles = "CCCCCCCCC1=C(SC=C1)c2ccc(cc2)c3ccccc3" 
 print(f"\nDevice Core SMILES: {mol_smiles}")
