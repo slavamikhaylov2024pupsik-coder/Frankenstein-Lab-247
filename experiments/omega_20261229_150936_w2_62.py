@@ -4,7 +4,7 @@ import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import brian2
-from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, volt, start_scope
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, start_scope
 
 # 1. Chemical structure analysis
 smiles_str = "CC(=CC=CC=CC(=CC=CC=C(C)C=CC1=C(CCCC1(C)C)C)C)C=CC2=C(CCCC2(C)C)C"
@@ -18,7 +18,10 @@ def transmission_efficiency(f, r):
 # 3. Spiking Neural Network (Brian2)
 start_scope()
 tau = 10*ms
-eqs = 'dv/dt = ((-v + 20*mV) + 5*mV*np.sin(2*np.pi*t/(100*ms)))/tau : volt'
+# Use explicit time-dependent input to avoid brian2 namespace issues
+eqs = '''
+dv/dt = ((-v + 20*mV) + 5*mV*sin(2*pi*t/(100*ms)))/tau : volt
+'''
 group = NeuronGroup(100, eqs, threshold='v > 15*mV', reset='v = 0*mV', method='euler')
 mon = SpikeMonitor(group)
 run(200*ms)
