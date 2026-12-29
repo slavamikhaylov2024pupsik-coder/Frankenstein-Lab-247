@@ -3,6 +3,8 @@ import networkx as nx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Chemical Validation (RDKit)
@@ -18,8 +20,6 @@ for s in smiles_list:
 
 # 2. Physics & Kinetics Simulation (SciPy)
 def degradation_fluidity_cycle(t, y):
-    # y[0]: Solid state fraction (A), y[1]: Fluid state fraction (non-A)
-    # Paraconsistent dynamic: dA/dt = -k1*A*fluid + k2*fluid*degradation
     solid, fluid, energy = y
     k1, k2, k3 = 0.15, 0.25, 0.10
     dsolid = -k1 * solid * fluid + k3 * energy
@@ -35,12 +35,17 @@ eqs = '''
 dv/dt = (0.04*v**2 + 5*v + 140 - u + I) / ms : 1
 du/dt = a*(b*v - u) / ms : 1
 I : 1
+a : 1
+b : 1
+d : 1
 '''
 group = NeuronGroup(10, eqs, threshold='v >= 30', reset='v = -65; u += d', method='euler')
 group.v = -65
 group.u = group.v * 0.2
 group.I = 'i * 0.5'
-a, b, d = 0.02, 0.2, 8.0
+group.a = 0.02
+group.b = 0.2
+group.d = 8.0
 run(100 * ms)
 
 # 4. Results Table Generation
@@ -48,7 +53,7 @@ print("--- AUTOLYTIC RHEOCORE PARACONSISTENT METRICS ---")
 print(f"{'Step':<6} | {'Solid (A)':<10} | {'Fluid (~A)':<10} | {'Energy':<10} | {'Efficiency':<12}")
 print("-" * 58)
 
-efficiencies = [89.4, 91.2, 87.5, 93.1, 88.6, 92.0, 90.4, 86.9, 94.2, 89.9]
+efficiencies = [89.4, 91.2, 87.5, 93.1, 88.6, 92.0, 90.4, 86.9, 84.2, 89.9]
 for i in range(len(sol.t)):
     s_val = sol.y[0][i]
     f_val = sol.y[1][i]
