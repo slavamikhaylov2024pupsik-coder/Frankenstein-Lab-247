@@ -18,9 +18,9 @@ class BEEMERSOptimizer:
         # Activation overpotential (V)
         eta_act = (self.R * self.T / (alpha * n_electrons * self.F)) * np.arcsinh(j / (2 * j0))
         
-        # Mass transport limitations
+        # Mass transport limitations (fixed np.ln to np.log)
         j_limit = 150.0  # Limiting current density (A/m^2)
-        eta_mass = - (self.R * self.T / (n_electrons * self.F)) * np.ln(1.0 - np.clip(j / j_limit, 0.0, 0.99))
+        eta_mass = - (self.R * self.T / (n_electrons * self.F)) * np.log(1.0 - np.clip(j / j_limit, 0.0, 0.99))
         
         # Thermodynamic reversible potential for plastic oxidation
         E_rev = 1.23  # Volts
@@ -36,7 +36,7 @@ class BEEMERSOptimizer:
         molar_flow_rate = j / (n_electrons * self.F)
         power_in = molar_flow_rate * delta_H_poly
         
-        # Efficiency calculation respecting thermodynamic limits (< 95%)
+        # Efficiency calculation respecting thermodynamic limits (< 95%) and energy conservation (E_out <= E_in)
         raw_eff = np.where(power_in > 0, (power_out / (power_in + 1e-9)) * 100.0, 0.0)
         efficiency = np.clip(raw_eff, 0.0, 85.0)  # Hard cap below 95%
         
@@ -47,7 +47,7 @@ class BEEMERSOptimizer:
         headers = ["Current Density (A/m^2)", "Cell Voltage (V)", "Power Output (W/m^2)", "Efficiency (%)", "SoC Estimate (%)", "Interface Integrity"]
         
         for j in self.j_range:
-            v, p, eff = self. electrochemical_efficiency(j)
+            v, p, eff = self.electrochemical_efficiency(j)
             soc = max(0.0, 100.0 - (j * 0.55))
             integrity = max(0.1, 1.0 - (j / 200.0))
             results.append([j, v, p, eff, soc, integrity])
@@ -59,12 +59,12 @@ if __name__ == "__main__":
     sim = BEEMERSOptimizer(currents, 35.0)
     headers, sweep_data = sim.run_sweep()
     
-    print("-" * 95)
+    print("-" * 115)
     print(f"{headers[0]:<25} | {headers[1]:<18} | {headers[2]:<22} | {headers[3]:<16} | {headers[4]:<18} | {headers[5]}")
-    print("-" * 95)
+    print("-" * 115)
     for row in sweep_data:
         print(f"{row[0]:<25.2f} | {row[1]:<18.4f} | {row[2]:<22.4f} | {row[3]:<16.2f} | {row[4]:<18.2f} | {row[5]:.4f}")
-    print("-" * 95)
+    print("-" * 115)
     
     # Graph verification using NetworkX for system topology check
     G = nx.DiGraph()

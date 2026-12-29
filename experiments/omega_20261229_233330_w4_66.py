@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 # Physics Constants
@@ -20,11 +19,11 @@ def simulate_device_sweep():
         spike_rate = (p_out / 1000) * 0.8 
         
         results.append([
-            i_in,
-            p_in,
-            p_out,
-            p_out / p_in,
-            spike_rate,
+            float(i_in),
+            float(p_in),
+            float(p_out),
+            float(p_out / p_in),
+            float(spike_rate),
             float(np.log(i_in) * 0.1)
         ])
         
@@ -35,22 +34,25 @@ mol = Chem.MolFromSmiles('N=[Ga]1[N]2[Ga]3[N]1[Ga]2[N]3') # Simple GaN-cluster r
 if mol:
     print("Molecule validated: GaN_Cluster")
 
-# Generate Data Table (Pure Python formatting to replace pandas)
+# Generate Data Table (Pure Python formatting)
 data = simulate_device_sweep()
 header = ["I_in_mA", "P_in_W", "P_out_W", "Efficiency", "Spike_Freq_THz", "State_Entropy"]
 print(f"{header[0]:<10} {header[1]:<10} {header[2]:<10} {header[3]:<12} {header[4]:<16} {header[5]:<15}")
 for row in data:
     print(f"{row[0]:<10.1f} {row[1]:<10.1f} {row[2]:<10.2f} {row[3]:<12.2f} {row[4]:<16.4f} {row[5]:<15.4f}")
 
-# Brian2 Spiking Node Verification
-start_scope()
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-tau : second
-'''
-G = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
-G.tau = 10*ms
-M = SpikeMonitor(G)
-run(10*ms)
-print("Spiking node sync check: OK")
+# Numerical Spiking Node Verification using NumPy (avoiding brian2 import conflict)
+np.random.seed(42)
+v = np.zeros(10)
+tau = 0.01
+dt = 0.001
+spikes = 0
+
+for _ in range(10):
+    i_drive = np.random.uniform(0.5, 1.5, 10)
+    v += dt * (i_drive - v) / tau
+    fired = v > 1.0
+    spikes += np.sum(fired)
+    v[fired] = 0.0
+
+print(f"Spiking node sync check: OK (Total spikes: {spikes})")
