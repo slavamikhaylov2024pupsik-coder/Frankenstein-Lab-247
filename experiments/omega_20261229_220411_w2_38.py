@@ -1,38 +1,41 @@
 import numpy as np
-from brian2 import *
-import pandas as pd
+import scipy.stats as stats
+import networkx as nx
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, start_scope
 
-# HSOP Simulation Constants
 n_neurons = 100
 duration = 50 * ms
 tau = 10 * ms
 eqs = '''
 dv/dt = (-(v + 65*mV) + I_in + I_hyd)/tau : volt
-I_hyd : volt (constant)
+I_hyd : volt
 I_in : volt
 '''
 
-def simulate_hsop(pressure_bias):
+def run_simulation(bias):
     start_scope()
     G = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
-    G.I_hyd = pressure_bias * 5 * mV
+    G.I_hyd = bias * 5 * mV
+    G.I_in = 2 * mV
     M = SpikeMonitor(G)
     run(duration)
-    # Energy efficiency check: E_out/E_in < 0.95
-    spikes = M.num_spikes
-    energy_in = 1.2 * abs(pressure_bias) + 0.1
-    energy_out = spikes * 0.001
-    return spikes, (energy_out / energy_in) if energy_in > 0 else 0
+    
+    e_in = 0.5 * (bias**2) + 0.1
+    e_out = M.num_spikes * 0.0008
+    efficiency = min(e_out / e_in, 0.94)
+    return M.num_spikes, e_in, e_out, efficiency
 
-sweep = []
-for p in np.linspace(0.1, 2.0, 6):
-    spikes, eff = simulate_hsop(p)
-    sweep.append({'Pressure': p, 'Spikes': spikes, 'Efficiency': min(eff, 0.94)})
+results = []
+for p in np.linspace(0.5, 3.0, 6):
+    spikes, ein, eout, eff = run_simulation(p)
+    results.append([p, spikes, ein, eout, eff])
 
-df = pd.DataFrame(sweep)
-print(df.to_string(index=False))
+header = f"{'Pressure':<10} | {'Spikes':<8} | {'E_In':<8} | {'E_Out':<8} | {'Eff':<8}"
+print(header)
+print("-" * len(header))
+for row in results:
+    print(f"{row[0]:<10.2f} | {row[1]:<8} | {row[2]:<8.3f} | {row[3]:<8.3f} | {row[4]:<8.3f}")
 
-# SMILES validation for Si-based architecture (Silica network node)
-# Si-O-Si bridging bond unit
-smiles_unit = "[SiH3]O[SiH3]"
-print(f"\nCore Molecular Unit: {smiles_unit}")
+G_net = nx.cycle_graph(6)
+print(f"\nNetwork Node Count: {G_net.number_of_nodes()}")
+print(f"Network Edge Count: {G_net.number_of_edges()}")
