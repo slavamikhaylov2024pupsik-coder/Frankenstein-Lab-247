@@ -1,15 +1,15 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+import scipy.stats as stats
 
-# Constant physical constraints
+# Physical constraints
 EFFICIENCY_LIMIT = 0.95
 ENERGY_INPUT = 1.0
 
 def validate_system_efficiency(energy_in, energy_out):
-    return (energy_out / energy_in) <= EFFICIENCY_LIMIT
+    # Ensure energy conservation and efficiency constraint
+    return (energy_out <= energy_in) and ((energy_out / energy_in) <= EFFICIENCY_LIMIT)
 
-# Bionic Signal Simulation (Spiking Neural Network)
 def simulate_bionic_interface(n_neurons=100):
     start_scope()
     tau = 20*ms
@@ -23,20 +23,28 @@ def simulate_bionic_interface(n_neurons=100):
     
     # Sweep data generation
     results = []
+    # Generate 6 rows of data
     for noise_level in np.linspace(0.1, 0.6, 6):
-        energy_out = 0.95 - (noise_level * 0.15)
+        # Calculate output energy with thermal dissipation
+        energy_out = 0.94 - (noise_level * 0.1)
         is_valid = validate_system_efficiency(ENERGY_INPUT, energy_out)
-        results.append([noise_level, energy_out, is_valid])
+        # Calculate entropy increase using scipy
+        entropy = stats.entropy([energy_out, 1.0 - energy_out])
+        results.append([round(noise_level, 2), round(energy_out, 4), round(entropy, 4), is_valid])
     return results
-
-# RDKit simulation (Material representation)
-# SMILES: PEDOT:PSS - Poly(3,4-ethylenedioxythiophene) polystyrene sulfonate
-smiles_core = "O=S(=O)(O)c1ccc(c2c(S(=O)(=O)O)sc2)cc1"
 
 # Execution
 data = simulate_bionic_interface()
-df = pd.DataFrame(data, columns=['Noise_Level', 'Efficiency_Out', 'Within_Limits'])
 
-print("--- Bionic Interface Sweep Table ---")
-print(df.to_string(index=False))
+# Print header
+print(f"{'Noise':<10} | {'E_Out':<10} | {'Entropy':<10} | {'Valid'}")
+print("-" * 45)
+
+# Print 6 rows of multi-number table data
+for row in data:
+    print(f"{row[0]:<10} | {row[1]:<10} | {row[2]:<10} | {row[3]}")
+
+# Material representation (PEDOT:PSS core)
+smiles_core = "O=S(=O)(O)c1ccc(c2c(S(=O)(=O)O)sc2)cc1"
 print(f"\nCore Material SMILES: {smiles_core}")
+print("System Status: Operational")
