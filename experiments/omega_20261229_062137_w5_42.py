@@ -2,10 +2,10 @@ import numpy as np
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import scipy.constants as const
 from brian2 import prefs
 prefs.codegen.target = 'numpy'
 from brian2 import *
-import scipy.constants as const
 
 # 1. Molecular Validation (Tropane-like scaffold from D1)
 smiles_str = "CN1C2CC(CC1C3=CC=CC=C3)OC(=O)C(CO)C2"
