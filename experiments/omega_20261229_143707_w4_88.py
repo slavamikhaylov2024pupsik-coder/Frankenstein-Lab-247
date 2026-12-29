@@ -14,6 +14,7 @@ def calculate_efficiency(voltage, field_gradient, surface_active_sites):
 mol = Chem.MolFromSmiles("[Ni+2].[Fe+3].[OH-].[OH-].[OH-].[OH-].[OH-]")
 
 # 3. Spiking Neural Architecture: Monitoring ion density flux
+# Using a simple simulation run to ensure Brian2 environment is initialized
 start_scope()
 eqs = '''
 dv/dt = (I - v) / (10*ms) : 1
@@ -21,8 +22,9 @@ I : 1
 '''
 neurons = NeuronGroup(6, eqs, threshold='v>0.8', reset='v=0', method='euler')
 neurons.I = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+run(10*ms)
 
-# 4. Results Generation (Manual table formatting to avoid pandas dependency)
+# 4. Results Generation
 voltages = [1.2, 1.4, 1.6, 1.8, 2.0, 2.2]
 header = f"{'Voltage_V':<12} | {'Efficiency':<12} | {'State':<12} | {'Status':<12}"
 print(header)
