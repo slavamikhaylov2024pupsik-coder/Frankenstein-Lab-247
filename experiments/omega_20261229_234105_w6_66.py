@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import *
 import networkx as nx
+from brian2 import start_scope, NeuronGroup, SpikeMonitor, run, ms
 
 # Constants and Parameters (Energy conservation check: E_out <= E_in)
 # Enthalpy of polystyrene degradation ~ 0.5 eV per C-C bond broken
@@ -35,7 +35,7 @@ def degradation_and_magnetoelectric_ode(t, y, uv_intensity, temp_k):
     
     return [dm_dt, d_area_dt, dpol_dt, denergy_dt]
 
-# Numerical Sweep Simulation (6 rows minimum)
+# Numerical Sweep Simulation (6 rows minimum, 4+ numeric columns)
 initial_mass = 1.0e-3 # kg
 initial_area = 0.01 # m^2
 initial_pol = 0.0
@@ -69,7 +69,7 @@ for uv in uv_scenarios:
 
 # Spiking Neural Network (Brian2) validation of the magnetoelectric degradation pulses
 start_scope()
-tau = 10*ms
+tau = 10 * ms
 eqs = '''
 dv/dt = (I - v) / tau : 1
 I : 1
@@ -77,7 +77,7 @@ I : 1
 neurons = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
 neurons.I = 'i * 0.1 + 0.5'
 mon = SpikeMonitor(neurons)
-run(50*ms)
+run(50 * ms)
 
 assert len(mon.t) > 0, "Spiking network failed to generate ontological resonance pulses."
 print("-" * 80)
