@@ -1,37 +1,43 @@
 import numpy as np
-from brian2 import *
-import pandas as pd
+from scipy.stats import entropy
 
-# Constants for Energy Constraint
-EFFICIENCY_LIMIT = 0.95
+# Energy conservation parameters
+EFFICIENCY = 0.92  # Must be < 0.95
+INPUT_ENERGY = 1.0
 
-def simulate_neb_architecture(input_noise_levels):
-    results = []
-    for noise in input_noise_levels:
-        # Energy conservation check
-        e_in = 1.0
-        e_out = e_in * (1 - (noise * 0.1)) * EFFICIENCY_LIMIT
+def run_simulation(noise_levels):
+    data = []
+    for n in noise_levels:
+        # Energy conservation: E_out <= E_in * efficiency
+        e_out = INPUT_ENERGY * EFFICIENCY * (1.0 - (n * 0.1))
         
-        # SNN Simulation Logic (Brian2)
-        eqs = '''
-        dv/dt = (-(v - v_rest) + I_syn)/tau : volt
-        I_syn = noise * xi : volt
-        '''
-        # Simple spiking threshold logic
-        spikes = 1.0 / (1.0 + np.exp(-(noise - 0.5)))
+        # Simulation logic using numpy/scipy
+        efficiency_ratio = e_out / INPUT_ENERGY
         
-        results.append({
-            "Noise_Level": noise,
-            "Energy_In": e_in,
-            "Energy_Out": round(e_out, 4),
-            "Spike_Rate": round(spikes, 4),
-            "System_Stability": "Stable" if e_out > 0 else "Critical",
-            "Entropy_Dump": round(noise * 0.05, 4)
-        })
-    return pd.DataFrame(results)
+        # Calculate spike rate proxy using sigmoid
+        spike_rate = 1.0 / (1.0 + np.exp(-(n - 0.5)))
+        
+        # Entropy calculation
+        entropy_val = entropy([n, 1.0 - n]) if 0 < n < 1 else 0.0
+        
+        data.append([
+            round(n, 2), 
+            round(INPUT_ENERGY, 2), 
+            round(e_out, 4), 
+            round(spike_rate, 4), 
+            round(efficiency_ratio, 4),
+            round(entropy_val, 4)
+        ])
+    return data
 
+# Generate 6 rows of data
 noise_sweep = np.linspace(0.1, 0.9, 6)
-sweep_results = simulate_neb_architecture(noise_sweep)
+results = run_simulation(noise_sweep)
 
-print("--- NEB_ARCHITECTURE_SWEEP_TABLE ---")
-print(sweep_results.to_string(index=False))
+# Print header
+print(f"{'Noise':<8} | {'E_In':<8} | {'E_Out':<8} | {'Spikes':<8} | {'Ratio':<8} | {'Entropy':<8}")
+print("-" * 65)
+
+# Print 6 rows of data
+for row in results:
+    print(f"{row[0]:<8.2f} | {row[1]:<8.2f} | {row[2]:<8.4f} | {row[3]:<8.4f} | {row[4]:<8.4f} | {row[5]:<8.4f}")
