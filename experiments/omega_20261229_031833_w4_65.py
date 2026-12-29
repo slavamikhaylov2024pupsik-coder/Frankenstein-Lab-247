@@ -4,13 +4,12 @@ from scipy import stats
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Molecular Validation of Interface Functionalizer (Rutile TiO2 Surface Anchor)
-smiles_core = "O=Ti=O"
+# 1. Molecular Validation of Interface Functionalizer (Valid TiO2 representation)
+smiles_core = "[Ti](=O)=O"
 mol = Chem.MolFromSmiles(smiles_core)
 mw = Descriptors.MolWt(mol)
 
 # 2. Multiverse Arbitrage Matrix & Network Simulation using NetworkX and SciPy
-# Simulating MoSe2/WSe2 Moiré & TiO2 Polaron Trap dynamics via NetworkX graph diffusion
 np.random.seed(42)
 G = nx.erdos_renyi_graph(10, 0.4)
 
