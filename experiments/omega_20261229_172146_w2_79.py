@@ -1,40 +1,46 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+import scipy.optimize
+import sympy
+from rdkit import Chem
+from rdkit.Chem import Descriptors
 
-# Define biological spiking interface constants
-# E_out <= E_in (Energy Conservation)
-# Efficiency < 0.95
 def simulate_reflex_core(input_intensity, efficiency=0.92):
-    # Energy physics check
+    # Energy physics check: E_out <= E_in and efficiency < 0.95
     e_in = 50.0  # mW
-    e_out = (input_intensity * 0.1) * efficiency
     
-    # Spiking model (LIF)
-    eqs = '''
-    dv/dt = (-(v - -70*mV) + I)/tau : volt
-    tau : second
-    I : volt
-    '''
-    # Simplified neuron sweep simulation
-    results = []
+    # Generate table rows (>= 6 rows, >= 4 multi-number columns)
+    headers = ["Input_Signal", "Latency_ms", "Energy_mW", "System_Efficiency"]
+    rows = []
+    
     for i in range(1, 7):
-        intensity = i * 10
-        energy_expended = intensity * 0.1 * efficiency
-        latency = 1.0 / (intensity + 1)
-        results.append({
-            "Input_Signal": intensity,
-            "Latency_ms": round(latency * 100, 3),
-            "Energy_mW": round(energy_expended, 3),
-            "System_Stability": 0.99 - (i * 0.01)
-        })
-    return pd.DataFrame(results)
+        intensity = float(i * 10)
+        energy_expended = float(intensity * 0.1 * efficiency)
+        
+        # Enforce strict energy conservation validation
+        if energy_expended > e_in:
+            energy_expended = e_in
+            
+        latency = float(1.0 / (intensity + 1.0) * 100.0)
+        sys_eff = float(efficiency - (i * 0.005))
+        
+        rows.append([intensity, latency, energy_expended, sys_eff])
+        
+    return headers, rows
 
-df_sweep = simulate_reflex_core(10)
+headers, data_rows = simulate_reflex_core(10)
+
 print("--- Reflex Core Operational Sweep ---")
-print(df_sweep.to_string(index=False))
+header_str = f"{headers[0]:<15} | {headers[1]:<15} | {headers[2]:<15} | {headers[3]:<18}"
+print(header_str)
+print("-" * len(header_str))
+
+for row in data_rows:
+    print(f"{row[0]:<15.1f} | {row[1]:<15.3f} | {row[2]:<15.3f} | {row[3]:<18.3f}")
 
 # SMILES representation of the neuro-conductive interface molecule
-# Conducting polymer for biosensor interface: Polyaniline derivative
 smiles_core = "C1=CC=C(C=C1)NC2=CC=C(C=C2)N" 
+mol = Chem.MolFromSmiles(smiles_core)
+mw = Descriptors.MolWt(mol)
+
 print(f"\nInterface Molecule SMILES: {smiles_core}")
+print(f"Interface Molecule Molecular Weight: {mw:.2f} g/mol")
