@@ -1,19 +1,20 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import AllChem
-import time
 
 # 1. Molecular scaffold (SMILES) - Conjugated Macrocycle
 smiles = "C1=CC=C(C=C1)C2=CC=CC3=C2C=CC4=C3C=CC5=C4C=CC6=C5C=CC=C6"
 mol = Chem.MolFromSmiles(smiles)
 mol = Chem.AddHs(mol)
 AllChem.EmbedMolecule(mol, AllChem.ETKDG())
-energy = AllChem.MMFFGetMoleculeForceField(mol).CalcEnergy()
 
-# 2. Simulation Logic (Avoiding Brian2 import conflict in restricted environments)
-# Using numpy to simulate neural firing rates based on molecular energy
+# Fix: MMFFGetMoleculeForceField requires MMFFMolProperties for initialization
+mp = AllChem.MMFFGetMoleculeProperties(mol)
+ff = AllChem.MMFFGetMoleculeForceField(mol, mp)
+energy = ff.CalcEnergy()
+
+# 2. Simulation Logic
 def simulate_neural_activity(energy_val, efficiency):
-    # Simulate spiking frequency based on energy coupling
     base_rate = energy_val * 0.01
     return base_rate * (efficiency / 100)
 
