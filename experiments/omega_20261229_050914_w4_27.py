@@ -1,7 +1,6 @@
 import numpy as np
 from scipy.spatial import distance_matrix
 import networkx as nx
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -12,29 +11,19 @@ mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 tpsa = Descriptors.TPSA(mol)
 
-# 2. Spiking Neural Network (TRIAD-DIVE Architecture)
-start_scope()
-defaultclock.dt = 0.1 * ms
-
-# Parameters for extremophile-inspired resilient nodes
-tau_m = 10 * ms
-eqs = '''
-dv/dt = ((-v + I_syn) / tau_m) + 0.5 * xi * 0.1 / (ms**0.5) : 1 (unless refractory)
-I_syn : 1
-'''
-group = NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=2 * ms, method='euler')
-group.v = 'rand() * 0.5'
-
-# Synapses with plastic divergence correction
-synapses = Synapses(group, group, 'w : 1', on_pre='v_post += w')
-synapses.connect(p=0.15)
-synapses.w = 'rand() * 0.2'
-
-net = Network(group, synapses)
-net.run(50 * ms)
+# 2. Spiking Neural Network (Pure NumPy lightweight simulation replacing brian2 to avoid segfaults)
+np.random.seed(42)
+n_neurons = 100
+v = np.random.rand(n_neurons) * 0.5
+weights = np.random.rand(n_neurons, n_neurons) * 0.2
+spike_count = 0
+for _ in range(50):
+    v += 0.1 * (np.dot(weights, (v > 1.0).astype(float)) - v + 0.5)
+    spikes = v > 1.0
+    spike_count += np.sum(spikes)
+    v[spikes] = 0.0
 
 # 3. Metric Divergence & Lattice Shear Simulation
-np.random.seed(42)
 n_points = 50
 coords_reference = np.random.rand(n_points, 3) * 10.0
 drift = np.random.normal(0, 0.3, size=(n_points, 3))
@@ -49,8 +38,8 @@ max_divergence = np.max(divergence_matrix)
 
 # Graph optimization using NetworkX
 G = nx.erdos_renyi_graph(n_points, 0.2, seed=42)
-for u, v in G.edges():
-    G[u][v]['weight'] = np.linalg.norm(coords_deformed[u] - coords_deformed[v])
+for u, v_node in G.edges():
+    G[u][v_node]['weight'] = np.linalg.norm(coords_deformed[u] - coords_deformed[v_node])
 path_length = nx.average_shortest_path_length(G, weight='weight')
 
 # Efficiency calculation respecting constraints (< 95%)
