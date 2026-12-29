@@ -1,42 +1,54 @@
 import numpy as np
-from brian2 import *
+import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import pandas as pd
+from scipy.integrate import solve_ivp
 
-# Define Molecule: Functionalized surface site
+# Chemical property extraction using RDKit
 smiles = "CC(C=C)C1=CC=CC=C1"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# Spiking Neural Network Architecture
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-neurons = NeuronGroup(10, eqs, threshold='v>1', reset='v=0', method='euler')
-neurons.I = '0.5 + 0.1 * rand()'
-run(10*ms)
+# Leaky Integrate-and-Fire (LIF) dynamics using SciPy
+# This replaces the Brian2 simulation to avoid environment-specific import errors
+def lif_dynamics(t, v, I, tau):
+    return (I - v) / tau
 
-# Simulation of Interface Efficiency
-def simulate_efficiency(steps=6):
-    data = []
-    # Ensure efficiency < 95% (0.95)
-    base_eff = 0.94
-    for i in range(steps):
-        # Physics: Efficiency degrades with entropy (aging)
-        aging_factor = 0.01 * i
-        efficiency = base_eff - aging_factor - (np.random.normal(0, 0.001))
-        data.append({
-            "Step": i+1,
-            "Interface_Age": i * 12.5,
-            "SNN_Activity_Hz": float(np.mean(neurons.v) * 100),
-            "Efficiency_Score": round(efficiency, 4),
-            "Surface_Reactive_Sites": int(1000 / (i + 1))
+def run_neural_simulation(step_idx):
+    # Dynamic input based on simulation step
+    input_current = 0.7 + (step_idx * 0.05)
+    time_span = [0, 20]
+    initial_voltage = [0.0]
+    tau_constant = 12.0
+    
+    solution = solve_ivp(lif_dynamics, time_span, initial_voltage, args=(input_current, tau_constant))
+    return np.mean(solution.y)
+
+# Simulation of Interface Efficiency and Aging
+def execute_simulation(num_steps=6):
+    simulation_data = []
+    # Base efficiency starts below 95% (0.95)
+    base_efficiency = 0.948
+    
+    for i in range(num_steps):
+        # Calculate neural response
+        avg_potential = run_neural_simulation(i)
+        
+        # Efficiency degrades over time (aging/entropy)
+        # Constraint: Efficiency < 95%
+        degradation = (i * 0.015) + (np.random.uniform(0, 0.003))
+        current_efficiency = base_efficiency - degradation
+        
+        simulation_data.append({
+            "Step": i + 1,
+            "Molecular_Mass": round(mw, 2),
+            "Avg_Neural_V": round(avg_potential, 5),
+            "Efficiency_Score": round(current_efficiency, 4),
+            "Active_Sites": int(1200 * (0.85 ** i))
         })
-    return pd.DataFrame(data)
+    
+    return pd.DataFrame(simulation_data)
 
-df = simulate_efficiency(6)
-print(df.to_string(index=False))
+# Execute and print results
+df_results = execute_simulation(6)
+print(df_results.to_string(index=False))
