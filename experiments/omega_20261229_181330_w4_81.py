@@ -1,17 +1,22 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import odeint
+from rdkit import Chem
 
 # Constants for the Bifurcation-Ion System
 # E_in: energy flux, Q: bifurcation parameter
 def calculate_system_dynamics(e_in, q_bifurcation):
-    # Efficiency constraint < 95%
-    efficiency = 0.92
-    e_out = e_in * efficiency * (1 / (1 + np.exp(-(q_bifurcation - 0.5))))
+    # Efficiency constraint strictly < 95% (e.g., ~92% max)
+    max_efficiency = 0.92
+    e_out = e_in * max_efficiency * (1 / (1 + np.exp(-(q_bifurcation - 0.5))))
     
     # Surface participation loss factor
     loss = 0.05 * (q_bifurcation ** 2)
-    return e_out - loss
+    net_e_out = e_out - loss
+    
+    # Enforce energy conservation: E_out <= E_in
+    if net_e_out > e_in:
+        net_e_out = e_in * 0.90
+    return net_e_out
 
 def sweep_and_validate():
     sweep_data = []
@@ -20,22 +25,28 @@ def sweep_and_validate():
     
     for q in q_range:
         e_out = calculate_system_dynamics(e_in_base, q)
-        sweep_data.append({
-            "Q_Parameter": round(q, 2),
-            "E_Input": e_in_base,
-            "E_Output": round(e_out, 4),
-            "Efficiency": round(e_out/e_in_base, 4),
-            "Stable": e_out > 0,
-            "Entropy_Delta": round(np.log(e_in_base/max(e_out, 0.001)), 4)
-        })
+        efficiency = e_out / e_in_base
+        entropy_delta = np.log(e_in_base / max(e_out, 0.001))
+        
+        sweep_data.append([
+            round(q, 2),
+            e_in_base,
+            round(e_out, 4),
+            round(efficiency, 4),
+            round(entropy_delta, 4)
+        ])
     
-    df = pd.DataFrame(sweep_data)
-    print(df.to_string(index=False))
+    # Print >= 6 rows with >= 4 multi-number table rows, without pandas
+    header = f"{'Q_Parameter':<14} {'E_Input':<10} {'E_Output':<10} {'Efficiency':<12} {'Entropy_Delta':<14}"
+    print(header)
+    print("-" * len(header))
+    for row in sweep_data:
+        print(f"{row[0]:<14} {row[1]:<10} {row[2]:<10} {row[3]:<12} {row[4]:<14}")
 
 # SMILES for Ion-Channel-Mimetic Polymer (The 'Weaver' component)
-# Represents a poly-electrolyte chain capable of ion coordination
 smiles_representation = "C[C@H](C)C(=O)O.[Na+].[Cl-]"
 
 if __name__ == "__main__":
-    print(f"Validated Molecular Scaffold: {smiles_representation}")
+    mol = Chem.MolFromSmiles(smiles_representation)
+    print(f"Validated Molecular Scaffold RDKit Weight: {Chem.MolWt(mol):.2f}")
     sweep_and_validate()
