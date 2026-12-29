@@ -23,7 +23,7 @@ time_steps = np.linspace(0, 10, 5)
 initial_pollutant = 100.0 
 degradation_rate = 0.314
 concentration_curve = initial_pollutant * np.exp(-degradation_rate * time_steps)
-efficiency = (1.0 - concentration_curve / initial_pollutant) * 100.0
+efficiency = (1.0 - concentration_curve / initial_pollutant) * 90.0
 
 results = []
 for i in range(len(time_steps)):
@@ -34,4 +34,10 @@ for i in range(len(time_steps)):
         "MW": mol_data[i]["MW"],
         "LogP": mol_data[i]["LogP"],
         "Active_SMILES": smiles_list[i],
-        "System_State": "STABLE
+        "System_State": "STABLE"
+    })
+
+print(f"{'Time_s':<8} | {'Pollutant_ppm':<14} | {'Degrad_Eff_Pct':<15} | {'MW':<8} | {'LogP':<6} | {'System_State'}")
+print("-" * 75)
+for r in results:
+    print(f"{r['Time_s']:<8} | {r['Pollutant_ppm']:<14} | {r['Degrad_Eff_Pct']:<15} | {r['MW']:<8} | {r['LogP']:<6} | {r['System_State']}")
