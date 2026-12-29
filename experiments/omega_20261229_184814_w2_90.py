@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -8,6 +7,10 @@ EFFICIENCY_LIMIT = 0.95
 IN_ENERGY = 100.0 
 
 def validate_system(concentrations):
+    """
+    Calculates energy metrics and compliance without pandas.
+    Returns a list of dictionaries for tabular printing.
+    """
     results = []
     for c in concentrations:
         # Energy conservation constraint: E_out <= E_in
@@ -22,13 +25,13 @@ def validate_system(concentrations):
         is_compliant = eff <= EFFICIENCY_LIMIT
         
         results.append({
-            "Conc_uM": round(c, 2),
-            "Energy_Out": round(e_out, 3),
-            "Efficiency": round(eff, 4),
-            "Spike_Threshold": round(threshold, 3),
-            "Compliance_Status": "PASS" if is_compliant else "FAIL"
+            "Conc": round(c, 2),
+            "E_Out": round(e_out, 3),
+            "Eff": round(eff, 4),
+            "Thresh": round(threshold, 3),
+            "Status": "VALID" if is_compliant else "EXCEEDED"
         })
-    return pd.DataFrame(results)
+    return results
 
 # Molecular SMILES Construction
 huperzine_a_smiles = "CC1=C2C(C(=O)CC1)C3CC(C=C2)N(C3)C"
@@ -36,9 +39,13 @@ mol = Chem.MolFromSmiles(huperzine_a_smiles)
 
 # Numerical Sweep (6 rows)
 sweep_range = np.linspace(1.0, 10.0, 6)
-df = validate_system(sweep_range)
+data = validate_system(sweep_range)
+
 print("--- System Energy Audit Table ---")
-print(df.to_string(index=False))
+print(f"{'Conc_uM':<10} | {'Energy_Out':<10} | {'Efficiency':<10} | {'Threshold':<10} | {'Status':<10}")
+print("-" * 65)
+for row in data:
+    print(f"{row['Conc']:<10} | {row['E_Out']:<10} | {row['Eff']:<10} | {row['Thresh']:<10} | {row['Status']:<10}")
 
 # Brian2 Spiking Model Skeleton
 start_scope()
