@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from brian2 import *
@@ -14,7 +13,7 @@ print("--- TIENR SIMULATION RUN ---")
 print(f"Target Molecule SMILES: {smiles_contaminant}")
 print(f"Molecular Weight: {mw:.2f} g/mol, LogP: {logp:.2f}")
 
-# 2. Parameter Sweep (Energy In vs Energy Out, Efficiency < 0.95)
+# 2. Parameter Sweep (Energy In vs Energy Out, Efficiency < 95%)
 input_energies = np.linspace(100.0, 600.0, 6) # Joules
 efficiencies = []
 output_energies = []
@@ -32,15 +31,11 @@ for e_in in input_energies:
     output_energies.append(e_out)
     degradation_rates.append(deg_rate)
 
-sweep_df = pd.DataFrame({
-    'E_In_J': input_energies,
-    'E_Out_J': output_energies,
-    'Efficiency': efficiencies,
-    'Degradation_Rate_mg_s': degradation_rates
-})
-
 print("\nParameter Sweep Table (Energy Conservation Enforced):")
-print(sweep_df.to_string(index=False))
+print(f"{'E_In_J':<10} | {'E_Out_J':<10} | {'Efficiency':<12} | {'Deg_Rate_mg_s':<15}")
+print("-" * 55)
+for e_in, e_out, eff, deg in zip(input_energies, output_energies, efficiencies, degradation_rates):
+    print(f"{e_in:<10.1f} | {e_out:<10.2f} | {eff:<12.4f} | {deg:<15.4f}")
 
 # 3. Spiking Neural Network (Brian2) for Electrochemical Control
 start_scope()
