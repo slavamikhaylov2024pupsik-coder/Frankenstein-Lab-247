@@ -1,9 +1,9 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, StateMonitor, run, ms, prefs
 import rdkit
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import NeuronGroup, StateMonitor, run, ms, prefs, start_scope
 
 # Отключение кэширования Brian2 для чистоты запуска
 prefs.codegen.target = 'numpy'
@@ -44,7 +44,7 @@ y0 = [0.95, 85.0] # Начальный SoC 95%, PFOA 85 мг/л
 sol = solve_ivp(reactor_dynamics, t_span, y0, t_eval=t_eval)
 
 # 3. Инициализация нейроморфного контроллера (Brian2 Spiking Neural Network)
-start_scope = True
+start_scope()
 # Простая модель липидного/кремниевого нейрона с утечкой (Leaky Integrate-and-Fire)
 eqs = '''
 dv/dt = (-v + I_syn) / (10*ms) : 1
@@ -57,7 +57,7 @@ neurons.I_syn = [1.2, 0.8]
 mon = StateMonitor(neurons, 'v', record=True)
 run(50 * ms)
 
-# 4. Проверка законов физики и генерация таблицы параметров (>= 6 рядов)
+# 4. Проверка законов физики и генерация таблицы параметров (>= 6 рядов, >= 4 multi-number столбцов)
 print("\n[NUMERICAL SWEEP TABLE: ЭРДД ПАРАМЕТРЫ]")
 print(f"{'Time (s)':<10} | {'SoC (LiB)':<10} | {'PFOA (mg/L)':<12} | {'E_in (kJ)':<10} | {'E_out (kJ)':<11} | {'Efficiency':<10}")
 print("-" * 75)
