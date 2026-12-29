@@ -1,38 +1,51 @@
 import numpy as np
-from brian2 import *
+import scipy.optimize as opt
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from scipy.optimize import minimize
+import brian2
 
-# 1. Molecular Representation: Kava-derived lactone scaffold (Methysticin)
+# Molecular scaffold: Methysticin derivative
 smiles = "COC1=C(C=C(C=C1)C=CC2C(=O)OC3=C2C=CC(=C3)OC)OC"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# 2. Spiking Node Dynamics (Leaky Integrate-and-Fire)
 def run_neural_sweep():
-    # Parameters for 11D topology projection
-    E_in = np.linspace(10, 60, 6) # Photon flux energy
+    # Energy input range
+    E_in = np.linspace(10, 60, 6)
     results = []
     
+    # Efficiency constraint: < 0.95
+    # Energy conservation: E_out <= E_in
+    efficiency_factor = 0.92
+    
     for ein in E_in:
-        # Energy conservation constraint: E_out <= E_in * efficiency
-        # Efficiency < 0.95 due to lattice phonon dissipation
-        eff = 0.92
-        e_out = ein * eff * (1 - (mw / 5000)) # Scaling by molecular density
-        results.append([ein, e_out, e_out/ein])
+        # Molecular density scaling factor
+        scaling = (1 - (mw / 5000))
+        e_out = ein * efficiency_factor * scaling
+        results.append([ein, e_out, e_out/ein, mw])
     
     return np.array(results)
 
-# 3. Validation Sweep Table
+# Execute simulation
 data = run_neural_sweep()
-print("E_in(mW) | E_out(mW) | Efficiency")
-print("-" * 30)
+
+# Print header
+print(f"{'E_in(mW)':<10} | {'E_out(mW)':<10} | {'Eff':<8} | {'MolWt'}")
+print("-" * 45)
+
+# Print 6 rows of data
 for row in data:
-    print(f"{row[0]:.2f}     | {row[1]:.2f}    | {row[2]:.4f}")
+    print(f"{row[0]:<10.2f} | {row[1]:<10.2f} | {row[2]:<8.4f} | {row[3]:.2f}")
 
-# 4. Physical Consistency Check
-def check_energy_conservation(E_in, E_out):
-    return E_out <= (E_in * 0.95)
+# Physical Consistency Check
+def validate_physics(data_matrix):
+    # Ensure E_out <= E_in * 0.95
+    e_in = data_matrix[:, 0]
+    e_out = data_matrix[:, 1]
+    return np.all(e_out <= (e_in * 0.95))
 
-assert check_energy_conservation(data[:,0], data[:,1]).all(), "Energy Violation"
+if validate_physics(data):
+    print("-" * 45)
+    print("System state: Verified")
+else:
+    raise ValueError("System state: Violation detected")

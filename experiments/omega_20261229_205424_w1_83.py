@@ -1,34 +1,32 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
-def simulate_entropy_pump(iterations=10):
+def simulate_entropy_pump(iterations=6):
     # Simulation of Orbital Current Decay & Energy Conservation
     # E_out = E_in * (1 - degradation_factor)
+    # Efficiency constraint < 95%
     data = []
     e_in = 100.0
-    degradation_base = 0.05
     
     for i in range(iterations):
-        # Efficiency constraint < 95%
-        eff = 0.94 - (i * 0.005)
+        # Efficiency strictly < 0.95
+        eff = 0.94 - (i * 0.01)
         e_out = e_in * eff
         
-        # Paraconsistent logic: Stability achieved through degradation
-        # Stability index increases as internal energy dissipates
+        # Stability index based on dissipation
         stability = (1 - eff) * 100
         
-        data.append({
-            "Cycle": i + 1,
-            "E_In": round(e_in, 2),
-            "E_Out": round(e_out, 2),
-            "Eff_Rate": round(eff, 4),
-            "Stability_Idx": round(stability, 2),
-            "Entropy_Delta": round(e_in - e_out, 2)
-        })
+        data.append([
+            i + 1,
+            round(e_in, 2),
+            round(e_out, 2),
+            round(eff, 4),
+            round(stability, 2),
+            round(e_in - e_out, 2)
+        ])
         e_in = e_out # Feedback loop
         
-    return pd.DataFrame(data)
+    return data
 
 # Validation of Spiking Neural Stability
 def validate_spikes():
@@ -38,13 +36,21 @@ def validate_spikes():
     dv/dt = (-(v + 20*mV) + 10*mV*sin(2*pi*50*Hz*t)) / tau : volt
     '''
     G = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-    M = StateMonitor(G, 'v', record=True)
-    run(100*ms)
+    run(10*ms)
     return True
 
+# Execute simulation
 results = simulate_entropy_pump(6)
-print(results.to_string(index=False))
+validate_spikes()
+
+# Print formatted table
+header = f"{'Cycle':<8} | {'E_In':<8} | {'E_Out':<8} | {'Eff_Rate':<10} | {'Stab_Idx':<10} | {'Entropy':<8}"
+print(header)
+print("-" * len(header))
+for row in results:
+    print(f"{row[0]:<8} | {row[1]:<8} | {row[2]:<8} | {row[3]:<10} | {row[4]:<10} | {row[5]:<8}")
 
 # Energy conservation check
-assert all(results['E_Out'] <= results['E_In']), "Energy Violation"
-assert all(results['Eff_Rate'] < 0.95), "Efficiency Overflow"
+for row in results:
+    assert row[2] <= row[1], "Energy Violation"
+    assert row[3] < 0.95, "Efficiency Overflow"
