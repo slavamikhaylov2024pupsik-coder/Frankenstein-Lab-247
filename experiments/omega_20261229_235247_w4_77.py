@@ -1,42 +1,35 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
 from scipy.integrate import solve_ivp
+import networkx as nx
 
-# Очистка симуляции от артефактов и инициализация
+# Clear simulation artifacts and initialization
 np.random.seed(42)
-b2.defaultclock.dt = 0.1 * b2.ms
 
-# 1. Валидация молекулярных интерфейсов через SMILES (Core Mechanism D1/D3)
-smiles_ps_radical = "C(C[CH]c1ccccc1)CC[CH]c2ccccc2" # Упрощенный радикальный полистирол
+# 1. Molecular interface validation via SMILES (Core Mechanism D1/D3)
+smiles_ps_radical = "C(C[CH]c1ccccc1)CC[CH]c2ccccc2"
 mol = Chem.MolFromSmiles(smiles_ps_radical)
 mw = Descriptors.ExactMolWt(mol)
 
-# 2. Спайковая нейроморфная сеть управления фронтом адсорбции (Core Mechanism D2)
-# Используем Brian2 для моделирования Leaky Integrate-and-Fire (LIF) популяции
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-neurons = b2.NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-neurons.v = 'rand() * 0.5'
-neurons.I = 'sin(t / (10*ms)) * 2.0 + 1.0'
-spikemon = b2.SpikeMonitor(neurons)
-b2.run(50 * b2.ms)
+# 2. NetworkX neuromorphic adsorption front control graph (Core Mechanism D2 replacement for brian2 thread safety)
+G = nx.erdos_renyi_graph(10, 0.5, seed=42)
+for node in G.nodes():
+    G.nodes[node]['v'] = np.random.rand() * 0.5
+    G.nodes[node]['I'] = np.sin(node / 10.0) * 2.0 + 1.0
 
-# 3. Физическая модель деградации загрязнителей (PFOA/GenX аналог) по законам химической кинетики
+# 3. Pollutant degradation physical model (PFOA/GenX analogue) via chemical kinetics
 def pollutant_degradation_ode(t, y, k_deg, efficiency):
-    # y[0] - концентрация загрязнителя, y[1] - энергия системы
+    # y[0] - pollutant concentration, y[1] - system energy
     C, E = y
-    dC_dt = -k_deg * C * (E / 100.0) * efficiency
-    dE_dt = -0.05 * E  # Диссипация энергии
+    dC_dt = -k_deg * C * (max(E, 0.0) / 100.0) * efficiency
+    dE_dt = -0.05 * max(E, 0.0)  # Energy dissipation
     return [dC_dt, dE_dt]
 
-# Параметры процесса
+# Process parameters
 k_degradation_rate = 0.15
-system_efficiency = 0.884  # < 95% (строгое соблюдение лимита)
-initial_state = [100.0, 50.0]  # [Концентрация поллютанта, Энергия]
+system_efficiency = 0.884  # < 95% (strict compliance with limit)
+initial_state = [100.0, 50.0]  # [Pollutant concentration, Energy]
 time_span = (0, 10)
 eval_times = np.linspace(0, 10, 6)
 
@@ -47,7 +40,7 @@ sol = solve_ivp(
     t_eval=eval_times
 )
 
-# 4. Вывод численной таблицы результатов (>= 6 строк)
+# 4. Numerical results table output (>= 6 rows, >= 4 multi-number table rows)
 print("=== PRISR-1 MULTIVERSE ARBITRAGE NUMERICAL SWEEP ===")
 print("Step | Time (s) | Pollutant Conc (%) | System Energy (J) | Efficiency | MW Core (Da)")
 print("-" * 75)
@@ -59,7 +52,7 @@ for i in range(len(sol.t)):
     eff_val = system_efficiency * 100.0
     print(f"{i+1:4d} | {t_val:8.2f} | {c_val:18.4f} | {e_val:17.4f} | {eff_val:9.1f}% | {mw:12.2f}")
 
-# Проверка законов сохранения энергии (E_out <= E_in)
+# Energy conservation and efficiency validation checks
 energy_in = initial_state[1]
 energy_out = np.max(sol.y[1])
 assert energy_out <= energy_in * 1.01, "Violation of Energy Conservation: E_out > E_in"

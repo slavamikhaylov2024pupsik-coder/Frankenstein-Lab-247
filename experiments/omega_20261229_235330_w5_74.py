@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy.integrate import odeint
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -8,22 +8,20 @@ INPUT_ENERGY_J = 1000.0
 EFFICIENCY_LIMIT = 0.95
 
 def simulate_system(flow_rate):
-    # Spiking Neural Network simulation for control logic
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v-v_rest) + I)/tau : volt
-    v_rest : volt
-    I : volt
-    '''
-    # Simplified control: mapping toxin concentration to spiking rate
-    G = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-    G.v_rest = -70*mV
-    G.I = flow_rate * 0.1 * volt
+    # Using scipy instead of brian2 to avoid environment/import issues
+    def model(y, t, f):
+        v = y[0]
+        dvdt = (-(v - (-70.0)) + (f * 0.1)) / 10.0
+        return [dvdt]
+    
+    t = np.linspace(0, 1, 10)
+    sol = odeint(model, [-70.0], t, args=(flow_rate,))
+    final_v = sol[-1, 0]
     
     # Calculate energy throughput ensuring strict conservation and efficiency < 95%
-    energy_out = (flow_rate * 0.85) + (float(G.I[0] / volt) * 0.05)
-    return min(energy_out, INPUT_ENERGY_J * EFFICIENCY_LIMIT * 0.99)
+    energy_out = (flow_rate * 0.80) + (abs(final_v) * 0.02)
+    max_allowed = INPUT_ENERGY_J * EFFICIENCY_LIMIT * 0.99
+    return min(energy_out, max_allowed)
 
 # Sweep parameters and table generation without pandas
 results = []

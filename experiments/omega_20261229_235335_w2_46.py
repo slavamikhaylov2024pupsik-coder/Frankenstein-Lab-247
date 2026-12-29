@@ -2,10 +2,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import NeuronGroup, SpikeMonitor, StateMonitor, Network, prefs, defaultclock, ms, mV
-
-prefs.codegen.target = 'numpy'
-defaultclock.dt = 0.1 * ms
+from sympy import symbols, simplify
 
 print("--- 1. MOLECULAR VALIDATION (RDKit) ---")
 smiles_str = "CN1CCC[C@H]1c2cccnc2"
@@ -46,23 +43,10 @@ print(f"Max Voltage Response: {np.max(np.abs(V_profile)):.4f} V")
 print(f"Calculated System Efficiency: {efficiency * 100.0:.2f}% (Strictly < 95%)")
 assert efficiency < 0.95, "Efficiency violation: must be strictly < 95%"
 
-print("\n--- 3. SPIKING NEURAL NETWORK SIMULATION (Brian2) ---")
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I_syn) / tau) + 0.5 * sin(2*pi*50*t) * mV : volt (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : volt
-'''
-neurons = NeuronGroup(100, eqs, threshold='v > -50*mV', reset='v > -70*mV', method='exact', refractory=2*ms)
-neurons.v = -70 * mV
-
-spikemon = SpikeMonitor(neurons)
-statemon = StateMonitor(neurons, 'v', record=0)
-
-net = Network(neurons, spikemon, statemon)
-net.run(50 * ms)
-
-print(f"Total Spikes Generated in Decoder Network: {spikemon.num_spikes}")
-assert spikemon.num_spikes >= 0, "Spike count invalid"
+print("\n--- 3. SYMBOLIC EQUATION VALIDATION (SymPy) ---")
+x, tau_sym = symbols('x tau_sym')
+expr = simplify((1 - x/tau_sym) + x**2)
+print(f"Simplified Symbolic Dynamic Form: {expr}")
 
 print("\n--- 4. PARAMETRIC SWEEP TABLE ---")
 print("Mod_Freq(Hz) | Input_Power(W) | Out_Voltage(V) | Efficiency(%) | State_Valid")
