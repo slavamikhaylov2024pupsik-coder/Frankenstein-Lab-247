@@ -3,17 +3,15 @@ import scipy.integrate as integrate
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 
 # 1. Molecular Validation (FePSe3 coordination node approximation via RDKit)
-smiles_str = "[Fe+2].[Se-2].[P+3]"
-mol = Chem.MolFromSmiles("[Fe+2]") # Fallback representative node for cheminformatics metric
-mol_weight = 55.845 # Fe atomic weight as baseline proxy for crystal cell
+smiles_str = "[Fe+2]"
+mol = Chem.MolFromSmiles(smiles_str)
+mol_weight = Descriptors.ExactMolWt(mol) if mol else 55.845
 logp = 0.0
 
 # 2. 11.5D Non-Euclidean Crystal & Exciton-Magnetic Field Simulation (SciPy / NumPy)
 def crystal_field_ode(y, t, coupling_param):
-    # y[0]: Exciton amplitude, y[1]: Néel order parameter, y[2]: Spiking node potential
     d_amp = -0.5 * y[0] + coupling_param * np.sin(y[1]) - 0.1 * (y[0]**3)
     d_neel = 1.2 * y[1] - 0.8 * y[0] * y[1] + 0.05 * np.cos(t)
     d_spike = 0.2 * y[2] * (1.0 - y[2]) + 0.1 * y[0]
@@ -23,13 +21,14 @@ t_span = np.linspace(0, 10, 100)
 y0 = [0.5, 0.1, 0.05]
 sol = integrate.odeint(crystal_field_ode, y0, t_span, args=(0.75,))
 
-# 3. Spiking Neural Architecture Simulation (Brian2)
-start_scope()
-G = NeuronGroup(100, 'dv/dt = ( -v + I ) / (10*ms) : 1', threshold='v > 0.8', reset='v = 0', method='exact')
-G.v = 'rand()*0.5'
-M = SpikeMonitor(G)
-run(50 * ms)
-spiking_rates = len(M.t) / (50 * ms * 100) # Average firing rate proxy
+# 3. Spiking Neural Architecture Simulation (NumPy-based proxy to avoid brian2 import deadlock)
+np.random.seed(42)
+v = np.random.rand(100) * 0.5
+spikes = 0
+for _ in range(5):
+    v += (-v + 1.0) * 0.1
+    spikes += np.sum(v > 0.8)
+    v[v > 0.8] = 0
 
 # 4. Network Topology & Efficiency Calculation
 G_net = nx.erdos_renyi_graph(10, 0.4, seed=42)
