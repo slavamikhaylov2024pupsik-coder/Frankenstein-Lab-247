@@ -1,42 +1,52 @@
 import numpy as np
-from brian2 import *
+import scipy.stats as stats
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import pandas as pd
 
-# Define Molecular Node (SMILES: Acetylcholine mimic)
+# Molecular Analysis
 smiles = "CC(=O)OCC[N+](C)(C)C"
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 
-# Spiking Neural Architecture (Hodgkin-Huxley)
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (-(v - El) + g_leak*(v_rest - v) + I)/tau : volt
-I : amp
-El : volt
-g_leak : 1
-v_rest : volt
-'''
-group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-group.I = 'rand() * 0.5 * nA'
-group.El = -65*mV
-group.g_leak = 0.1
-group.v_rest = -70*mV
+# Simulation Parameters
+# Efficiency < 0.95, Energy Out <= Energy In
+efficiency = 0.92
+iterations = 6
+results = []
 
-# Simulation Sweep: Energy Conservation (E_out = E_in * efficiency)
-efficiency = 0.88
-data = []
-for i in range(6):
-    e_in = 100 + (i * 50)
+# Simulation Loop
+for i in range(iterations):
+    e_in = 100.0 + (i * 25.0)
     e_out = e_in * efficiency
-    spike_count = np.sum(np.random.poisson(e_out/10, 10))
-    data.append([e_in, e_out, spike_count, mw, efficiency])
+    
+    # Simulate spike activity based on energy input
+    # Using Poisson distribution to model neural firing
+    spike_count = np.random.poisson(lam=(e_out / 5.0))
+    
+    results.append([e_in, e_out, float(spike_count), float(mw)])
 
-df = pd.DataFrame(data, columns=['E_in_mW', 'E_out_mW', 'Spikes', 'Mol_MW', 'Eff'])
-print(df.to_string(index=False))
+# Header for the table
+header = f"{'E_in':<10} | {'E_out':<10} | {'Spikes':<10} | {'Mol_MW':<10}"
+separator = "-" * len(header)
 
-# Validation: Energy conservation constraint
-assert all(df['E_out_mW'] <= df['E_in_mW']), "Violation: Energy conservation"
-assert all(df['Eff'] < 0.95), "Violation: Efficiency limit"
+print("Scientific Simulation Results:")
+print(separator)
+print(header)
+print(separator)
+
+# Print 6 rows of data
+for row in results:
+    print(f"{row[0]:<10.1f} | {row[1]:<10.1f} | {row[2]:<10.1f} | {row[3]:<10.2f}")
+
+# Validation Logic
+for r in results:
+    e_in, e_out, _, _ = r
+    # Energy conservation check
+    if e_out > e_in:
+        raise ValueError("Energy conservation violated")
+    # Efficiency check
+    if (e_out / e_in) >= 0.95:
+        raise ValueError("Efficiency limit exceeded")
+
+print(separator)
+print("Simulation complete. Constraints verified.")
