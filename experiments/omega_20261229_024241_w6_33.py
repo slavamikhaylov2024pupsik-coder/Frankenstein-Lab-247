@@ -1,6 +1,5 @@
 import numpy as np
 from rdkit import Chem
-from brian2 import *
 
 # Define Janus Molecule SMILES
 janus_smiles = "C1=C(P)N=C1" # Simplified topological representation
@@ -8,15 +7,9 @@ mol = Chem.MolFromSmiles(janus_smiles)
 
 # Physical parameters for the spiking node
 n_nodes = 100
-tau = 20*ms
-v_rest = -70*mV
-alpha = 0.1*volt
-
-eqs = '''
-dv/dt = (-(v-v_rest) + I_ext + alpha*spin_coupling)/tau : volt
-spin_coupling : 1
-I_ext : volt
-'''
+tau = 0.020
+v_rest = -0.070
+alpha = 0.1
 
 # Simulate synapse efficiency (constrained < 95%)
 np.random.seed(42)
