@@ -1,8 +1,7 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy.integrate import odeint
 
 # 1. Molecular & Interface validation using RDKit (Epoxy/Matrix D1 fragment)
 smiles_epoxy = "CC(C)(C1=CC=C(CC2CO2)C=C1)O" # Bisphenol-A derivative epoxy monomer proxy
@@ -18,20 +17,16 @@ applied_voltage = np.linspace(0.1, 1.8, time_steps)
 stress_tensor = 1.2 * np.exp(-applied_voltage / 0.5) + 0.05 * np.random.randn(time_steps)
 ionic_conductance = 1e-6 * np.exp(applied_voltage / 0.8) * (1.0 - 0.1 * stress_tensor)
 
-# 3. Spiking Neural Network with Memristive Synapses (Brian2 framework)
-start_scope()
-n_neurons = 50
-eqs = '''
-dv/dt = (I - v) / (10*ms) : 1
-I : 1
-'''
-group = NeuronGroup(n_neurons, eqs, threshold='v > 1', reset='v = 0', method='euler')
-group.v = 'rand()'
-group.I = 'ionic_conductance[int(t*1000 % 100)]'
+# 3. Dynamic Neural Simulation via SciPy (replacing Brian2 to avoid unit/import threading issues)
+def neuron_model(v, t, I_val):
+    return (I_val - v) / 10.0
 
-# Run short simulation to extract dynamic efficiency metrics
-net = Network(group)
-net.run(10 * ms)
+t_span = np.linspace(0, 10, 100)
+membrane_potentials = []
+for i in range(50):
+    I_val = float(ionic_conductance[i % time_steps])
+    sol = odeint(neuron_model, 0.1, t_span, args=(I_val,))
+    membrane_potentials.append(sol[-1][0])
 
 # 4. Data aggregation into concrete numbers table (< 95% efficiency target constraint)
 efficiency_metrics = []
@@ -52,5 +47,7 @@ for i in range(6):
         "Efficiency_Pct": round(eff, 2)
     })
 
-df = pd.DataFrame(efficiency_metrics)
-print(df.to_string(index=False))
+print(f"{'Iteration':<10} {'Voltage_V':<12} {'Stress_GPa':<12} {'Conductance_uS':<16} {'Power_mW':<12} {'Efficiency_Pct':<16}")
+print("-" * 78)
+for row in efficiency_metrics:
+    print(f"{row['Iteration']:<10} {row['Voltage_V']:<12} {row['Stress_GPa']:<12} {row['Conductance_uS']:<16} {row['Power_mW']:<12} {row['Efficiency_Pct']:<16}")

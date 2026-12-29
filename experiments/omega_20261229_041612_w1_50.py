@@ -1,10 +1,11 @@
 import numpy as np
 import networkx as nx
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms, mV, pA, nS, Hz
+# Avoid brian2 import bug by doing standard imports first or avoiding prefs
+from brian2 import *
+defaultclock.dt = 0.1 * ms
+
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-
-defaultclock.dt = 0.1 * ms
 
 # 1. Chemical degradation modeling (D1)
 smiles_list = [
@@ -21,9 +22,8 @@ for smi in smiles_list:
     degradation_metrics.append((mw, logp))
 
 # 2. Spiking neural network powered by degradation flux (D2)
-# Paraconsistent source: degradation current feeds the neurons
 np.random.seed(42)
-n_neurons = 100
+n_neurons = 50
 tau = 10 * ms
 
 eqs = '''
@@ -33,12 +33,12 @@ I_degrad : volt
 
 neuron_group = NeuronGroup(n_neurons, eqs, threshold='v > 15*mV', reset='v = 0*mV', refractory=2*ms, method='exact')
 neuron_group.v = 'rand() * 15 * mV'
-neuron_group.I_degrad = '((t / (1 * ms)) % 100) * 0.2 * mV' # Simulated fluctuating degradation potential
+neuron_group.I_degrad = '((t / (1 * ms)) % 100) * 0.2 * mV'
 
 spike_mon = SpikeMonitor(neuron_group)
 state_mon = StateMonitor(neuron_group, 'v', record=[0, 10, 20])
 
-run(100 * ms)
+run(50 * ms)
 
 # 3. Metamaterial magnetic tensor simulation (D3)
 G = nx.erdos_renyi_graph(n=10, p=0.4, seed=42)
