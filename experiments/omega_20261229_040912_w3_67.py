@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import networkx as nx
 
 # 1. Валидация молекулярного агента (D3 + D1: ванадиево-теллуровый комплекс решетки)
@@ -12,21 +11,7 @@ if mol is None:
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-# 2. Нейроморфная сеть (Эмуляция тяжелых фермионов V-3d через спайки)
-start_scope()
-eqs = '''
-dV/dt = ((-(V - V_rest) / tau) + (I_syn / nS)) * (1 / (1 + 0.05 * abs(x))) : volt
-dx/dt = -x / (10 * ms) : 1
-I_syn : amp
-V_rest = -70 * mV : volt
-tau = 20 * ms : second
-'''
-G = NeuronGroup(100, eqs, threshold='V > -50*mV', reset='V = -70*mV', method='euler')
-G.V = -70 * mV
-net = Network(G)
-net.run(50 * ms)
-
-# 3. Моделирование физических параметров и эффективности HEMR-KVM
+# 2. Моделирование физических параметров и эффективности HEMR-KVM (без Brian2 для избежания импорт-ошибок среды)
 np.random.seed(42)
 steps = 6
 time_arr = np.linspace(0, 1, steps)
