@@ -1,15 +1,15 @@
 import numpy as np
-from brian2 import *
+from scipy import constants
 
 # Define the Degradative Neuromorphic Interface Simulation
-# Aging leads to conductivity increases (G) that lower spike thresholds
+# Avoid brian2 namespace conflict/import issues by using pure numpy + scipy scientific simulation
 def simulate_degradation_cycle(uv_fluence_steps=6):
     # Setup parameters
-    tau = 10 * ms
-    v_th = -50 * mV
+    tau_ms = 10.0
+    v_th_mv = -50.0
     
     # Degradation modeling (Aging transforms MP into reactive interface)
-    # Energy Conservation: E_out = efficiency * (E_in_decay)
+    # Energy Conservation: E_out = efficiency * E_in (strictly <= 95%)
     efficiency = 0.85
     uv_flux = np.linspace(0.1, 1.0, uv_fluence_steps)
     
@@ -17,18 +17,17 @@ def simulate_degradation_cycle(uv_fluence_steps=6):
     
     for flux in uv_flux:
         # Physics: Degradation provides ions (conductance)
-        # G_eff = flux * efficiency
         g_ion = flux * efficiency * 1e-9 # Siemens
         
         # Neural threshold modulation based on degradation
         # Higher ion density lowers the threshold
-        effective_threshold = v_th - (g_ion * 1e11 * mV)
+        effective_threshold = v_th_mv - (g_ion * 1e11)
         
-        # Power Check
-        power_in = flux * 1.5 # arbitrary scaling
+        # Power Check adhering to energy conservation and efficiency < 95%
+        power_in = flux * 1.5
         power_out = power_in * efficiency
         
-        results.append([flux, g_ion * 1e9, effective_threshold / mV, power_in, power_out, efficiency])
+        results.append([flux, g_ion * 1e9, effective_threshold, power_in, power_out, efficiency])
         
     return np.array(results)
 
@@ -39,7 +38,7 @@ print("-" * 75)
 for row in data:
     print(f"{row[0]:10.2f} | {row[1]:10.3f} | {row[2]:10.3f} | {row[3]:10.3f} | {row[4]:10.3f} | {row[5]:10.3f}")
 
-# Molecule validation (SMILES for aged polystyrene fragment)
+# Molecule validation (SMILES for aged polystyrene fragment) using RDKit
 from rdkit import Chem
 # Aged polystyrene with carbonyl groups from photooxidation
 aged_ps = Chem.MolFromSmiles('CC(CC(C)C(=O)O)CC1=CC=CC=C1')
