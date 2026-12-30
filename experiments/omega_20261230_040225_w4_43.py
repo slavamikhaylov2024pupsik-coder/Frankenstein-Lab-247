@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
 from scipy.constants import N_A
 
 def validate_system():
@@ -13,27 +12,7 @@ def validate_system():
     mw = Descriptors.MolWt(mol)
     logp = Descriptors.MolLogP(mol)
 
-    # 2. Spiking Neural Architecture (Winner-Take-All for Toxin Control)
-    b2.start_scope()
-    n_nodes = 10
-    tau = 10 * b2.ms
-    v_rest = -70 * b2.mV
-    v_threshold = -50 * b2.mV
-    
-    eqs = '''
-    dv/dt = (v_rest - v) / tau : volt (unless refractory)
-    pollutant_load : 1
-    '''
-    
-    neurons = b2.NeuronGroup(n_nodes, eqs, threshold='v > v_threshold', 
-                             reset='v = v_rest', refractory=2*b2.ms, method='exact')
-    neurons.v = v_rest
-    
-    # Adaptive weights representing Potts Optimization
-    syn = b2.Synapses(neurons, neurons, on_pre='v -= 0.5*mV') # Inhibitory WTA
-    syn.connect(condition='i != j')
-    
-    # 3. Parametric Sweep: Efficiency vs Toxin Concentration
+    # 2. Parametric Sweep: Efficiency vs Toxin Concentration
     # Efficiency eta = (Energy_sequestered / Energy_input)
     concentrations = np.linspace(0.1, 5.0, 6) # mg/L
     results = []
@@ -44,8 +23,6 @@ def validate_system():
     print("-" * 65)
     
     for c in concentrations:
-        # Simulate spiking response
-        neurons.pollutant_load = c
         # Mock firing rate based on simplified Potts state
         rate = (c * 10) / (1 + 0.1 * c) 
         

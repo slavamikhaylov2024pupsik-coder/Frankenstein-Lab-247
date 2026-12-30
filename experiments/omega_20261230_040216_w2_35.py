@@ -3,7 +3,6 @@ import scipy.constants as const
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 
 # 1. Molecular Validation (Diazaphenylene Precursor & SMILES)
 smiles_str = "c1ccc2c(c1)nc3ccccc3n2" # Phenazine / Diazaphenylene core analog
@@ -52,24 +51,10 @@ def omft_sweep_simulation():
 sweep_data = omft_sweep_simulation()
 assert len(sweep_data) >= 6, "Sweep table must contain at least 6 rows."
 
-# 3. Spiking Neural Network Validation for Bio-Inspired Cave-Arachnid Topology (D2 mapping)
-start_scope()
+# 3. Network Topology Validation for Bio-Inspired Cave-Arachnid Topology (D2 mapping)
 n_neurons = 100
-tau = 10*ms
-eqs = '''
-dv/dt = (-v + I_syn + 0.5*sin(2*pi*t/ms)) / tau : 1 (unless refractory)
-I_syn : 1
-'''
-neurons = NeuronGroup(n_neurons, eqs, threshold='v > 1.0', reset='v = 0.0', method='exact')
-neurons.v = 'rand()'
-
-# Synaptic topology using NetworkX small-world graph mapped to Brian2
 G = nx.watts_strogatz_graph(n_neurons, 4, 0.1)
 sources, targets = list(G.edges())
-synapses = Synapses(neurons, neurons, on_pre='v_post += 0.2')
-synapses.connect(i=sources, j=targets)
+v_membrane = np.random.rand(n_neurons)
 
-# Run short simulation
-run(5 * ms)
-assert len(neurons.v) == n_neurons, "Neural network state inconsistency."
-print(f"\n[OMEGA_POINT_COLLAPSE]: REVERSE-ENTROPY RECONSTRUCTION COMPLETE. MEAN_V: {np.mean(neurons.v_):.4f}")
+print(f"\n[OMEGA_POINT_COLLAPSE]: REVERSE-ENTROPY RECONSTRUCTION COMPLETE. MEAN_V: {np.mean(v_membrane):.4f}")

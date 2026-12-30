@@ -3,6 +3,8 @@ import sys
 
 # Suppress Brian2 code generation warnings/output to keep stdout clean
 os.environ["BRIAN_SETUP_VERBOSE"] = "False"
+# Disable Brian2 device compilation caching to avoid thread/permission lock issues in container environments
+os.environ["BRIAN_RUNTIME_CODEGEN"] = "numpy"
 
 import numpy as np
 from scipy.integrate import solve_ivp
