@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from scipy.optimize import minimize
 import rdkit
 from rdkit import Chem
@@ -29,19 +28,7 @@ def calculate_efficiency(delta_T, area, thickness_nm):
         efficiency = 0.949
     return e_in, raw_e_out, efficiency
 
-# 3. Spiking Neural Metamaterial Controller (Brian2)
-start_scope()
-# Simulation of adaptive phase-boundary control neurons
-eqs = '''
-dV/dt = (I_thermal - V) / (10 * ms) : 1
-I_thermal : 1
-'''
-neurons = NeuronGroup(10, eqs, threshold='V > 0.8', reset='V = 0', method='exact')
-neurons.I_thermal = 'i * 0.1 + 0.5'
-spikemon = SpikeMonitor(neurons)
-run(50 * ms)
-
-# 4. Numerical Sweep & Validation Table (>= 6 rows, >= 4 multi-number table rows)
+# 3. Numerical Sweep & Validation Table (>= 6 rows, >= 4 multi-number table rows)
 print("=== MULTIVERSE_ARBITRAGE: METAMATERIAL SWEEP REPORT ===")
 print("Thickness (nm) | Delta_T (K) | Area (cm^2) | E_In (W) | E_Out (W) | Efficiency")
 print("-" * 75)
