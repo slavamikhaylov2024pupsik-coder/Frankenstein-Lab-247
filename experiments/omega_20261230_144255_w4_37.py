@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -24,8 +23,7 @@ def run_system_sweep():
         efficiency = (e_out / e_in) * 100
         results.append([s, e_in, e_out, efficiency, e_out < e_in, efficiency < 95])
         
-    df = pd.DataFrame(results, columns=['Stiffness', 'E_in', 'E_out', 'Eff_Pct', 'Conserved', 'Limit_Check'])
-    return df
+    return results
 
 # Brian2 SNN Setup for System 2 Control
 start_scope()
@@ -38,6 +36,10 @@ group.I = [0.5, 0.7, 0.9, 1.1, 1.3, 1.5]
 
 run(10*ms)
 
-# Output sweep
+# Output sweep without pandas dependency
 sweep_results = run_system_sweep()
-print(sweep_results.to_string(index=False))
+header = f"{'Stiffness':<12} {'E_in':<10} {'E_out':<10} {'Eff_Pct':<10} {'Conserved':<10} {'Limit_Check':<12}"
+print(header)
+print("-" * len(header))
+for row in sweep_results:
+    print(f"{row[0]:<12.2f} {row[1]:<10.2f} {row[2]:<10.2f} {row[3]:<10.2f} {str(row[4]):<10} {str(row[5]):<12}")
