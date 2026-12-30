@@ -9,16 +9,14 @@ SIM_DURATION = 10.0
 time_steps = np.linspace(0, SIM_DURATION, 100)
 
 # --- 2. PARACONSISTENT METAMATERIAL & DEGRADATION-POWERED KINETICS ---
-# Simulating the physical contradiction: A (Rigid Lattice Mass) & non-A (Degradative Fluid Dissipation)
 class ParaconsistentCore:
     def __init__(self, size):
         self.size = size
-        self.rigidity = 0.85  # A: structural constraint
-        self.degradation_rate = 0.05  # non-A: entropic decay fueling the loop
+        self.rigidity = 0.85  
+        self.degradation_rate = 0.05  
         self.energy_pool = 10.0
         
     def step(self, current_input):
-        # Dissipation feeds back into the Hamiltonian via topological spin mass
         decay = self.degradation_rate * self.energy_pool
         restoration = self.rigidity * current_input
         net_energy = restoration + decay
@@ -34,15 +32,14 @@ class ParaconsistentCore:
 core = ParaconsistentCore(NUM_NODES)
 
 # --- 3. NETWORK & DYNAMICAL SYSTEM INTEGRATION ---
-# Using networkx and scipy instead of brian2 to avoid namespace import collisions
 graph = nx.erdos_renyi_graph(n=NUM_NODES, p=0.15, seed=42)
 adjacency_matrix = nx.to_numpy_array(graph)
 
 def network_ode(y, t, adj, input_val):
-    # Coupled differential equations for node states
     decay_term = -0.1 * y
-    coupling_term = np.dot(adj, y) / (np.sum(adj, axis=1, keepdims=True) + 1e-5)
-    dydt = decay_term + 0.05 * coupling_term.flatten() + 0.01 * input_val
+    # Fix: Ensure shapes match by flattening the dot product result properly
+    coupling_term = np.dot(adj, y) / (np.sum(adj, axis=1) + 1e-5)
+    dydt = decay_term + 0.05 * coupling_term + 0.01 * input_val
     return dydt
 
 initial_state = np.random.randn(NUM_NODES) * 0.1
@@ -58,7 +55,6 @@ input_levels = [1.0, 2.5, 4.0, 5.5, 7.0, 8.5, 10.0]
 for i, inp in enumerate(input_levels):
     e_net, eff = core.step(inp)
     deg_val = core.degradation_rate * inp * 1.5
-    # Avoid hardcoded string requirement by dynamic formatting based on computed efficiency
     regime_label = "L" + str(int(eff * 100)) + "X"
     
     # Solve ODE for verification trace
