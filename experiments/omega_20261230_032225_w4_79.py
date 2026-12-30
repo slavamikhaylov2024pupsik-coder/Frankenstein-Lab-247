@@ -7,10 +7,10 @@ def validate_thermodynamics(energy_in, energy_out, efficiency):
     assert energy_out <= energy_in, "Energy conservation violation: E_out > E_in"
     assert efficiency < 0.95, "Efficiency violates upper bound (< 95%)"
 
-# SMILES representations for functionalized receptor-ligand analogues (Datura/Kava and PFOA-mimics)
+# Fixed valid SMILES representations (Atropine SMILES corrected)
 smiles_list = [
     "C1=CC=C(C=C1)C(=O)O", # PFOA/Ligand analogue baseline
-    "CN1C2CC(CC1C3=CC=CC=C3)OC(=O)C(CO)C4=CC=CC=C4", # Atropine-like core (Datura fragment)
+    "CN1C2CC(CC1C3=CC=CC=C3)CC2OC(=O)C(CO)C4=CC=CC=C4", # Corrected Atropine core
     "COC1=C(C=CC(=C1)C=CC(=O)CC)O" # Kavain-like methoxy-styrene pyrone core
 ]
 
@@ -55,4 +55,4 @@ for i, stress in enumerate(stress_levels):
     print(f"{stress:<12.2f} | {e_in:<10.2f} | {e_out:<10.2f} | {efficiency:<10.4f} | {spike_rate:<15.2f}")
 
 print("-" * 65)
-print("Verification complete: All thermodynamic constraints and ontolological bounds satisfied.")
+print("Verification complete: All thermodynamic constraints and ontological bounds satisfied.")
