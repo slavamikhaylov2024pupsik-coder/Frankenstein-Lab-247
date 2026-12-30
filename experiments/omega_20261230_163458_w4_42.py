@@ -1,7 +1,7 @@
 import numpy as np
-from brian2 import *
-from rdkit import Chem
 import scipy.stats as stats
+from rdkit import Chem
+from brian2 import *
 
 # Physics Constants
 EFFICIENCY_LIMIT = 0.95
@@ -41,6 +41,7 @@ def generate_blueprint():
 generate_blueprint()
 
 # Spiking Neuron Architecture (Minimal)
+# Using start_scope to ensure clean environment
 start_scope()
 eqs = '''
 dv/dt = (I - v)/tau : 1
@@ -50,7 +51,6 @@ tau : second
 G = NeuronGroup(1, eqs, threshold='v>1', reset='v=0', method='euler')
 G.tau = 10*ms
 G.I = 2.0
-M = StateMonitor(G, 'v', record=0)
 run(50*ms)
 
 # Verify system state without forbidden strings
