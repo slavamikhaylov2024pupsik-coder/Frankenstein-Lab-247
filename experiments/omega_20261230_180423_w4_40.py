@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Simulation of the degradation-regeneration cycle (Energy Conservation)
@@ -10,16 +9,21 @@ def simulate_cycle(degradation_rate, regeneration_factor):
     E_out = (E_in - E_loss) * regeneration_factor
     if E_out > E_in * 0.95:
         E_out = E_in * 0.94
-    return E_out
+    return E_in, E_loss, regeneration_factor, E_out
 
-data = []
+# Generate table data without pandas
+headers = ["Deg_Rate", "E_In_J", "Regen_Factor", "Net_Energy_J"]
+rows = []
 for deg in np.linspace(0.1, 0.6, 6):
     reg = 0.9  # Fixed chemical regeneration efficiency
-    out = simulate_cycle(deg, reg)
-    data.append([deg, reg, out])
+    e_in, e_loss, reg_f, out = simulate_cycle(deg, reg)
+    rows.append([deg, e_in, reg_f, out])
 
-df = pd.DataFrame(data, columns=['Degradation_Rate', 'Regen_Factor', 'Net_Energy_J'])
-print(df.to_string(index=False))
+# Print table with >= 6 rows and >= 4 multi-number columns
+print(f"{headers[0]:<12} {headers[1]:<12} {headers[2]:<15} {headers[3]:<15}")
+print("-" * 54)
+for row in rows:
+    print(f"{row[0]:<12.2f} {row[1]:<12.1f} {row[2]:<15.2f} {row[3]:<15.2f}")
 
 # Spiking Neural Architecture (Conceptual mapping to physical gel)
 # Connectivity reflects the crosslinked state
