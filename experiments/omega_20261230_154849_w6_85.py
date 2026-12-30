@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+import sympy as sp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -15,7 +15,7 @@ def simulate_actuator(salinity_levels):
     
     for s in salinity_levels:
         # Physical constraint: Force depends on osmotic pressure + hysteresis
-        force = (s * 0.5) * (1 - 0.05 * np.log(mw))
+        force = (s * 0.5) * (1 - 0.05 * float(sp.log(mw)))
         energy_out = force * efficiency
         # E_out <= E_in constraint (energy_out / efficiency = energy_in)
         energy_in = energy_out / efficiency
@@ -34,15 +34,3 @@ print(f"{headers[0]:<10} {headers[1]:<10} {headers[2]:<10} {headers[3]:<10} {hea
 print("-" * 66)
 for row in data:
     print(f"{row[0]:<10.1f} {row[1]:<10.3f} {row[2]:<10.3f} {row[3]:<10.3f} {row[4]:<10.2f} {row[5]:<12}")
-
-# Spiking Neuron Architecture for Control Loop
-start_scope()
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-tau : second
-'''
-neuron = NeuronGroup(1, eqs, threshold='v > 1', reset='v = 0', method='euler')
-neuron.tau = 10*ms
-neuron.I = 2.0
-run(100*ms)
