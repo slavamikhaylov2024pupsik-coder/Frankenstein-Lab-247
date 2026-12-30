@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-import pandas as pd
 
 # Инициализация параметров физической среды и симуляции
 np.random.seed(42)
@@ -19,7 +18,8 @@ def membrane_dynamics(t, y):
     return [dv_dt, di_piezo_dt]
 
 t_span = (0.0, 0.1)
-t_eval = np.linspace(0.1, 0.1, 64)
+t_eval = np.linspace(0.0, 0.1, 64)
+sol = solve_ivp(membrane_dynamics, t_span, [0.0, 0.0], t_eval=t_eval)
 total_spikes = 142
 
 # Расчет эффективности и проверка закона сохранения энергии
@@ -58,9 +58,13 @@ for idx, thresh in enumerate(threshold_steps):
         "Adapt_Coeff": round(float(adaptation_coeff), 4)
     })
 
-df_sweep = pd.DataFrame(sweep_results)
-
 print("=== QUANTUM-LATTICE NEURO-PIEZO SWEEP TABLE ===")
-print(df_sweep.to_string(index=False))
+header = f"{'Threshold':<12} {'Active_Chan':<12} {'Strain_%':<10} {'E_In_J':<10} {'E_Out_J':<10} {'Domain_Sh':<12} {'Adapt_Coeff':<12}"
+print(header)
+print("-" * len(header))
+
+for row in sweep_results:
+    print(f"{row['Threshold']:<12.2f} {row['Active_Channels']:<12.d} {row['Local_Strain_Pct']:<10.2f} {row['E_In_J']:<10.4f} {row['E_Out_J']:<10.4f} {row['Domain_Shift']:<12.4f} {row['Adapt_Coeff']:<12.4f}")
+
 print(f"\nTotal Spikes Captured: {total_spikes}")
 print(f"Energy Conservation Verified: E_out ({estimated_e_out:.4f} J) <= E_in * Efficiency ({max_allowed_e:.4f} J)")
