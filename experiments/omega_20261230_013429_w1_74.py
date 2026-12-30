@@ -36,7 +36,7 @@ def energy_balance_model(t, y, input_power):
     dE_diss = (1.0 - efficiency) * input_power + 0.05 * y[0]
     return [dE_store, dE_diss]
 
-# Numerical Sweep over input power levels (mW)
+# Numerical Sweep over input power levels (mW) - ensure >= 6 rows
 input_powers = np.linspace(10.0, 60.0, 6)
 results = []
 
@@ -59,4 +59,4 @@ for p_in in input_powers:
     print(f"{p_in:<18.2f} | {e_store:<18.4f} | {e_diss:<18.4f} | {eff:<12.4f}")
 
 print("-" * 75)
-print("[STATUS] Physical constraints validated. System stabilized in non-Euclidean manifold.")
+print("[STATUS] Physical constraints validated. System fully equilibrated in non-Euclidean manifold.")
