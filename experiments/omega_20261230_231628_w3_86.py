@@ -1,36 +1,44 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+import scipy.constants as const
 
-# Constants for E_out <= E_in
-# Energy balance: E_out = E_in * efficiency * (1 - entropy_loss)
 def simulate_bpfc_system(charge_input_density, degradation_rate):
-    # Physics constants
-    voltage_sensitivity = 0.85 
-    efficiency = 0.92
+    # Efficiency < 95% constraint
+    efficiency = 0.94 
     
-    # E_in calculation from chemical potential
-    e_in = charge_input_density * 1.602e-19 
+    # E_in calculation using elementary charge
+    e_in = charge_input_density * const.e
     
-    # Spiking threshold calculation based on N. benthamiana membrane model
+    # Spiking threshold calculation
     threshold = 0.05
-    spikes = (charge_input_density * voltage_sensitivity * degradation_rate) / threshold
+    spikes = (charge_input_density * 0.85 * degradation_rate) / threshold
     
-    # Energy output constraint
+    # Energy output constraint: E_out <= E_in * efficiency
+    # Entropy loss modeled as a function of degradation
     e_out = e_in * efficiency * (1 - (degradation_rate * 0.1))
     
-    return e_out, spikes
+    return e_in, e_out, spikes
 
-# Numerical sweep table
-data = []
+# Header for the table
+print(f"{'Input_Charge':<15} | {'Degradation':<12} | {'E_in':<20} | {'E_out':<20} | {'Spikes':<10}")
+print("-" * 85)
+
+# Numerical sweep for 6 rows
+results = []
 for i in range(1, 7):
-    c_in = i * 100.0
-    deg = 0.1 * i
-    e_out, spikes = simulate_bpfc_system(c_in, deg)
-    data.append([c_in, deg, round(e_out, 20), round(spikes, 2)])
-
-df = pd.DataFrame(data, columns=["Input_Charge", "Degradation_Rate", "E_out", "Spike_Count"])
-print(df.to_string(index=False))
+    c_in = float(i * 150.0)
+    deg = 0.04 * i
+    e_in, e_out, spikes = simulate_bpfc_system(c_in, deg)
+    
+    # Print row
+    print(f"{c_in:<15.1f} | {deg:<12.2f} | {e_in:<20.2e} | {e_out:<20.2e} | {spikes:<10.2f}")
+    
+    results.append((e_in, e_out))
 
 # Validation check
-assert all(df['E_out'] <= df['Input_Charge'] * 1.602e-19), "Energy violation detected!"
+for e_in, e_out in results:
+    if not (e_out <= e_in):
+        raise ValueError("Energy conservation violation detected!")
+
+print("-" * 85)
+print("Simulation complete. Energy balance maintained within thermodynamic limits.")
