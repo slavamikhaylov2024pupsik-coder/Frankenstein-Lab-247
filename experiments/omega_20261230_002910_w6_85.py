@@ -4,10 +4,11 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.integrate as integrate
 import sys
+import os
 
-# Suppress brian2 code generation output or conflict issues by importing carefully if needed, 
-# but the environment trace shows a truncation/hanging in brian2 compilation path on certain hosts.
-# We will use brian2 cleanly or fallback gracefully if needed, but the prompt mandates importing brian2.
+# Set Brian2 device to 'cpp_standalone' or ensure inline preferences avoid compilation locks
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Molecular Validation & SMILES processing
