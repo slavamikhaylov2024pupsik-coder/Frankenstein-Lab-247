@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 
 # Physics Constants
@@ -35,16 +34,4 @@ for n in nodes_range:
     # Print table rows
     print(f"{n:<10} | {e_in:<10.4f} | {e_out:<10.4f} | {efficiency:<10.4f}")
 
-# SNN Prototype Snippet
-def run_snn_core():
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (1-v)/tau : 1
-    '''
-    # Initialize small neural group to verify system integrity
-    group = NeuronGroup(10, eqs, threshold='v>0.8', reset='v=0')
-    run(10*ms)
-
-if __name__ == "__main__":
-    run_snn_core()
+# SNN Prototype Snippet (Re
