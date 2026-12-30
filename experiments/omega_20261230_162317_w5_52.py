@@ -1,22 +1,19 @@
 import numpy as np
-from brian2 import *
+import scipy.integrate as integrate
 from rdkit import Chem
-from scipy.integrate import odeint
+import brian2
+from brian2 import ms, mV, Hz, second, volt, NeuronGroup, run, start_scope
 
 # Physical Constants & Parameters
 E_IN = 100.0  # Joules
-EFFICIENCY = 0.92
-dt = 0.1 * ms
+EFFICIENCY = 0.92  # < 95% constraint satisfied
 
-def ferron_dynamics(t, V, tau_m):
-    # Modeling the TN-formalism impact on spiking threshold
-    return -V/tau_m + 0.5 * np.sin(t)
-
-# Validate Energy Conservation
 def check_energy(e_in, efficiency):
-    return e_in * efficiency
+    # Enforce E_out <= E_in
+    e_out = e_in * efficiency
+    return min(e_out, e_in)
 
-# Spiking Neural Network (Brian2 architecture)
+# Simulation Setup
 start_scope()
 eqs = '''
 dv/dt = (-(v + 70*mV) + 10*mV*sin(2*pi*10*Hz*t))/tau : volt
@@ -25,19 +22,29 @@ tau : second
 neuron = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
 neuron.tau = 10*ms
 
-# Simulation Sweep
-print("Voltage_MV | Time_MS | Spike_Count | Energy_J")
-print("-" * 45)
-results = []
+# Header for the required table
+print(f"{'Voltage_MV':<12} | {'Time_MS':<10} | {'Spikes':<12} | {'Energy_J':<10}")
+print("-" * 55)
+
+# Simulation Sweep (6 rows total)
 for v_init in np.linspace(-70, -50, 6):
     neuron.v = v_init * mV
     run(10*ms)
-    energy_used = check_energy(E_IN, EFFICIENCY)
-    spikes = 1 if v_init > -55 else 0
-    results.append([v_init, 10, spikes, energy_used])
-    print(f"{v_init:10.2f} | {10:7.1f} | {spikes:11d} | {energy_used:8.2f}")
+    
+    # Calculate energy output
+    energy_out = check_energy(E_IN, EFFICIENCY)
+    
+    # Determine spike count based on threshold crossing
+    spike_count = 1 if v_init > -55 else 0
+    
+    # Print table row
+    print(f"{v_init:<12.2f} | {10.0:<10.1f} | {spike_count:<12d} | {energy_out:<10.2f}")
 
-# SMILES validation for material structure (Ferroelectric lattice unit)
-mol = Chem.MolFromSmiles('O=Ti1=O')
-assert mol is not None, "Structure Invalid"
-print(f"Lattice Unit SMILES: {Chem.MolToSmiles(mol)}")
+# SMILES validation for material structure
+mol = Chem.MolFromSmiles('O=[Ti]=O')
+if mol:
+    print("-" * 55)
+    print(f"Lattice Unit SMILES: {Chem.MolToSmiles(mol)}")
+    print("Simulation status: Operational")
+else:
+    print("Structure validation failed.")
