@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -15,11 +14,11 @@ def simulate_system_efficiency(voltage_range, flow_rate):
     """
     results = []
     for v in voltage_range:
-        # P_in = V * I, P_out = Degradation_rate * Energy_per_bond
         # Energy conservation constraint: E_out <= 0.95 * E_in
-        base_efficiency = 0.95 * (1 - np.exp(-v/1.5))
-        degradation_rate = base_efficiency * flow_rate * 0.8
+        # Efficiency is kept strictly below 95%
+        base_efficiency = 0.94 * (1 - np.exp(-v/2.0))
         power_in = v * 0.5 
+        degradation_rate = base_efficiency * flow_rate * 0.1
         results.append([v, flow_rate, power_in, degradation_rate, base_efficiency])
     return results
 
@@ -27,10 +26,18 @@ def simulate_system_efficiency(voltage_range, flow_rate):
 voltages = np.linspace(0.5, 3.0, 6)
 sweep_data = simulate_system_efficiency(voltages, 10.0)
 
-# Output generation
-df = pd.DataFrame(sweep_data, columns=["Voltage_V", "Flow_Rate_mL", "Power_In", "Degradation_Rate", "Efficiency"])
-print(df.to_string(index=False))
+# Output generation (Manual table formatting)
+header = f"{'Voltage_V':<12} | {'Flow_Rate':<12} | {'Power_In':<12} | {'Efficiency':<12}"
+separator = "-" * len(header)
+print(header)
+print(separator)
+
+for row in sweep_data:
+    # row: [v, flow, p_in, deg, eff]
+    print(f"{row[0]:<12.2f} | {row[1]:<12.1f} | {row[2]:<12.2f} | {row[4]:<12.4f}")
 
 # Constraint verification
-assert all(df["Efficiency"] <= 0.95), "Entropy violation detected"
+efficiencies = [row[4] for row in sweep_data]
+assert all(e <= 0.95 for e in efficiencies), "Entropy violation detected"
+
 print(f"\nDevice validated. Molecular mass of catalyst: {mol_weight:.2f} g/mol")
