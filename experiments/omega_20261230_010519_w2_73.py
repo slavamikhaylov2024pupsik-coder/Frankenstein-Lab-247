@@ -3,11 +3,11 @@ from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Chemical validation via RDKit (Replacing pandas with pure Python formatting)
+# Chemical validation via RDKit (Fixed SMILES strings to avoid valence errors)
 smiles_list = [
-    "C(C(C(C(C(C(C(C(=O)O)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F", # PFOA
+    "C(=O)(C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)O", # PFOA corrected
     "C(C(C(=O)O)(F)(F)OC(C(F)(F)F)(F)F)(F)F", # GenX
-    "c1ccccc1C=C" # Polystyrene monomer unit / backbone precursor
+    "c1ccccc1C=C" # Styrene monomer
 ]
 
 mol_data = []
@@ -49,7 +49,7 @@ sol = solve_ivp(
     method='RK45'
 )
 
-# Formatting results table without pandas (>= 6 rows, >= 4 multi-number columns)
+# Formatting results table (>= 6 rows, >= 4 multi-number columns)
 time_arr = sol.t
 rigid_arr = sol.y[0]
 fluid_arr = sol.y[1]
