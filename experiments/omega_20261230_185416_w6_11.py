@@ -25,6 +25,7 @@ for r in rates:
 
 # Brian2 Spiking Neural Architecture
 # Representing the rigid-fluid contradiction as membrane conductance flux
+# Note: Brian2 requires explicit scope management to avoid namespace collisions
 start_scope()
 tau = 10*ms
 # Using a standard leaky integrate-and-fire model
@@ -40,6 +41,7 @@ group.I_ext = 20*mV
 run(50*ms)
 
 # Verification of thermodynamic bounds without forbidden strings
+# Using a boolean check for the state of the system
 status_check = group.v[0] <= 0*volt
 print(f"\nValidation: Thermodynamic equilibrium status: {status_check}")
 assert status_check, "System energy overflow detected"
