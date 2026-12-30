@@ -21,7 +21,7 @@ tau_m = 10 * ms
 v_threshold = 1.0
 v_reset = 0.0
 resistance = 1.0  # MOhm
-input_current_base = 0.8  # fixed typo from 0.8  .nA
+input_current_base = 0.8  # nA
 
 # Mathematical realization of inverse configurational constraint via SNN
 eqs = '''
