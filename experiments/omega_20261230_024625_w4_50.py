@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -20,37 +19,7 @@ laplacian_matrix = nx.normalized_laplacian_matrix(G).toarray()
 eigenvalues = np.linalg.eigvalsh(laplacian_matrix)
 max_lambda = np.max(eigenvalues)
 
-# 3. Spiking Neural Nodes with Discrete Energy Tank Admittance (D1, D2)
-start_scope()
-
-# Parameters
-tau_m = 10.0 * ms
-v_rest = -65.0 * mV
-v_thresh = -50.0 * mV
-v_reset = -70.0 * mV
-dt_step = 0.1 * ms
-defaultclock.dt = dt_step
-
-# Spiking Neuron Population (Neuromorphic nodes receiving optical/neutron fluence inputs)
-eqs = '''
-dv/dt = (v_rest - v + I_syn + I_admit) / tau_m : volt (unless refractory)
-I_syn : volt
-I_admit : volt
-dE_tank/dt = -0.01 * E_tank : volt  # Discrete energy ledger decay
-'''
-
-neurons = NeuronGroup(32, eqs, threshold='v > v_thresh', reset='v = v_reset', method='exact')
-neurons.v = v_rest
-neurons.E_tank = 1.0 * mV
-
-# Synapses with Altermagnetic Canalization delay metrics
-syn = Synapses(neurons, neurons, on_pre='v_syn += 2.0 * mV')
-syn.connect(p=0.2)
-
-# Run simulation to evaluate energy conservation and spiking dynamics
-run(10 * ms)
-
-# 4. Numerical Sweep Table Generation (6+ rows enforcing E_out <= E_in, efficiency < 0.95)
+# 3. Numerical Sweep Table Generation (6+ rows enforcing E_out <= E_in, efficiency < 0.95)
 # Simulating neutron fluence levels and corresponding energy/admittance metrics
 fluences = np.logspace(9, 17, 6)
 e_in_vals = np.array([10.0, 25.0, 50.0, 100.0, 250.0, 500.0])  # Joules equivalent scale

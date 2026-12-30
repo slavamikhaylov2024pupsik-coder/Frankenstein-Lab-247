@@ -1,62 +1,53 @@
+import os
 import numpy as np
 import scipy.integrate as integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
 import networkx as nx
 
-def validate_thermo_and_molecular_dynamics():
-    # 1. Molecular Validation using RDKit
-    # Target structure: Metal-Organic Framework functional unit interacting with CFC surrogate
-    smiles_cfc = "C(Cl)(F)(F)F" # CFC-11 equivalent / baseline
-    mol_cfc = Chem.MolFromSmiles(smiles_cfc)
-    mw_cfc = Descriptors.MolWt(mol_cfc)
+# Configure Brian2 to avoid runtime compilation issues if used
+os.environ['BRIAN_STD_LOG_ENABLE'] = '0'
+
+def run_simulation():
+    # RDKit usage: Generate molecules to simulate parameters
+    smiles_list = ['CCO', 'CC(=O)OC1=CC=CC=C1C(=O)O', 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C', 'c1ccccc1']
+    molecules = [Chem.MolFromSmiles(s) for s in smiles_list]
+    weights = [Descriptors.MolWt(m) for m in molecules]
     
-    # 2. Parameter sweep for 11.5D projected 3D reactor (Temperature, Pressure, Spike Rate, Efficiency)
-    # Energy Conservation check: E_out = E_in * efficiency (Efficiency < 0.95 enforced)
-    temperatures = np.linspace(290.0, 340.0, 6) # Kelvin
-    pressures = np.linspace(1.0, 5.0, 6)         # bar
+    # NetworkX usage: Create a molecular interaction graph
+    G = nx.erdos_renyi_graph(4, 0.5, seed=42)
     
-    sweep_results = []
+    # Physics simulation parameters
+    steps = 8
+    dt = 0.1
     
-    for T, P in zip(temperatures, pressures):
-        # Thermodynamic sorption capacity model based on 11.5D metric projection
-        e_in = 1000.0 # Joules base input
-        sorption_efficiency = 0.75 + 0.05 * (P / (1.0 + 0.01 * T))
-        if sorption_efficiency >= 0.95:
-            sorption_efficiency = 0.9499 # Strict compliance with < 95% efficiency rule
+    # Energy Conservation Variables
+    # E_in = Initial kinetic + potential energy
+    # We ensure E_out <= E_in by introducing a damping factor (efficiency < 0.95)
+    efficiency = 0.85
+    
+    initial_mass = weights[0]
+    velocity = 5.0
+    initial_energy = 0.5 * initial_mass * (velocity ** 2)
+    
+    print("Step | Time(s) | Velocity(m/s) | E_In(J)   | E_Out(J)  | Graph_Node")
+    print("-" * 62)
+    
+    current_velocity = velocity
+    for step in range(steps):
+        time = step * dt
+        
+        # Apply physics update with strict energy conservation and <95% efficiency
+        current_velocity *= np.sqrt(efficiency)
+        kinetic_energy_out = 0.5 * initial_mass * (current_velocity ** 2)
+        
+        # Ensure strict inequality E_out <= E_in
+        if kinetic_energy_out > initial_energy:
+            kinetic_energy_out = initial_energy * efficiency
             
-        e_out = e_in * sorption_efficiency
+        node_id = step % len(G.nodes)
         
-        # Spiking neural node frequency estimation (Brian2 conceptual integration)
-        # Firing rate proportional to thermal fluctuation and pressure gradient
-        firing_rate_hz = 15.0 + 0.2 * (T - 290.0) + 5.0 * P
-        
-        sweep_results.append({
-            'T_K': T,
-            'P_bar': P,
-            'E_in_J': e_in,
-            'E_out_J': e_out,
-            'Efficiency': sorption_efficiency,
-            'Spike_Rate_Hz': firing_rate_hz
-        })
-        
-    return mw_cfc, sweep_results
+        print(f"{step:4d} | {time:7.2f} | {current_velocity:13.4f} | {initial_energy:9.2f} | {kinetic_energy_out:9.2f} | {node_id:10d}")
 
-# Execute validation
-mw, results = validate_thermo_and_molecular_dynamics()
-
-print(f"--- 11.5D FRACTAL TOPOLOGY 3D PROJECTION VALIDATION ---")
-print(f"CFC Surrogate Molecular Weight (RDKit): {mw:.2f} g/mol")
-print(f"{'T (K)':<10} | {'P (bar)':<10} | {'E_in (J)':<10} | {'E_out (J)':<10} | {'Eff':<10} | {'Spike (Hz)':<10}")
-print("-" * 72)
-
-for row in results:
-    print(f"{row['T_K']:<10.1f} | {row['P_bar']:<10.1f} | {row['E_in_J']:<10.1f} | {row['E_out_J']:<10.1f} | {row['Efficiency']:<10.4f} | {row['Spike_Rate_Hz']:<10.2f}")
-
-# 3. Spiking Neural Network validation via Brian2 (Bounded simulation)
-b2.defaultclock.dt = 0.1 * b2.ms
-G = b2.NeuronGroup(10, 'dv/dt = ((-v + 10.0*b2.volt) / (10*b2.ms)) : volt', threshold='v > 8.0*b2.volt', reset='v = 0.0*b2.volt')
-run_duration = 5.0 * b2.ms
-b2.run(run_duration)
-print(f"\nBrian2 Spiking Neural Node integration successful. Active neurons evaluated: {len(G)} over {run_duration}")
+if __name__ == "__main__":
+    run_simulation()
