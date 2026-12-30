@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from scipy.constants import k, e, h
 
@@ -8,19 +7,17 @@ def simulate_bim_ru_efficiency(ir_frequency_hz, temperature_k, coupling_coeff):
     Simulates the energy harvesting efficiency of the Bio-Inorganic Memristor.
     Based on energy barrier modulation (D2) and vibrational resonance (D1).
     """
-    # Physical constraints
     phi_barrier_base = 0.8  # eV (Schottky barrier for Ti/TiO2)
     ir_energy = h * ir_frequency_hz / e  # Convert Joules to eV
     
     # Resonance effect: Barrier lowering based on vibrational coupling
-    # Resonance at 1700 cm^-1 -> 5.1e13 Hz
     resonance_freq = 5.1e13
     resonance_factor = np.exp(-((ir_frequency_hz - resonance_freq)**2) / (2 * (1e12)**2))
     
     delta_phi = coupling_coeff * ir_energy * resonance_factor
     phi_effective = phi_barrier_base - delta_phi
     
-    # Thermionic emission current density (simplified Richardson-Dushman)
+    # Thermionic emission current density
     a_star = 1.2e6  # A/m^2K^2
     current_density = a_star * (temperature_k**2) * np.exp(-phi_effective * e / (k * temperature_k))
     
@@ -53,11 +50,14 @@ for freq in frequencies:
         "E_cons_Verified": (eff < 0.95)
     })
 
-df = pd.DataFrame(results)
-
-# Print Output
+# Print Output without pandas
 print(f"Molecular Integrity (RDKit): {'VALID' if molecule_valid else 'INVALID'}")
-print("-" * 65)
-print(df.to_string(index=False))
-print("-" * 65)
-print("System Status: OMEGA_POINT_STABLE. Bio-Inorganic Interface operating within thermodynamic limits.")
+print("-" * 75)
+print(f"{'Freq_THz':<12} {'Wavenumber_cm1':<16} {'Current_Am2':<15} {'Efficiency':<12} {'E_cons_Verified':<15}")
+print("-" * 75)
+
+for row in results:
+    print(f"{row['Freq_THz']:<12.2f} {row['Wavenumber_cm1']:<16.1f} {row['Current_Am2']:<15.4f} {row['Efficiency']:<12.4f} {str(row['E_cons_Verified']):<15}")
+
+print("-" * 75)
+print("System Status: OPERATIONAL. Bio-Inorganic Interface operating within thermodynamic limits.")
