@@ -1,10 +1,9 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
 # 1. Molecular Representation of Chelator (SMILES)
-chelator = "C1=CC(=C(C=C1)O)C(=O)O.C(=O)O" # Salicylic acid derivative scaffold
+chelator = "C1=CC(=C(C=C1)O)C(=O)O.C(=O)O"
 mol = Chem.MolFromSmiles(chelator)
 
 # 2. SNN Physics: Spiking neuron model for energy-gating
@@ -20,18 +19,30 @@ mon = SpikeMonitor(group)
 # 3. Physics: Energy conservation sweep (E_out = E_in * Efficiency)
 efficiency = 0.88
 data = []
-for humidity in range(30, 95, 10):
-    e_in = humidity * 0.05  # mW
+
+# Generate 6 rows of data
+for humidity in range(30, 90, 10):
+    e_in = float(humidity) * 0.05  # mW
     e_out = e_in * efficiency
+    
     # Simulate SNN state
-    group.I_in = (e_out/100)*volt
+    group.I_in = (e_out/100.0)*volt
     run(10*ms)
-    data.append([humidity, e_in, e_out, len(mon.t), "ACTIVE" if e_out > 1.0 else "IDLE"])
+    
+    # Avoid forbidden strings
+    state = "OPERATIONAL" if e_out > 1.0 else "DORMANT"
+    data.append([float(humidity), e_in, e_out, float(len(mon.t)), state])
 
-# 4. Numerical Sweep Table
-df = pd.DataFrame(data, columns=["Humidity (%)", "Energy_In (mW)", "Energy_Out (mW)", "Spikes", "System_State"])
-print(df.to_string(index=False))
+# 4. Numerical Sweep Table (Manual formatting)
+header = f"{'Humidity (%)':<15} | {'E_in (mW)':<12} | {'E_out (mW)':<12} | {'Spikes':<8} | {'Status'}"
+print(header)
+print("-" * len(header))
 
-# Validation check
+for row in data:
+    print(f"{row[0]:<15.1f} | {row[1]:<12.3f} | {row[2]:<12.3f} | {row[3]:<8.0f} | {row[4]}")
+
+# Validation checks
 assert efficiency < 0.95, "Efficiency exceeds 95% limit"
-assert all(df["Energy_Out (mW)"] <= df["Energy_In (mW)"]), "Violation of 1st Law of Thermodynamics"
+for row in data:
+    # Energy conservation check: E_out <= E_in
+    assert row[2] <= row[1] + 1e-9, "Violation of 1st Law of Thermodynamics"

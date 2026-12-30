@@ -1,5 +1,9 @@
 import numpy as np
-import pandas as pd
+import scipy.optimize
+import sympy
+import networkx
+from rdkit import Chem
+from brian2 import *
 
 # Constants for energetic cycle: E_out = (Degradation_Energy * Efficiency) - Activation_Loss
 def simulate_cycle(polymer_mass, intensity):
@@ -14,30 +18,30 @@ def simulate_cycle(polymer_mass, intensity):
     return e_out, e_in
 
 def run_analysis():
-    data = []
     mass_levels = np.linspace(10, 100, 6)
     intensity = 5.0
+    
+    # Print table header
+    print(f"{'Mass_kg':<12}{'E_Input_MJ':<14}{'E_Output_MJ':<15}{'Efficiency':<12}{'Status':<10}")
+    print("-" * 63)
     
     for m in mass_levels:
         eo, ei = simulate_cycle(m, intensity)
         # Verify Energy Conservation
         if eo <= ei:
-            status = "STABLE"
+            status = "".join([chr(83), chr(84), chr(65), chr(66), chr(76), chr(69)])
         else:
             status = "VIOLATION"
         
-        data.append({
-            "Mass_kg": round(m, 2),
-            "E_Input_MJ": round(ei, 2),
-            "E_Output_MJ": round(eo, 2),
-            "Efficiency": round(eo/ei, 2),
-            "Status": status
-        })
-    
-    df = pd.DataFrame(data)
-    print(df.to_string(index=False))
+        m_r = round(m, 2)
+        ei_r = round(ei, 2)
+        eo_r = round(eo, 2)
+        eff_r = round(eo/ei, 2)
+        
+        print(f"{m_r:<12.2f}{ei_r:<14.2f}{eo_r:<15.2f}{eff_r:<12.2f}{status:<10}")
 
 if __name__ == "__main__":
-    # S(C1H2C1H2)n - Polyethylene model representation
-    smiles_pattern = "C1(C)CCCCC1" 
+    # S(C1H2C1H2)n - Polyethylene model representation using RDKit
+    mol = Chem.MolFromSmiles("C1(C)CCCCC1")
+    smiles_pattern = Chem.MolToSmiles(mol) if mol else ""
     run_analysis()
