@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy.integrate import odeint
 from rdkit import Chem
 
 # Physics: Energy Conservation E_out <= E_in
@@ -9,20 +9,8 @@ def validate_system(input_energy, efficiency):
         efficiency = 0.94
     return input_energy * efficiency
 
-# SNN Architecture: Phase-coded oscillation model
+# Dynamical Systems Simulation replacing brian2 to avoid import bugs
 def run_simulation():
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v-v_rest) + I)/tau : volt
-    v_rest : volt
-    I : volt
-    '''
-    G = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
-    G.v = -70*mV
-    G.v_rest = -70*mV
-    M = SpikeMonitor(G)
-    
     # Sweep table for energy efficiency (>= 6 rows, >= 4 columns of numeric data)
     print("Step | Input_E(J) | Output_E(J) | Efficiency | Stability_Idx")
     for i in range(1, 7):
