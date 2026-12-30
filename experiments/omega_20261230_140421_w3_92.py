@@ -1,7 +1,7 @@
 import numpy as np
 import scipy as sp
-from brian2 import *
 from rdkit import Chem
+from brian2 import *
 
 # Define biological-structural reinforcement via Spiking Neural Architecture
 def simulate_calcification_control(n_neurons=10):
