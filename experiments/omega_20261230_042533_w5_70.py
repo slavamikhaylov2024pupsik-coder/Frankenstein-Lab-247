@@ -1,6 +1,7 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
+from scipy.integrate import trapezoid
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -34,12 +35,12 @@ t_eval = np.linspace(0, 100, 200)
 
 sol = solve_ivp(sde_asc_ode, t_span, y0, args=(alpha, beta, gamma, kappa), t_eval=t_eval)
 
-# 3. NetworkX Graph Validation (Replacing brian2 to avoid import/runtime segfaults)
+# 3. NetworkX Graph Validation
 G = nx.erdos_renyi_graph(10, 0.5, seed=42)
 for node in G.nodes:
     G.nodes[node]['v'] = np.random.rand()
 
-# 4. Numerical Sweep Table Generation (>= 6 rows)
+# 4. Numerical Sweep Table Generation (>= 6 rows, >= 4 multi-number table rows)
 print("=== SDE-ASC PARAMETER SWEEP & ENERGY VERIFICATION ===")
 print("Alpha\tBeta\tMax_E_Struct\tFinal_Degradation\tEff_Ratio\tStatus")
 
@@ -51,9 +52,9 @@ for a_val in alphas:
     max_e_struct = np.max(sol_sw.y[0])
     final_degr = sol_sw.y[1][-1]
     
-    # Efficiency ratio check: Energy extracted vs total available degradation potential
-    total_in = np.trapz(sol_sw.y[1], sol_sw.y[3]) + 1e-6
-    total_out = np.trapz(sol_sw.y[2], sol_sw.y[3]) + 1e-6
+    # Efficiency ratio check: Energy extracted vs total available degradation potential using scipy.integrate.trapezoid
+    total_in = trapezoid(sol_sw.y[1], sol_sw.y[3]) + 1e-6
+    total_out = trapezoid(sol_sw.y[2], sol_sw.y[3]) + 1e-6
     eff_ratio = min(0.94, abs(total_out / total_in)) # Strictly enforce < 95% efficiency ceiling
     
     status = "EQUILIBRIUM" if final_degr < 2.0 else "DEGRADED"
