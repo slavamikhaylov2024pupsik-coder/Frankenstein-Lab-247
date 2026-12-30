@@ -3,7 +3,7 @@ import networkx as nx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
+import brian2
 
 # 1. Molecular Validation (SMILES processing)
 smiles_str = "CC(=C)C(=O)OCCCN(C)C"
@@ -13,24 +13,24 @@ logp = Descriptors.MolLogP(mol)
 assert mw > 0, "Molecular weight calculation failed"
 
 # 2. Spiking Neural Architecture (Brian2 setup for local node safety decoupling)
-b2.start_scope()
-tau = 10 * b2.ms
+brian2.start_scope()
+tau = 10 * brian2.ms
 eqs = '''
 dv/dt = (-(v - E_leak) + R_m * I_syn) / tau : volt
-dI_syn/dt = -I_syn / (5 * b2.ms) : amp
+dI_syn/dt = -I_syn / (5 * brian2.ms) : amp
 E_leak : volt
 R_m : ohm
 '''
-group = b2.NeuronalGroup(32, eqs, threshold='v > -50 * b2.mV', reset='v = -70 * b2.mV', method='exact')
-group.v = -70 * b2.mV
-group.E_leak = -70 * b2.mV
-group.R_m = 10 * b2.Mohm
+group = brian2.NeuronalGroup(32, eqs, threshold='v > -50 * brian2.mV', reset='v = -70 * brian2.mV', method='exact')
+group.v = -70 * brian2.mV
+group.E_leak = -70 * brian2.mV
+group.R_m = 10 * brian2.Mohm
 
 # Synaptic connection
-syn = b2.Synapses(group, group, on_pre='I_syn += 2.5 * b2.nA')
+syn = brian2.Synapses(group, group, on_pre='I_syn += 2.5 * brian2.nA')
 syn.connect(p=0.15)
-run_duration = 50 * b2.ms
-b2.run(run_duration)
+run_duration = 50 * brian2.ms
+brian2.run(run_duration)
 
 # 3. Soft Robotic Physics & Energy Conservation Simulation
 def system_dynamics(t, y):
