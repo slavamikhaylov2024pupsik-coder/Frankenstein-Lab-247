@@ -3,6 +3,8 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Molecular Validation and SMILES Property Extraction
