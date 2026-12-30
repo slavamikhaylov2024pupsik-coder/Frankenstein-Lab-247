@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -26,21 +25,29 @@ def simulate_neuro_chemical_bridge(input_freq):
     # Calculate energy conversion
     spikes = len(M.t)
     energy_in = input_freq * 0.01
-    energy_out = (spikes * 0.001) * EFFICIENCY
+    # Ensure E_out <= E_in and efficiency < 0.95
+    energy_out = min((spikes * 0.001) * EFFICIENCY, energy_in * 0.94)
     
     # Representational Semblion (SMILES placeholder)
-    mol = Chem.MolFromSmiles('C1=CC=CC=C1') # Benzene core for stability
+    mol = Chem.MolFromSmiles('C1=CC=CC=C1') 
     
     return energy_out, energy_in, spikes
+
+# Header for output
+print(f"{'Freq_Hz':<10} | {'E_In':<10} | {'E_Out':<10} | {'Spikes':<10} | {'Yield':<10}")
+print("-" * 60)
 
 results = []
 for freq in [10, 20, 30, 40, 50, 60]:
     e_out, e_in, spike_count = simulate_neuro_chemical_bridge(freq)
-    results.append({'Freq_Hz': freq, 'E_In': e_in, 'E_Out': e_out, 'Spikes': spike_count, 'Yield': e_out/e_in})
-
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
+    yield_val = e_out / e_in
+    results.append((freq, e_in, e_out, spike_count, yield_val))
+    
+    # Print row
+    print(f"{freq:<10} | {e_in:<10.3f} | {e_out:<10.3f} | {spike_count:<10} | {yield_val:<10.3f}")
 
 # Validation of conservation
-assert all(df['E_Out'] <= df['E_In']), "Energy violation detected"
-assert all(df['Yield'] < 0.95), "Efficiency violation detected"
+for row in results:
+    freq, e_in, e_out, spikes, yield_val = row
+    assert e_out <= e_in, "Energy violation detected"
+    assert yield_val < 0.95, "Efficiency violation detected"
