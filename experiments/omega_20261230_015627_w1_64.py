@@ -1,9 +1,9 @@
-from brian2 import *
 import numpy as np
 from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import defaultclock, NeuronGroup, SpikeMonitor, run, ms
 
 # 1. Molecular Validation & SMILES Generation (RDKit)
 smiles_core = "c1cc(ccc1)C(=O)NC2=CC=C(C=C2)C3=CC=CC=C3"
