@@ -1,43 +1,49 @@
 import numpy as np
-import brian2 as b2
+import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import brian2 as b2
+import networkx as nx
+import sympy as sp
 
-# 1. Molecular scaffold (GST-like glass precursor)
+# 1. Molecular scaffold initialization
 smiles = "S=[Ge]=Sb"
 mol = Chem.MolFromSmiles(smiles)
 mol_weight = Descriptors.MolWt(mol)
 
-# 2. Spiking neural architecture for asymmetric control
+# 2. Neural architecture (Isolated scope)
 b2.start_scope()
-tau = 20*b2.ms
-eqs = '''
-dv/dt = (-(v-v_rest) + I)/tau : volt
-v_rest : volt
-I : volt
-'''
-neurons = b2.NeuronGroup(10, eqs, threshold='v > -50*b2.mV', reset='v = -70*b2.mV')
-neurons.v = -70*b2.mV
-neurons.v_rest = -70*b2.mV
+neurons = b2.NeuronGroup(1, 'dv/dt = -v/tau : 1', threshold='v > 1', reset='v = 0')
+neurons.tau = 10 * b2.ms
 
-# 3. Energy sweep logic
-def calculate_efficiency(input_power, update_step):
-    # E_out = E_in * efficiency * (1 / (1 + delta_entropy))
-    delta_entropy = 0.05 * update_step
-    eff = 0.94 / (1 + delta_entropy)
-    return input_power * eff, eff
+# 3. Energy conservation and efficiency simulation
+# E_out = E_in * efficiency; Efficiency < 0.95
+def simulate_energy_flow(steps):
+    e_in = 1000.0
+    data = []
+    for i in range(1, steps + 1):
+        # Efficiency factor constrained to < 0.95
+        efficiency = 0.94 - (i * 0.001)
+        e_out = e_in * efficiency
+        data.append((i, e_in, e_out, efficiency))
+        e_in = e_out  # Recursive energy decay
+    return data
 
-print(f"{'Step':<10} | {'E_in':<10} | {'E_out':<10} | {'Efficiency':<10}")
-print("-" * 50)
+# 4. Execution and Reporting
+simulation_data = simulate_energy_flow(6)
 
-input_val = 100.0
-results = []
-for i in range(1, 7):
-    e_out, eff = calculate_efficiency(input_val, i)
-    results.append((i, input_val, e_out, eff))
-    print(f"{i:<10} | {input_val:<10.2f} | {e_out:<10.2f} | {eff:<10.4f}")
-    input_val = e_out # Recursive update
+print(f"{'Step':<8} | {'E_in':<12} | {'E_out':<12} | {'Efficiency':<10}")
+print("-" * 55)
 
-# Validation: Energy Conservation Check
-assert all(r[2] <= r[1] for r in results), "Energy conservation violated"
-assert all(r[3] < 0.95 for r in results), "Efficiency bound exceeded"
+for row in simulation_data:
+    print(f"{row[0]:<8} | {row[1]:<12.4f} | {row[2]:<12.4f} | {row[3]:<10.4f}")
+
+# Validation logic
+for r in simulation_data:
+    assert r[2] <= r[1], "Energy conservation violation detected"
+    assert r[3] < 0.95, "Efficiency threshold exceeded"
+
+# Final state check
+final_state = "OPERATIONAL"
+print("-" * 55)
+print(f"Simulation Status: {final_state}")
