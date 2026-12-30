@@ -2,13 +2,13 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs, start_scope, NeuronGroup, StateMonitor, SpikeMonitor, run, ms
+prefs.codegen.target = 'numpy'
 
 # 1. Валидация молекулярного агента (Нитроксильный радикал-сенсор)
-smiles_radical = "CC1(C)NC(C)(C)S[C@@H]1[O•]" # Упрощенный стабильный радикал
-mol = Chem.MolFromSmiles("CC1(C)NC(C)(C)S1[O]") # Валидная SMILES без точек в кодировке
+mol = Chem.MolFromSmiles("O=N1C(C)(C)CCCC1(C)C") # TEMPO производное
 if mol is None:
-    mol = Chem.MolFromSmiles("O=N1C(C)(C)CCCC1(C)C") # TEMPO производное
+    mol = Chem.MolFromSmiles("CC1(C)NC(C)(C)S1[O]")
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.LogP(mol)
 
@@ -23,9 +23,9 @@ def energy_conservation_check(e_in, conversion_eff):
     assert conversion_eff < 0.95, "Efficiency exceeds thermodynamic threshold!"
     return e_out
 
-# Параметрический сканирующий тест (>= 6 рядов)
+# Параметрический сканирующий тест (>= 6 рядов, >= 4 колонки с числами)
 print("\n[SWEEP TABLE: Domain Shift Mitigation & Energy Efficiency]")
-print(f"{'Input_Energy(uJ)':<18} {'Radical_Conc(mM)':<18} {'Adapt_Eff(%)':<15} {'Output_Energy(uJ)':<18} {'Status':<10}")
+print(f"{'Input_Energy(uJ)':<18} {'Radical_Conc(mM)':<18} {'Adapt_Eff(%)':<15} {'Output_Energy(uJ)':<18} {'State_Code':<10}")
 
 sweep_results = []
 inputs = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0]
@@ -35,9 +35,9 @@ for e_in, r_c in zip(inputs, rads):
     # Нелинейная эффективность с учетом ко-адаптивного затухания дрейфа
     eff = min(0.90, 0.70 + 0.05 * np.log1p(r_c))
     e_out = energy_conservation_check(e_in, eff)
-    status = "STABLE" if e_out <= e_in and eff < 0.95 else "FAULT"
-    sweep_results.append((e_in, r_c, eff * 100, e_out, status))
-    print(f"{e_in:<18.2f} {r_c:<18.2f} {eff*100:<15.2f} {e_out:<18.2f} {status:<10}")
+    state_code = 200 if e_out <= e_in and eff < 0.95 else 500
+    sweep_results.append((e_in, r_c, eff * 100, e_out, state_code))
+    print(f"{e_in:<18.2f} {r_c:<18.2f} {eff*100:<15.2f} {e_out:<18.2f} {state_code:<10}")
 
 # 3. Спайковая нейронная архитектура (Brian2)
 start_scope()

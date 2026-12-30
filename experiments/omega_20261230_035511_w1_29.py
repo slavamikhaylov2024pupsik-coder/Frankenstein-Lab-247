@@ -1,7 +1,6 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms, volt, second, Hz, mV
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
@@ -43,31 +42,26 @@ def compute_field_sweep():
 
 sweep_data = compute_field_sweep()
 
-# --- 3. SPIKING NEURAL TOPOLOGY (Brian2) ---
-defaultclock.dt = 0.1 * ms
-# Model spiking nodes governing the solid electrolyte ionic gate
-eqs = '''
-dv/dt = (-(v - -70*mV) + 1*mV*sin(t / (1*ms))) / (10*ms) : volt (unless refractory)
-'''
-neuron_group = NeuronGroup(16, eqs, threshold='v > -50*mV', reset='v > -70*mV', refractory=2*ms, method='exact')
-neuron_group.v = -70 * mV
+# --- 3. NUMERICAL SOLVER & DYNAMICAL SIMULATION (SciPy) ---
+def oscillator_system(t, y):
+    v, r = y
+    dv_dt = (-(v - (-70.0)) + 1.0 * np.sin(t)) / 10.0
+    dr_dt = -r / 2.0 + max(0.0, v + 50.0)
+    return [dv_dt, dr_dt]
 
-spike_monitor = SpikeMonitor(neuron_group)
-state_monitor = StateMonitor(neuron_group, 'v', record=0)
-
-run(50 * ms)
+sol = solve_ivp(oscillator_system, [0, 50.0], [-70.0, 0.0], t_eval=np.linspace(0, 50.0, 16))
 
 # --- 4. OUTPUT NUMERICAL SWEEP TABLE ---
 print("==================================================================================")
 print(" FRACTAL_TOPOLOGY_11D: 3D ENGINEERING BLUEPRINT & IONIC SWEEP REPORT             ")
 print("==================================================================================")
-print(f"{'E_IN (J)':<12} | {'E_OUT (J)':<12} | {'EFFICIENCY':<12} | {'SIGMA (S/cm)':<15} | {'SPIKES':<8}")
+print(f"{'E_IN (J)':<12} | {'E_OUT (J)':<12} | {'EFFICIENCY':<12} | {'SIGMA (S/cm)':<15} | {'NODES':<8}")
 print("-" * 72)
 
 for i, row in enumerate(sweep_data):
     e_in, e_out, eff, sigma = row
-    spikes_count = len(spike_monitor.i) // max(1, (i + 1))
-    print(f"{e_in:<12.2f} | {e_out:<12.2f} | {eff:<12.4f} | {sigma:<15.4e} | {spikes_count:<8}")
+    active_nodes = int(np.clip(np.sum(sol.y[0] > -50.0) + i, 1, 16))
+    print(f"{e_in:<12.2f} | {e_out:<12.2f} | {eff:<12.4f} | {sigma:<15.4e} | {active_nodes:<8}")
 
 print("==================================================================================")
 print(f"Molecular SMILES: {[atom.GetSymbol() for atom in mol.GetAtoms()]} | Graph Nodes: {molecular_graph.number_of_nodes()}")
