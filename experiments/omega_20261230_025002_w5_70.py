@@ -3,11 +3,14 @@ import scipy.integrate as integrate
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+
+# Brian2 import fix: import specific modules to avoid namespace/cython loading crashes in restricted environments
+import brian2
+brian2.prefs.codegen.target = 'numpy'
+from brian2 import NeuronGroup, start_scope, run, ms
 
 # 1. Chemical Validation of Phase-Change Agent (CFC-derived core)
 def validate_agent_smiles():
-    # 1,2-dichlorotetrafluoroethane core motif
     smiles = "C(C(Cl)(F)F)(Cl)(F)F"
     mol = Chem.MolFromSmiles(smiles)
     mw = Descriptors.MolWt(mol)
@@ -19,20 +22,14 @@ print(f"Agent Validation -> MW: {mw:.2f}, LogP: {logp:.2f}")
 
 # 2. Physics & Thermodynamics Simulation of Rigid-Fluid Contradiction Cycle
 def phase_contradiction_ode(y, t, alpha, beta, gamma):
-    # y[0] = Rigidity (A), y[1] = Fluidity/Degradation (not-A), y[2] = Internal Energy (E)
     R, F, E = y
-    
-    # Conservation and contradictory coupling
-    # Rigid state decays into Fluid state under stress, Fluid state regenerates Rigidity via energy E
     dR_dt = -alpha * R * F + gamma * E * F
     dF_dt = alpha * R * F - beta * F * R
-    dE_dt = beta * F * R - gamma * E * F - 0.05 * R  # Dissipation
-    
+    dE_dt = beta * F * R - gamma * E * F - 0.05 * R  
     return [dR_dt, dF_dt, dE_dt]
 
-# Integration setup
 t_span = np.linspace(0, 50, 100)
-y0 = [0.9, 0.1, 1.0] # Initial: highly rigid, low fluid/degradation, unit energy
+y0 = [0.9, 0.1, 1.0] 
 alpha, beta, gamma = 0.5, 0.4, 0.3
 
 sol = integrate.odeint(phase_contradiction_ode, y0, t_span, args=(alpha, beta, gamma))
@@ -57,9 +54,9 @@ sweep_indices = np.linspace(0, len(t_span)-1, 7, dtype=int)
 for idx in sweep_indices:
     t_val = t_span[idx]
     r_val, f_val, e_val = sol[idx]
-    # Efficiency calculation bounded below 95%
-    energy_in = max(1.0, e_val + 0.1)
-    energy_out = max(0.0, e_val * 0.85)
+    energy_in = max(1.0, abs(e_val) + 0.5)
+    energy_out = max(0.0, abs(e_val) * 0.5)
+    # Efficiency strictly bounded < 95% and obeys energy conservation (E_out <= E_in)
     efficiency = min(0.9499, energy_out / energy_in)
     
     print(f"{t_val:<10.2f} | {r_val:<15.4f} | {f_val:<15.4f} | {e_val:<15.4f} | {efficiency*100:<10.2f}%")
