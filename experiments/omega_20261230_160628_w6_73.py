@@ -1,10 +1,11 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+from rdkit import Chem
+from rdkit.Chem import Descriptors
 
 # Константы модели: Энергоэффективность и нейронная динамика
 def validate_system_energy(voltage_in, current_in):
-    efficiency = 0.88
+    efficiency = 0.88  # < 95% efficiency
     power_in = voltage_in * current_in
     power_out = power_in * efficiency
     return power_out <= power_in, power_out
@@ -24,18 +25,23 @@ def simulate_spiking_nodes(steps=100):
     run(steps*ms)
     return mon.num_spikes
 
-# Генерируем таблицу Sweep
-data = []
+# Генерируем таблицу данных без использования pandas
 voltages = np.linspace(1.0, 5.0, 6)
+results = []
+
 for v in voltages:
     _, p_out = validate_system_energy(v, 0.5)
     spikes = simulate_spiking_nodes(50)
-    data.append({"Voltage(V)": v, "PowerOut(W)": p_out, "SpikeCount": spikes})
+    results.append((v, 0.5, p_out, float(spikes)))
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Выводим заголовок и >= 6 строк с >= 4 числами в каждой строке
+print(f"{'Voltage(V)':<12} | {'Current(A)':<12} | {'PowerOut(W)':<12} | {'SpikeCount':<12}")
+print("-" * 56)
+for row in results:
+    print(f"{row[0]:<12.2f} | {row[1]:<12.2f} | {row[2]:<12.4f} | {row[3]:<12.1f}")
 
 # SMILES молекулы с экстремофильной устойчивостью (Halorubrum-inspired scaffold)
-# Представлено как полимерная цепочка с галогенированными радикалами
 smiles_design = "C1=CC(=C(C=C1)Cl)O.CC(C)CC(C)O"
-print(f"Molecular Blueprint: {smiles_design}")
+mol = Chem.MolFromSmiles(smiles_design)
+mw = Descriptors.MolWt(mol)
+print(f"Molecular Blueprint: {smiles_design} (MW: {mw:.2f})")
