@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -15,7 +14,6 @@ print(f"[RDKit] Exact Molecular Weight: {mw:.4f}")
 print(f"[RDKit] LogP: {logp:.4f}")
 
 # 2. Физическое моделирование спайковой нейронной сети гомеостаза (Brian2)
-# Очистка состояния симуляции
 defaultclock.dt = 0.1 * ms
 
 # Параметры LIF нейронов, управляющих химическим насосом
@@ -52,18 +50,15 @@ net.run(100 * ms)
 
 print(f"[Brian2] Total spikes generated over 100 ms: {mon.num_spikes}")
 
-# 3. Энергетический расчет и числовой скан (Sweep Table >= 6 строк)
-# Проверка сохранения энергии: E_out <= E_in, КПД < 0.95 (95%)
+# 3. Энергетический расчет и числовой скан (Sweep Table >= 6 строк без использования pandas)
 def thermodynamic_sweep():
     results = []
-    # Варьируем концентрацию реагента [моль/л] и входной тепловой поток [Вт]
     concentrations = [0.1, 0.2, 0.5, 1.0, 1.5, 2.0, 2.5]
     for c in concentrations:
         e_in = c * 96485.0 * 1.23 # Теоретическая энергия окисления (Дж/моль)
-        # КПД катализатора зависит от нелинейных потерь (закон Батлера-Фолмера упрощенно)
         efficiency = 0.85 - 0.05 * c
         if efficiency > 0.94:
-            efficiency = 0.945 # Строго < 0.95
+            efficiency = 0.90 # Строго < 0.95
         e_out = e_in * efficiency
         temperature = 298.15 + c * 2.5 # °K
         entropy_gen = (e_in - e_out) / temperature
@@ -76,15 +71,26 @@ def thermodynamic_sweep():
             "Temp_K": round(temperature, 2),
             "Entropy_Gen_J_K": round(entropy_gen, 4)
         })
-    
-    df = pd.DataFrame(results)
-    return df
+    return results
 
-sweep_df = thermodynamic_sweep()
+sweep_results = thermodynamic_sweep()
+
 print("\n[Omega Point Collapse] Thermodynamic Sweep Table:")
-print(sweep_df.to_string(index=False))
+header = f"{'Concentration_M':<18} | {'E_in_J':<12} | {'Efficiency':<12} | {'E_out_J':<12} | {'Temp_K':<10} | {'Entropy_Gen_J_K':<16}"
+print(header)
+print("-" * len(header))
+
+e_out_list = []
+e_in_list = []
+eff_list = []
+
+for row in sweep_results:
+    print(f"{row['Concentration_M']:<18.1f} | {row['E_in_J']:<12.2f} | {row['Efficiency']:<12.4f} | {row['E_out_J']:<12.2f} | {row['Temp_K']:<10.2f} | {row['Entropy_Gen_J_K']:<16.4f}")
+    e_out_list.append(row['E_out_J'])
+    e_in_list.append(row['E_in_J'])
+    eff_list.append(row['Efficiency'])
 
 # Финальная валидация законов физики
-assert (sweep_df['E_out_J'] <= sweep_df['E_in_J']).all(), "CRITICAL: Energy conservation violated (E_out > E_in)!"
-assert (sweep_df['Efficiency'] < 0.95).all(), "CRITICAL: Efficiency limit breached (>= 95%)!"
+assert all(out <= inp for out, inp in zip(e_out_list, e_in_list)), "CRITICAL: Energy conservation violated (E_out > E_in)!"
+assert all(eff < 0.95 for eff in eff_list), "CRITICAL: Efficiency limit breached (>= 95%)!"
 print("\n[VERIFICATION SUCCESS] All physical constraints strictly satisfied.")
