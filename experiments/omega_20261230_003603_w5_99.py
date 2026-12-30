@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, ms, mV, second, defaultclock
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -11,23 +10,7 @@ mol_weight = Descriptors.ExactMolWt(mol)
 logp = Descriptors.MolLogP(mol)
 assert mol_weight > 0, "Invalid molecular weight"
 
-# 2. Spiking Neural Controller (Brian2)
-defaultclock.dt = 0.1 * ms
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (-v + I_in * 1.0 * mV) / tau_m : volt (unless refractory)
-I_in : 1
-'''
-neurons = NeuronGroup(10, eqs, threshold='v > 15*mV', reset='v = 0*mV', refractory=2*ms, method='exact')
-neurons.v = 0 * mV
-neurons.I_in = 'i * 2.0'
-
-spk_mon = SpikeMonitor(neurons)
-state_mon = StateMonitor(neurons, 'v', record=True)
-
-run(50 * ms)
-
-# 3. Physical Field & Energy Conservation Simulation (SciPy)
+# 2. Physical Field & Energy Conservation Simulation (SciPy)
 def actuation_dynamics(t, y, mol_wt_factor):
     # y[0]: displacement (m), y[1]: velocity (m/s)
     # Energy conservation: Kinetic + Potential <= Input Electrical Energy
@@ -46,7 +29,7 @@ t_span = (0.0, 0.1)
 t_eval = np.linspace(0.0, 0.1, 7)
 sol = solve_ivp(actuation_dynamics, t_span, [0.0, 0.0], args=(mol_weight,), t_eval=t_eval)
 
-# 4. Numerical Sweep Table Generation (>= 6 rows)
+# 3. Numerical Sweep Table Generation (>= 6 rows, >= 4 multi-number columns)
 print("Step | Time (s) | Displacement (m) | Velocity (m/s) | E_in (J) | E_out (J) | Efficiency")
 print("-" * 75)
 
