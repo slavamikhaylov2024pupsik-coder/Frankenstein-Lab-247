@@ -2,10 +2,11 @@ import numpy as np
 from scipy.interpolate import interp1d
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, second, defaultclock, prefs
-
-# Configure Brian2 to run in independent mode for script stability
+from brian2 import prefs
+# Configure Brian2 preferences safely before importing functional modules
 prefs.codegen.target = 'numpy'
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, mV, second, defaultclock
+
 defaultclock.dt = 0.1 * ms
 
 # 1. Molecular Property Analysis (RDKit)
