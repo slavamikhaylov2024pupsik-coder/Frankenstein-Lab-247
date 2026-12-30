@@ -46,7 +46,7 @@ def simulate_omega_collapse_sweep():
         # Calculate output energy bounded by physics
         e_out = e_in * efficiency_cap * (1.0 + 0.01 * np.sin(spike_count))
         if e_out > e_in:
-            e_in * 0.95 # Hard safety clamp
+            e_out = e_in * 0.95 # Hard safety clamp
             
         eff = e_out / e_in
         results.append((e_in, e_out, eff, spike_count))
