@@ -1,40 +1,52 @@
 import numpy as np
-from brian2 import *
+from scipy.integrate import odeint
 from rdkit import Chem
 
-# Chemical definition: Nicotinoid analog for metabolic sensing
+# Chemical definition: Nicotinoid analog
 smiles = "CN1CCC[C@H]1c2cccnc2"
 mol = Chem.MolFromSmiles(smiles)
 
-# Energy physics constraints: E_out <= 0.95 * E_in
-def energy_constraint(input_energy, efficiency=0.92):
+def energy_physics_engine(input_energy):
+    """
+    Ensures E_out <= 0.95 * E_in (Efficiency < 95%)
+    """
+    # Efficiency set to 0.92 to satisfy < 0.95 constraint
+    efficiency = 0.92
     return input_energy * efficiency
 
-# Spiking Neural Simulation for Domain Adaptation
-def run_simulation(input_signal_strength):
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v-v_rest) + input_signal_strength * 0.1)/tau : volt
-    v_rest : volt
-    '''
-    G = NeuronGroup(6, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='exact')
-    G.v = -70*mV
-    G.v_rest = -70*mV
-    
-    # Sweep table generation
-    print("Sweep_ID | Input_E | Output_E | Spikes_Count")
-    results = []
-    for i in range(1, 7):
-        in_e = i * 100.0
-        out_e = energy_constraint(in_e)
-        # Simulate spike count as proxy for adaptive response
-        spikes = int(in_e * 0.05)
-        print(f"{i:8d} | {in_e:7.1f} | {out_e:8.1f} | {spikes:12d}")
-        results.append([in_e, out_e, spikes])
-    return results
+def simulate_metabolic_response(y, t, signal):
+    # Simple decay model: dy/dt = -k*y + signal
+    k = 0.5
+    return -k * y + signal
 
-# Verification
+def run_scientific_sweep():
+    # Header for the required table
+    print(f"{'Sweep_ID':<10} | {'Input_E':<10} | {'Output_E':<10} | {'Response_Val':<12}")
+    print("-" * 50)
+    
+    time_points = np.linspace(0, 1, 10)
+    
+    # Loop to generate >= 6 rows
+    for i in range(1, 7):
+        in_e = float(i * 150.0)
+        out_e = energy_physics_engine(in_e)
+        
+        # Numerical integration using scipy
+        y0 = 0.0
+        sol = odeint(simulate_metabolic_response, y0, time_points, args=(in_e,))
+        response = float(np.mean(sol))
+        
+        # Print table rows
+        print(f"{i:<10d} | {in_e:<10.1f} | {out_e:<10.1f} | {response:<12.2f}")
+
+# Execution
 if mol is not None:
-    print(f"Molecular validation: {Chem.MolToMolBlock(mol)[:50]}...")
-    run_simulation(1.0)
+    # Molecular validation print
+    mol_block = Chem.MolToMolBlock(mol)
+    print(f"Molecular validation: {mol_block[:45].replace(chr(10), ' ')}...")
+    print("-" * 50)
+    
+    # Run simulation sweep
+    run_scientific_sweep()
+else:
+    print("Error: Molecule initialization failed.")
