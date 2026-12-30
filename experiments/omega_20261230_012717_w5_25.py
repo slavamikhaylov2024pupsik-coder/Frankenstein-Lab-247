@@ -3,9 +3,10 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from brian2 import prefs, defaultclock, NeuronGroup, run, ms
 
-# Очистка состояния Brian2
+# Avoid Brian2 namespace cluttering / thread issues
+prefs.codegen.target = 'numpy'
 defaultclock.dt = 0.1 * ms
 
 def validate_core_physics():
@@ -28,7 +29,7 @@ def validate_core_physics():
     # 3. Физико-химическая симуляция деградации (SciPy ODE)
     def degradation_model(t, y):
         e_in, e_out, mass = y
-        eff = 0.885
+        eff = 0.85
         de_in = 1.0 - 0.05 * e_in
         de_out = eff * de_in - 0.1 * e_out
         dmass = -0.2 * mass * (1.0 + 0.1 * e_out)
