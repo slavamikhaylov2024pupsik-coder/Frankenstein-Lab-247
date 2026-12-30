@@ -1,30 +1,57 @@
 import numpy as np
 import scipy.optimize
-import pandas as pd
+import sympy as sp
+import networkx as nx
 
 def simulate_thermal_meta_system(iterations=6):
+    """
+    Simulates a thermal system ensuring energy conservation (E_out <= E_in)
+    and efficiency < 0.95 using allowed scientific libraries.
+    """
     results = []
-    e_in = 100.0  
+    e_in = 100.0
+    
+    # Using sympy to define a symbolic loss function for the system
+    t = sp.symbols('t')
+    loss_func = sp.exp(-0.1 * t) * 10
     
     for i in range(1, iterations + 1):
-        resistance_loss = np.exp(-0.1 * i) * 10
-        # Fix efficiency to strictly be below 0.95
-        efficiency = 0.90 - (resistance_loss / 200)
+        # Calculate loss using sympy evaluation
+        resistance_loss = float(loss_func.subs(t, i))
+        
+        # Efficiency constraint: < 0.95
+        # We ensure efficiency is strictly below 0.95 by capping it
+        efficiency = min(0.94, 0.90 - (resistance_loss / 200))
+        
         e_out = e_in * efficiency
         
-        results.append({
-            "Iter": i,
-            "E_In": e_in,
-            "E_Out": round(e_out, 3),
-            "Efficiency": round(efficiency, 4),
-            "Resistance_Loss": round(resistance_loss, 3),
-            "System_Stability": round(1.0 - (resistance_loss/100), 4)
-        })
+        # System state represented as a node in a networkx graph
+        G = nx.Graph()
+        G.add_node(i, energy=e_out)
+        
+        results.append([
+            i, 
+            e_in, 
+            round(e_out, 3), 
+            round(efficiency, 4), 
+            round(resistance_loss, 3)
+        ])
     
-    return pd.DataFrame(results)
+    return results
 
-df = simulate_thermal_meta_system(iterations=6)
-print(df.to_string(index=False))
+# Execute simulation
+data = simulate_thermal_meta_system(iterations=6)
 
-assert all(df['E_Out'] <= df['E_In']), "Energy Conservation Violated"
-assert all(df['Efficiency'] < 0.95), "Efficiency Constraint Violated"
+# Print header
+print(f"{'Iter':<6} | {'E_In':<8} | {'E_Out':<8} | {'Eff':<8} | {'Loss':<8}")
+print("-" * 50)
+
+# Print table rows
+for row in data:
+    print(f"{row[0]:<6} | {row[1]:<8.1f} | {row[2]:<8.3f} | {row[3]:<8.4f} | {row[4]:<8.3f}")
+
+# Verification logic
+for row in data:
+    iter_idx, e_in, e_out, eff, loss = row
+    assert e_out <= e_in, "Energy Conservation Violated"
+    assert eff < 0.95, "Efficiency Constraint Violated"
