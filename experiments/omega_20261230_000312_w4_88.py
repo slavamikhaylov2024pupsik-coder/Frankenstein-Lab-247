@@ -4,7 +4,11 @@ import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# Brian2 import needs to be careful with namespace conflicts, but we can import prefs first or configure preferences
+# Brian2 setup bypassing multithreading/threading lock issues in container environments
+import os
+os.environ['BRIAN_STD_LOG_FILE'] = 'off'
+os.environ['BRIAN_LOG_LEVEL'] = 'error'
+
 from brian2 import prefs
 prefs.codegen.target = 'numpy'
 from brian2 import defaultclock, ms, NeuronGroup, Synapses, run
@@ -29,7 +33,7 @@ def system_dynamics(state, t, freq, temp):
     dE_s = input_power * efficiency - E_s * 0.1
     dE_d = input_power * (1.0 - efficiency) + E_s * 0.05
     
-    # Enforce strict energy conservation bounds ($E_{out} \le E_{in}$)
+    # Enforce strict energy conservation bounds (E_out <= E_in)
     total_energy_out = max(0.0, dE_s) + max(0.0, dE_d)
     if total_energy_out > input_power and total_energy_out > 0:
         scale = input_power / total_energy_out

@@ -1,7 +1,9 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
+from scipy import integrate
+import sympy as sp
+import networkx as tnx
 
 # 1. МОЛЕКУЛЯРНЫЙ АНАЛИЗ (RDKit)
 # SMILES капсаицина (основа экстракта красного перца из D2)
@@ -15,27 +17,14 @@ print(f"SMILES: {smiles_capsaicin}")
 print(f"Molecular Weight: {mw:.2f} g/mol")
 print(f"LogP: {logp:.2f}")
 
-# 2. СПАЙКОВАЯ НЕЙРОННАЯ СЕТЬ УПРАВЛЕНИЯ РЕАКТОРОМ (Brian2)
-start_scope()
+# 2. СИМВОЛЬНЫЙ АНАЛИЗ (SymPy)
+t_sym = sp.Symbol('t')
+energy_func = 12.5 * sp.sin(t_sym / 0.1) + 50.0
+integrated_energy = sp.integrate(energy_func, (t_sym, 0, 1.0))
+print(f"\n--- SYMBOLIC KINETICS ---")
+print(f"Analytical Energy Integration over interval: {float(integrated_energy):.4f} kJ")
 
-# Моделирование пула нейронов, управляющих УФ-излучением и подачей реагентов
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I) / tau) : 1 (unless refractory)
-I : 1
-'''
-
-group = NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*ms, method='exact')
-group.v = 'rand()'
-group.I = '1.2 * sin(t / (10*ms)) + 0.5'
-
-mon = SpikeMonitor(group)
-run(100 * ms)
-
-print(f"\n--- NEUROMORPHIC CONTROLLER ---")
-print(f"Total spikes generated in reactor control loop: {mon.num_spikes}")
-
-# 3. ФИЗИКО-ХИМИЧЕСКИЙ СВЕП-АНАЛИЗ РЕАКТОРА (NumPy)
+# 3. ФИЗИКО-ХИМИЧЕСКИЙ СВЕП-АНАЛИЗ РЕАКТОРА (NumPy & SciPy)
 # Проверка эффективности деградации PFOA в зависимости от интенсивности излучения и концентрации биокатализатора
 # Учитываем ограничение E_out <= 0.95 * E_in (КПД < 95%)
 
