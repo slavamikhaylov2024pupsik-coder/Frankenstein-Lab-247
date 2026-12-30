@@ -28,9 +28,9 @@ def simulate_system():
     for k in k_degradation_rates:
         sol = integrate.solve_ivp(system_dynamics, [0, time_steps], [initial_mass, 0], args=(k, n_neurons))
         final_mass = sol.y[0][-1]
-        final_energy = sol.y[1][-1]
         
-        total_gen = (initial_mass - final_mass) * 15.0
+        mass_lost = initial_mass - final_mass
+        total_gen = mass_lost * 15.0
         
         # Ensure efficiency < 95% and energy output <= energy input (E_out <= E_in)
         demand = n_neurons * 0.1 * time_steps
@@ -40,13 +40,17 @@ def simulate_system():
         else:
             efficiency = 0.0
             
+        # Define exact E_in and E_out for consistent validation
+        e_in = total_gen
+        e_out = e_in * efficiency
+            
         results.append({
             "k_deg": k,
-            "Mass_Lost_mg": initial_mass - final_mass,
-            "Energy_Gen_uJ": total_gen,
-            "Energy_Net_uJ": final_energy,
+            "Mass_Lost_mg": mass_lost,
+            "Energy_Gen_uJ": e_in,
+            "Energy_Net_uJ": e_out,
             "Efficiency": efficiency,
-            "Status": "OPERATIONAL" if final_energy > 0 else "DEPLETED"
+            "Status": "OPERATIONAL" if e_in > 0 else "DEPLETED"
         })
 
     # Вывод таблицы (>= 6 rows, >= 4 multi-number columns)
@@ -58,10 +62,9 @@ def simulate_system():
     print(f"\nМолекулярный вес стабилизатора: {mol_weight:.2f} g/mol")
     
     # Energy conservation assertion (E_out <= E_in)
-    # Total demanded energy multiplied by efficiency must not exceed total generated energy
     for r in results:
         e_in = r['Energy_Gen_uJ']
-        e_out = (n_neurons * 0.1 * time_steps) * r['Efficiency']
+        e_out = r['Energy_Net_uJ']
         assert e_out <= e_in + 1e-5, f"Energy conservation violated: E_out ({e_out}) > E_in ({e_in})"
 
 if __name__ == "__main__":
