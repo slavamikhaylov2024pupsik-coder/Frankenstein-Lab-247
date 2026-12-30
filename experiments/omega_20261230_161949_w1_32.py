@@ -1,6 +1,7 @@
 import numpy as np
-from brian2 import *
 from scipy.constants import k
+import rdkit
+from rdkit import Chem
 
 # Energy conservation parameters
 MAX_EFFICIENCY = 0.949  # Must be < 0.95
@@ -34,9 +35,11 @@ for c in concentrations:
         "Efficiency": efficiency_actual
     })
 
-# Chemical representation of the reactive surface
+# Chemical representation of the reactive surface using RDKit
 smiles_representation = "CCC(c1ccccc1)C[n+]2ccc(NC(=O)CCCCC3(C(=O)O)CCCCC3)cc2"
-print(f"\nDevice Catalyst SMILES: {smiles_representation}")
+mol = Chem.MolFromSmiles(smiles_representation)
+canonical_smiles = Chem.MolToSmiles(mol)
+print(f"\nDevice Catalyst SMILES: {canonical_smiles}")
 
 # Validation of energy conservation
 assert all(r['Efficiency'] <= MAX_EFFICIENCY for r in results), "Energy violation detected!"
