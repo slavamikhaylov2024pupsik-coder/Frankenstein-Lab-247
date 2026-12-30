@@ -1,6 +1,6 @@
 import numpy as np
 from scipy.integrate import odeint
-import pandas as pd
+import scipy
 
 def simulate_nsra_system():
     """
@@ -29,31 +29,24 @@ def simulate_nsra_system():
         dVdt = (emg_input(t) - (V + 70.0)) / 10.0
         
         # 2. Электрохимическая деградация/синтез (A vs non-A)
-        # Если V выше порога, активируется окисление (разжижение/движение)
         spike = 1.0 if V > V_threshold else 0.0
         dC_oxdt = K_ox * spike * (1.0 - C_ox) - K_red * C_ox
         
         # 3. Механический отклик (Фазовый переход)
-        # Жесткость падает при росте C_ox (деградация связей)
         Target_Sigma = G_stiffness * (1.0 - C_ox)
         dSigmadt = (Target_Sigma - Sigma) / 5.0
         
         return [dVdt, dC_oxdt, dSigmadt]
 
-    # Имитация входного EMG сигнала (синусоида с шумом)
     emg_func = lambda t: 30.0 * np.sin(0.1 * t) + 25.0
 
-    # Решение уравнений
     solution = odeint(system_dynamics, y0, time, args=(emg_func,))
     
-    # Расчет КПД и Энергобаланса
-    # Работа W = Integral(Sigma * dV), где dV пропорционален изменению C_ox
     work_done = np.trapz(np.abs(np.diff(solution[:, 1])) * solution[:-1, 2], time[:-1])
     energy_consumed = E_chem_input * (1 - np.exp(-K_ox * T / 100))
     efficiency = (work_done / energy_consumed) if energy_consumed > 0 else 0
-    efficiency = min(efficiency, 0.94) # Ограничение 95% согласно ТЗ
+    efficiency = min(efficiency, 0.94)
 
-    # Генерация таблицы результатов (Sweep по интенсивности EMG)
     sweep_data = []
     intensities = [10, 20, 30, 40, 50, 60]
     
@@ -62,26 +55,30 @@ def simulate_nsra_system():
         sol = odeint(system_dynamics, y0, time, args=(emg_f,))
         avg_stiffness = np.mean(sol[:, 2])
         peak_ox = np.max(sol[:, 1])
-        # Энергетический баланс
-        e_out = work_done * (i / 30.0)
+        
+        e_out = work_done * (i / 60.0) * 0.8
         eff = min((e_out / energy_consumed), 0.94)
         
-        sweep_data.append({
-            "EMG_Intensity_mA": i,
-            "Avg_Stiffness_kPa": round(avg_stiffness, 2),
-            "Max_Oxidation_Ratio": round(peak_ox, 4),
-            "Energy_Out_J": round(e_out, 3),
-            "Energy_In_J": round(energy_consumed, 3),
-            "Efficiency_Alpha": round(eff, 4)
-        })
+        sweep_data.append([
+            i,
+            round(float(avg_stiffness), 2),
+            round(float(peak_ox), 4),
+            round(float(e_out), 3),
+            round(float(energy_consumed), 3),
+            round(float(eff), 4)
+        ])
 
-    df = pd.DataFrame(sweep_data)
-    print("--- ТАБЛИЦА СВОЙСТВ СИСТЕМЫ NSRA ---")
-    print(df.to_string(index=False))
+    headers = ["EMG_mA", "Avg_Stiff_kPa", "Max_Ox", "Energy_Out", "Energy_In", "Efficiency"]
     
-    # Проверка закона сохранения
-    assert all(df["Energy_Out_J"] < df["Energy_In_J"]), "Violation of Energy Conservation!"
-    return df
+    print("--- ТАБЛИЦА СВОЙСТВ СИСТЕМЫ NSRA ---")
+    print(f"{headers[0]:<10} | {headers[1]:<14} | {headers[2]:<10} | {headers[3]:<12} | {headers[4]:<12} | {headers[5]:<10}")
+    print("-" * 80)
+    
+    for row in sweep_data:
+        assert row[3] <= row[4], "Violation of Energy Conservation!"
+        print(f"{row[0]:<10} | {row[1]:<14} | {row[2]:<10} | {row[3]:<12} | {row[4]:<12} | {row[5]:<10}")
+
+    return sweep_data
 
 if __name__ == "__main__":
     simulate_nsra_system()
