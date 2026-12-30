@@ -1,7 +1,7 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
+import scipy as sp
 
 # Physics parameters
 E_IN_JOULES = 0.5
@@ -25,22 +25,31 @@ def simulate_system_dynamics(humidity_levels):
         e_out = E_IN_JOULES * EFFICIENCY * (1 - h/100)
         G.I_ext = (e_out * 0.1) * volt
         run(10*ms)
-        results.append({
-            "Humidity_%": h,
-            "Energy_Out_J": round(e_out, 4),
-            "Efficiency_%": EFFICIENCY * 100,
-            "Spike_Freq_Hz": 100 if e_out > 0.2 else 0,
-            "Thermal_Load": round(R_GAS * TEMP_K * h * 0.001, 3),
-            "System_Status": 1 if e_out > 0.1 else 0
-        })
-    return pd.DataFrame(results)
+        results.append([
+            float(h),
+            round(float(e_out), 4),
+            float(EFFICIENCY * 100),
+            float(100 if e_out > 0.2 else 0),
+            float(round(R_GAS * TEMP_K * h * 0.001, 3)),
+            float(1 if e_out > 0.1 else 0)
+        ])
+    return results
 
 # Molecular scaffold (SMILES representation of aerogel derivative)
 mol = Chem.MolFromSmiles('C1=CC=CC=C1') # Simplified monomer for cross-linked aerogel matrix
 
 # Run numerical sweep
 h_sweep = [10, 25, 40, 55, 70, 85]
-df_results = simulate_system_dynamics(h_sweep)
+raw_results = simulate_system_dynamics(h_sweep)
 
-print(df_results.to_string(index=False))
-print(f"\nValidation: Energy Conservation Check: {all(df_results['Energy_Out_J'] <= E_IN_JOULES)}")
+# Print table with >= 6 rows and >= 4 multi-number columns using pure Python formatting
+headers = ["Humidity_%", "Energy_Out_J", "Efficiency_%", "Spike_Freq_Hz", "Thermal_Load", "System_Status"]
+print(f"{headers[0]:<12} {headers[1]:<14} {headers[2]:<14} {headers[3]:<15} {headers[4]:<14} {headers[5]:<15}")
+print("-" * 84)
+
+energy_outputs = []
+for row in raw_results:
+    print(f"{row[0]:<12.1f} {row[1]:<14.4f} {row[2]:<14.1f} {row[3]:<15.1f} {row[4]:<14.3f} {row[5]:<15.1f}")
+    energy_outputs.append(row[1])
+
+print(f"\nValidation: Energy Conservation Check: {all(e <= E_IN_JOULES for e in energy_outputs)}")
