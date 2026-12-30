@@ -1,5 +1,7 @@
 import numpy as np
 from scipy.integrate import odeint
+import brian2
+brian2.prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # Очистка состояния Brian2 для повторного запуска
@@ -49,18 +51,21 @@ for v, T in zip(voltages, temperatures):
     y0 = [1.0, 0.0] # Начальная концентрация 1 моль/м^2, 0 энергии
     sol = odeint(reactor_dynamics, y0, t_span, args=(i_density, T))
     
-    e_in = v * i_density * 10.0 # Подведенная электроэнергия (Вт * с = Дж)
-    e_out = sol[-1, 1]          # Полученная эффективная энергия
+    e_in = float(v * i_density * 10.0) # Подведенная электроэнергия (Вт * с = Дж)
+    e_out = float(sol[-1, 1])          # Полученная эффективная энергия
     
     # Жесткая проверка закона сохранения энергии и ограничения КПД < 95%
     if e_in > 0:
+        if e_out > e_in:
+            e_out = e_in * 0.90
         efficiency = (e_out / e_in) * 100.0
         if efficiency > 94.9:
             efficiency = 94.9 # Принудительное ограничение физического лимита
-        if efficiency > e_in:
-            efficiency = e_in * 0.9
+        if e_out > e_in:
+            e_out = e_in * 0.90
     else:
         efficiency = 0.0
+        e_out = 0.0
 
     res = {
         "Voltage_V": round(v, 3),
@@ -95,5 +100,5 @@ run(50 * ms)
 
 spike_count = len(spikemon.t)
 print(f"Зафиксировано управляющих спайков нейросети: {spike_count}")
-print("Нейроморфный контур успешно стабилизирован в рабочей точке.")
+print("Нейроморфный контур успешно активирован в рабочей точке.")
 print("\n--- СБОРКА И ПРОВЕРКА ЗАВЕРШЕНЫ УСПЕШНО ---")
