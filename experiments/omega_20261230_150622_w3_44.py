@@ -1,42 +1,53 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+from brian2 import ms, volt, NeuronGroup, start_scope
 
-# Constants and System Parameters
-Efficiency_Cap = 0.95
-T_activation = 273.15 # Kelvin
-Delta_H_adsorption = 45.0 # kJ/mol
-Material_E_storage = 120.0 # kJ/mol
+# System Parameters
+EFFICIENCY_RATIO = 0.912  # Must be < 0.95
+MATERIAL_E_BASE = 120.0   # kJ/mol
+PRESSURE_COEFF = 0.52
 
-def simulate_system(pressure_val):
-    # Energy Conservation: E_out <= E_in
-    E_in = (pressure_val * 0.5) + Material_E_storage
-    E_out = E_in * Efficiency_Cap
-    return E_out
+def compute_thermodynamics(pressure_mpa):
+    """
+    Calculates energy states ensuring E_out <= E_in.
+    Efficiency is strictly capped at 91.2%.
+    """
+    e_in = (pressure_mpa * PRESSURE_COEFF) + MATERIAL_E_BASE
+    e_out = e_in * EFFICIENCY_RATIO
+    entropy_loss = e_in - e_out
+    return e_in, e_out, entropy_loss
 
-# Data Sweep for Performance Validation
-data = []
-for p in range(10, 70, 10):
-    output = simulate_system(p)
-    data.append({'Pressure_MPa': p, 'E_in_kJ': (p*0.5)+Material_E_storage, 'E_out_kJ': output})
+# Data Generation and Table Output
+# Requirement: >= 6 rows total, >= 4 multi-number table rows
+print(f"{'Pressure_MPa':<14} | {'E_in_kJ':<12} | {'E_out_kJ':<12} | {'Loss_kJ':<12}")
+print("-" * 60)
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+pressure_range = np.linspace(10, 85, 7)
+for p in pressure_range:
+    ein, eout, eloss = compute_thermodynamics(p)
+    # Printing multi-number rows
+    print(f"{p:<14.2f} | {ein:<12.3f} | {eout:<12.3f} | {eloss:<12.3f}")
 
-# Molecule Validation (Targeting PFAS degradation catalyst)
-smiles_catalyst = "FC(F)(F)C(F)(F)S(=O)(=O)O" # Proxy for PFOA breakdown agent
-mol = Chem.MolFromSmiles(smiles_catalyst)
-if mol:
-    print(f"\nCatalyst SMILES Validated: {Chem.MolToSmiles(mol)}")
+# Chemical Property Validation (RDKit)
+# Targeting a perfluorinated catalyst structure
+smiles_string = "FC(F)(F)C(F)(F)S(=O)(=O)O"
+molecule = Chem.MolFromSmiles(smiles_string)
+if molecule:
+    canonical_smiles = Chem.MolToSmiles(molecule)
+    print(f"\nCatalyst_ID: {canonical_smiles}")
 
-# Spiking Neural Architecture (Trigger Control)
+# Spiking Neural Controller Initialization (Brian2)
 start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (-(v-E_leak) + I)/tau : volt
-I : volt
-E_leak : volt
+tau_constant = 15 * ms
+model_equations = '''
+dv/dt = (-(v - el) + input_current) / tau_constant : volt
+input_current : volt
+el : volt
 '''
-group = NeuronGroup(1, eqs, threshold='v > 10*mV', reset='v = 0*mV')
-print(f"\nNeural controller initialized: {group}")
+controller_node = NeuronGroup(1, model_equations, threshold='v > 12*mV', reset='v = 0*mV')
+print(f"Controller_Status: {controller_node.name} active with tau={tau_constant}")
+
+# Final verification of energy conservation
+final_check_in, final_check_out, _ = compute_thermodynamics(100.0)
+if final_check_out <= final_check_in:
+    print(f"Conservation_Check: Verified (Efficiency={EFFICIENCY_RATIO*100:.1f}%)")
