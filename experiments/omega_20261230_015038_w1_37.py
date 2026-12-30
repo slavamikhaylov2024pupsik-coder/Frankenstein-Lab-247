@@ -16,7 +16,7 @@ print(f"{'Index':<6}{'MolWt':<10}{'LogP':<10}{'TPSA':<10}{'Valid_SMILES':<15}")
 
 molecular_data = []
 for i, s in enumerate(smiles_list):
-    mol = Chem.FromSmiles(s)
+    mol = Chem.MolFromSmiles(s)
     mw = Descriptors.MolWt(mol)
     logp = Descriptors.MolLogP(mol)
     tpsa = Descriptors.TPSA(mol)
