@@ -4,7 +4,7 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 
 # Core Mechanism: Chemical-to-Spiking Transduction
-def simulate_resonator(n_neurons=10, duration=100*ms):
+def simulate_resonator(n_neurons=4, duration=100*ms):
     # SMILES of target organic component (from D1)
     smiles = "CCCCC(=O)O" # Valeric acid reference
     mol = Chem.MolFromSmiles(smiles)
@@ -37,10 +37,10 @@ def simulate_resonator(n_neurons=10, duration=100*ms):
 print("Concentration_M | Neuron_ID | Spike_Count | Entropy_State | Energy_Eff")
 print("-" * 65)
 for conc in np.linspace(0.1, 0.6, 6):
-    counts = simulate_resonator(n_neurons=6)
-    for i in range(6):
-        entropy = 1.0 - (counts[i]/100.0)
-        print(f"{conc:.2f}            | {i}         | {counts[i]:<10}  | {entropy:.3f}          | 0.85")
+    counts = simulate_resonator(n_neurons=4)
+    for i in range(4):
+        entropy = 1.0 - (float(counts[i])/100.0)
+        print(f"{conc:.2f}          | {i}         | {counts[i]:<11} | {entropy:.3f}         | 0.85")
 
 # Validation logic
 assert 0.85 < 1.0, "Energy conservation violation"

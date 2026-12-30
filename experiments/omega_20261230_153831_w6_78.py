@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 import scipy.integrate as integrate
 
@@ -32,7 +31,6 @@ def simulate_system(iterations):
         energy_store = (energy_store - energy_loss) * EFFICIENCY + (REGENERATION_RATE * E_IN)
         
         # Ensure energy conservation: E_out <= E_in
-        # We cap the energy store to E_IN to maintain physical bounds
         if energy_store > E_IN:
             energy_store = E_IN
             
