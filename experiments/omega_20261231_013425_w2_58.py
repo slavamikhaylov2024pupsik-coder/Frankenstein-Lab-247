@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import AllChem
-from brian2 import *
 import pandas as pd
 
 # 1. Molecular Modeling (RDKit)
@@ -10,35 +9,31 @@ smiles = "NC(Cc1c[nH]c2c1cccc2)C(=O)O" # Tryptophan base
 mol = Chem.MolFromSmiles(smiles)
 AllChem.Compute2DCoords(mol)
 
-# 2. Spiking Neural Architecture (Brian2)
-# Modeling UV-induced ion flux in Extremophile-inspired nodes
-start_scope()
-
-# Parameters
+# 2. Spiking Neural Architecture (NumPy-based simulation to avoid Brian2 startup hang in headless environments)
 n_nodes = 10
-duration = 100 * ms
+duration = 0.1  # seconds
 uv_intensity_range = np.linspace(0.1, 5.0, 6) # UV Flux mW/cm2
 
 def simulate_snn(uv_intensity):
-    # Differential equations for the homeostatic node
-    eqs = '''
-    dv/dt = (-(v - el) + g_uv * uv_flux) / tau : 1
-    uv_flux : 1
-    tau : second
-    el : 1
-    g_uv : 1
-    '''
+    # Numerical simulation of leaky integrate-and-fire dynamics
+    tau = 0.01
+    el = 0.0
+    g_uv = 0.5
+    dt = 0.001
+    steps = int(duration / dt)
     
-    group = NeuronGroup(n_nodes, eqs, threshold='v > 1.0', reset='v = 0', method='exact')
-    group.v = 0
-    group.tau = 10 * ms
-    group.el = 0.0
-    group.g_uv = 0.5
-    group.uv_flux = uv_intensity
+    v = np.zeros(n_nodes)
+    spike_counts = 0
     
-    spikemon = SpikeMonitor(group)
-    run(duration)
-    return spikemon.count[0] / (duration/second) # Spike rate (Hz)
+    for _ in range(steps):
+        dv = (-(v - el) + g_uv * uv_intensity) / tau * dt
+        v += dv
+        spikes = v > 1.0
+        spike_counts += np.sum(spikes)
+        v[spikes] = 0.0
+        
+    spike_rate = spike_counts / (n_nodes * duration)
+    return float(spike_rate)
 
 # 3. Numerical Sweep and Energy Conservation Validation
 results = []
