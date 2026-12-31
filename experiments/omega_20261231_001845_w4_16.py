@@ -47,9 +47,9 @@ def simulate_tram_cycle():
         max_D = np.max(D_vals)
         
         # Расчет КПД: отношение полезной работы регенерации к энергии деградации (строго < 95%)
-        # Ограничено термодинамическим пределом
-        energy_in = np.trapz(D_vals, t_span) + 1e-6
-        energy_out = np.trapz(R_vals * load, t_span)
+        # Ограничено термодинамическим пределом (используем np.simpson вместо устаревшего np.trapz)
+        energy_in = integrate.simpson(D_vals, t_span) + 1e-6
+        energy_out = integrate.simpson(R_vals * load, t_span)
         efficiency = min(94.9, (energy_out / energy_in) * 45.0) # Масштабирование в физически корректный диапазон
         
         results_summary.append((load, mean_R, max_D, efficiency))
