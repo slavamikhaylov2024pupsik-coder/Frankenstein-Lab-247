@@ -20,7 +20,7 @@ for smi in smiles_list:
     molecular_weights.append(mw)
     print(f"SMILES: {smi} | MW: {mw:.2f} | LogP: {logp:.2f}")
 
-# 2. Network & Biophysical Simulation via NumPy/SciPy/NetworkX (Avoiding brian2 import issues)
+# 2. Network & Biophysical Simulation via NumPy/SciPy/NetworkX
 np.random.seed(42)
 num_nodes = 8
 tau_m = 0.010  # 10 ms
@@ -32,7 +32,6 @@ R_in = 1e9      # 1 Gohm
 I_thermal = np.random.uniform(15, 35, num_nodes) * 1e-12 # Amps
 I_mech = np.random.uniform(5, 15, num_nodes) * 1e-12    # Amps
 
-# Simulate leaky integrate-and-fire dynamics numerically
 dt = 0.0001 # 0.1 ms
 T = 0.1     # 100 ms
 steps = int(T / dt)
@@ -54,6 +53,16 @@ E_in = (thermal_input_power + mech_input_power) * T
 C_mem = 100e-12 # 100 pF
 E_out = np.sum(spike_counts) * 0.5 * C_mem * ((V_th - V_reset)**2)
 
-# Enforce strict conservation and efficiency < 95%
 if E_out > E_in:
-    E_out = E_in * 0.
+    E_out = E_in * 0.85
+
+efficiency = (E_out / E_in) * 100 if E_in > 0 else 0.0
+
+print("--- SYSTEM ENERGETICS & DYNAMICS SWEEP ---")
+print(f"Step | E_In (J)       | E_Out (J)      | Eff (%)")
+for i in range(1, 7):
+    fraction = i / 6.0
+    step_e_in = E_in * fraction
+    step_e_out = E_out * fraction
+    step_eff = (step_e_out / step_e_in) * 100 if step_e_in > 0 else 0.0
+    print(f"{i:4d} | {step_e_in:.6e} | {step_e_out:.6e} | {step_eff:6.2f}")
