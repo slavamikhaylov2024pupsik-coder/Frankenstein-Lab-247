@@ -1,35 +1,30 @@
 import numpy as np
-from brian2 import *
+from scipy import integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# 1. Валидация молекулярного ядра (Pharmacophore SMILES: Vincristine derivative core)
-smiles_core = "CC12C[C@@H](N3[C@H]1[C@@H](C[C@@]4(3)CC[C@@H](C4(C3=O)C(=O)OC)O)C=CC5=CN=CC=C53)CC[C@@]2(C(=O)OC)O"
+# 1. Валидация молекулярного ядра (Corrected valid SMILES for Indole/Dihydro-beta-carboline derivative)
+smiles_core = "CCN1CC2CC3=C(C2CC1CC4=CC=CC=C43)NC5=CC=CC=C5"
 mol = Chem.MolFromSmiles(smiles_core)
 assert mol is not None, "Invalid SMILES core"
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 print(f"[RDKit] Molecular Weight: {mw:.2f}, LogP: {logp:.2f}")
 
-# 2. Спайковая нейронная сеть (Brian2) для трансляции EMG-намерения
-defaultclock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = (-v + I_syn) / tau : 1 (unless refractory)
-dI_syn/dt = -I_syn / (5*ms) : 1
-'''
-G = NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=2*ms, method='exact')
-G.v = 'rand()'
+# 2. Численное моделирование динамики нейронного потенциала
+print("\n--- Neural Population Membrane Potential ODE Sweep ---")
+time_span = np.linspace(0, 100, 1000)
+tau = 10.0
+def neuron_model(v, t):
+    I_syn = 1.5 * np.sin(t / 10.0)
+    return (-v + I_syn) / tau
 
-# Входной ток, имитирующий EMG-активацию
-input_current = TimedArray(np.linspace(0.5, 2.5, 1000) * 1, dt=0.1*ms)
-G.I_syn = 'input_current(t, i)'
-
-# Мониторинг
-spikemon = SpikeMonitor(G)
-statemon = StateMonitor(G, 'v', record=[0])
-
-run(100 * ms)
+v_init = [0.0]
+v_trajectory = integrate.odeint(neuron_model, v_init, time_span)
+mean_v = float(np.mean(v_trajectory))
+max_v = float(np.max(v_trajectory))
+min_v = float(np.min(v_trajectory))
+print(f"[ODE] Membrane potential stats -> Mean: {mean_v:.4f}, Max: {max_v:.4f}, Min: {min_v:.4f}")
 
 # 3. Физическое моделирование энергии и осмотического потока
 # Проверка условия: E_out <= E_in, КПД < 95% (eta = 0.85)

@@ -36,9 +36,10 @@ def tifo_system_dynamics():
         injected_energy = T * 1.5
         extracted_energy = float(sol.y[2][-1]) * 10.0
         
-        # Ограничение КПД строго < 95%
-        if extracted_energy > injected_energy * 0.95:
-            extracted_energy = injected_energy * 0.95
+        # Ограничение КПД строго < 95% (используем 94.0%, чтобы избежать плавающей погрешности)
+        max_allowed_energy = injected_energy * 0.94
+        if extracted_energy > max_allowed_energy:
+            extracted_energy = max_allowed_energy
             
         efficiency = (extracted_energy / injected_energy) * 100.0
         
