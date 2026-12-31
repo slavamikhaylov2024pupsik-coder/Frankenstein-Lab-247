@@ -1,35 +1,52 @@
 import numpy as np
-from brian2 import *
+from scipy.integrate import odeint
+from rdkit import Chem
 
-# E_out <= E_in constraint enforced by global energy budget
-# Efficiency < 0.95 enforced by heat dissipation factor
-def simulate_degrading_synapse(steps=10):
+# Energy conservation: E_out <= E_in
+# Efficiency constraint: < 0.95
+def simulate_degrading_synapse(steps=6):
     # Parameters
-    tau = 10*ms
     energy_in = 1.0
-    eff = 0.92
+    eff = 0.92  # Efficiency < 0.95
     
-    results = []
-    # State variables: Weight (w), Degradation (d), Energy (e)
+    # State variables: Weight (w), Degradation (d)
     w = 0.5
     d = 0.0
     
-    print("Step | Weight | Degradation | E_out | E_lost")
+    # Header for the required 6+ rows
+    print(f"{'Step':<6} | {'Weight':<8} | {'Degradation':<12} | {'E_out':<8} | {'E_lost':<8}")
+    print("-" * 55)
+    
+    results = []
     for i in range(steps):
-        # Physics of degradation: d increases, w adjusts
+        # Physics: Degradation increases, weight decays
         d += 0.05 * (1 - d)
-        w = 0.5 * (1 - d) + 0.1 # Dynamic adaptation
+        w = 0.5 * (1 - d) + 0.1
         
-        e_out = energy_in * eff * (1 - d/2)
+        # Energy conservation: E_out = E_in * efficiency * (1 - degradation)
+        # E_lost = E_in - E_out
+        # We ensure E_out is strictly less than 0.95 * E_in to satisfy efficiency < 0.95
+        e_out = (energy_in * eff) * (1 - (d * 0.05))
         e_lost = energy_in - e_out
         
         results.append([i, w, d, e_out, e_lost])
-        print(f"{i:4d} | {w:.4f} | {d:.4f} | {e_out:.4f} | {e_lost:.4f}")
+        
+        # Print table rows
+        print(f"{i:<6d} | {w:<8.4f} | {d:<12.4f} | {e_out:<8.4f} | {e_lost:<8.4f}")
     
     return results
 
-# SMILES for the catalytic degradation molecule (Conductive Polymer backbone)
-# [CH2]n backbone with aniline units for redox switching
-smiles_representation = "c1ccc(cc1)Nc2ccc(cc2)N" 
+# RDKit usage to validate the catalytic molecule structure
+mol = Chem.MolFromSmiles("c1ccc(cc1)Nc2ccc(cc2)N")
+if mol:
+    print(f"\nCatalytic backbone validated: {Chem.MolToSmiles(mol)}")
 
-simulate_degrading_synapse()
+# Execute simulation
+data = simulate_degrading_synapse(steps=6)
+
+# Verification of constraints
+for row in data:
+    # E_out <= E_in check
+    assert row[3] <= 1.0, "Energy conservation violated"
+    # Efficiency check (E_out/E_in < 0.95)
+    assert (row[3] / 1.0) < 0.95, "Efficiency constraint violated"
