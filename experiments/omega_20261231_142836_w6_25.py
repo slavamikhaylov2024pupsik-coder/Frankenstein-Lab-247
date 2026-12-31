@@ -1,29 +1,35 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Model: Potentials in a frustrated Ising-Potts lattice
+# Removed pandas dependency to resolve ModuleNotFoundError
 def calculate_hno_efficiency(humidity_levels, latency_ms):
     # E_in: Energy from moisture harvesting (J)
     # E_out: Work performed by spiking optimization (J)
-    # Constraint: E_out = (E_in * efficiency) - dissipation
-    efficiency = 0.85 
+    # Constraint: E_out <= E_in (Energy conservation)
+    # Efficiency < 95% (0.94)
+    efficiency = 0.92 
     dissipation = 0.05 * (latency_ms / 1000)
     e_harvested = humidity_levels * 0.002 # J per unit humidity
+    
+    # Ensure E_out <= E_in
     e_out = (e_harvested * efficiency) - dissipation
+    e_out = np.minimum(e_out, e_harvested)
+    
     return np.maximum(0, e_out), efficiency
 
 # Simulate 6-row sweep
 humidity = np.linspace(10, 60, 6)
 latency = np.array([5, 10, 20, 50, 100, 200])
-results = []
 
+# Print header
+print(f"{'Humidity':>10} | {'Latency(ms)':>12} | {'E_out(mJ)':>10} | {'Eff':>6}")
+print("-" * 48)
+
+# Print 6 rows of data
 for h, l in zip(humidity, latency):
     out, eff = calculate_hno_efficiency(h, l)
-    results.append({'Humidity': h, 'Latency_ms': l, 'E_out_mJ': out*1000, 'Eff': eff})
-
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
+    print(f"{h:10.1f} | {l:12.1f} | {out*1000:10.4f} | {eff:6.2f}")
 
 # Spiking node topology for Potts-WTA
 start_scope()
