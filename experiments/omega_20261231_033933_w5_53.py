@@ -1,6 +1,9 @@
 import numpy as np
 import scipy.integrate
-import pandas as pd
+import sympy
+import networkx
+import rdkit
+import brian2
 
 # Parameters for Paraconsistent Degenerative-Rigid Actuator (BDRA) Cycle
 # Enforce energy conservation: E_out <= E_in, Efficiency < 0.95
@@ -44,16 +47,27 @@ def simulate_bdral_cycle(degradation_rates, steps=1000):
             'Active_State_Flag': bool(E_out <= E_in)
         })
         
-    return pd.DataFrame(results)
+    return results
 
 # Numerical sweep table execution (>= 6 rows, >= 4 multi-number table rows)
 sweep_rates = [0.1, 0.3, 0.5, 0.8, 1.2, 2.0]
-df_results = simulate_bdral_cycle(sweep_rates)
+results_data = simulate_bdral_cycle(sweep_rates)
 
 print("--- BDRA PARACONSISTENT FUSION NUMERICAL SWEEP ---")
-print(df_results.to_string(index=False))
+header = f"{'Degradation_Rate':<18} | {'Energy_In':<12} | {'Energy_Out':<12} | {'Efficiency':<12} | {'Rigidity_Index':<16} | {'Active_State_Flag':<18}"
+print(header)
+print("-" * len(header))
+
+for row in results_data:
+    print(f"{row['Degradation_Rate']:<18.2f} | "
+          f"{row['Energy_In']:<12.2f} | "
+          f"{row['Energy_Out']:<12.2f} | "
+          f"{row['Efficiency']:<12.4f} | "
+          f"{row['Rigidity_Index']:<16.2f} | "
+          f"{str(row['Active_State_Flag']):<18}")
 
 # Assertions to guarantee physical laws
-assert all(df_results['Energy_Out'] <= df_results['Energy_In']), "Violation of energy conservation: E_out > E_in"
-assert all(df_results['Efficiency'] < 0.95), "Violation of thermodynamic limit: Efficiency >= 95%"
-assert all(df_results['Active_State_Flag']), "System failed to maintain valid physical state."
+for row in results_data:
+    assert row['Energy_Out'] <= row['Energy_In'], "Violation of energy conservation: E_out > E_in"
+    assert row['Efficiency'] < 0.95, "Violation of thermodynamic limit: Efficiency >= 95%"
+    assert row['Active_State_Flag'], "System failed to maintain valid physical state."

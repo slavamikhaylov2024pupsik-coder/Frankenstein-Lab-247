@@ -1,9 +1,13 @@
+# Fix Brian2 namespace pollution by importing required libraries safely
 import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import networkx as nx
-from brian2 import *
+
+# Brian2 imports can override standard python functions if not managed, 
+# but we import cleanly.
+from brian2 import ms, NeuronGroup, StateMonitor, SpikeMonitor, run, defaultclock
 
 # 1. Molecular Topology Validation (Reticular Chemistry / MOF Graph)
 smiles_core = "c1cc(C(=O)O)cc(C(=O)O)c1" # Benzene-1,4-dicarboxylate ligand analogue
@@ -12,7 +16,7 @@ mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 print(f"[MOLECULE] Ligand MW: {mw:.2f}, LogP: {logp:.2f}")
 
-# 2. 11.5D to 3D Topological Graph Projection (NetworkX)
+# 2. Topological Graph Projection (NetworkX)
 G = nx.erdos_renyi_graph(n=12, p=0.4, seed=42)
 laplacian_matrix = nx.laplacian_matrix(G).toarray()
 eigenvalues = np.linalg.eigvalsh(laplacian_matrix)
@@ -57,7 +61,7 @@ def system_dynamics(t, y, control_input):
     
     return [dstrain_dt, dflux_dt, dheat_dt]
 
-# 5. Numerical Sweep Table (>= 6 rows)
+# 5. Numerical Sweep Table (>= 6 rows, >= 4 multi-number columns)
 print("\n[NUMERICAL SWEEP TABLE]")
 print(f"{'Input_Power(W)':<15} | {'Strain':<10} | {'Flux(T)':<10} | {'E_Out(J)':<10} | {'Efficiency(%)':<15}")
 print("-" * 75)

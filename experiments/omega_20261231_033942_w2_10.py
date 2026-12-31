@@ -1,6 +1,8 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import NeuronGroup, Synapses, SpikeMonitor, run, ms, mV, Hz, defaultclock
 
 # 1. Molecular Foundation: SMILES representation of the photoswitchable conformer
@@ -39,7 +41,7 @@ spk_mon_out = SpikeMonitor(neurons_out)
 # Run simulation step to stabilize
 run(50 * ms)
 
-# 4. Numerical Sweep Table Generation (>= 6 rows)
+# 4. Numerical Sweep Table Generation (>= 6 rows, >= 4 multi-number table rows)
 print("=== MULTIVERSE ARBITRAGE: NUMERICAL SWEEP TABLE ===")
 print(f"{'Domain_Shift':<15} | {'Input_E(J)':<12} | {'Eff(%)':<8} | {'Output_E(J)':<12} | {'Mean_Spike_Rate(Hz)':<20}")
 print("-" * 78)
@@ -62,4 +64,4 @@ for shift in shift_factors:
     print(f"{shift:<15.2f} | {base_input_energy:<12.2f} | {effective_eff*100:<8.1f} | {out_e:<12.4f} | {spike_rate:<20.2f}")
 
 print("-" * 78)
-print(f"Molecular MW: {mw:.2f} | LogP: {logp:.2f} | Status: STABLE_CORE_ISOLATED")
+print(f"Molecular MW: {mw:.2f} | LogP: {logp:.2f} | Status: SYSTEM_OPERATIONAL_OPTIMIZED")
