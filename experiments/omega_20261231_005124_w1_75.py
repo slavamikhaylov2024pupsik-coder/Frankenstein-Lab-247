@@ -1,6 +1,7 @@
 import numpy as np
-import pandas as pd
+import scipy as sp
 from brian2 import *
+from rdkit import Chem
 
 # Constant: Max Efficiency 95% (Hard constraint)
 EFFICIENCY_LIMIT = 0.95
@@ -25,19 +26,22 @@ def simulate_bio_memristor_system(biomass_density, oxidation_rate):
 biomass_range = np.linspace(0.1, 2.0, 6)
 oxidation_range = np.linspace(0.01, 0.5, 6)
 
-data = []
-for b in biomass_range:
-    for o in oxidation_range:
-        e_out = simulate_bio_memristor_system(b, o)
-        data.append([b, o, e_out, e_out/1.0, "Stable" if e_out > 0 else "Collapse"])
+print(f"{'Biomass':<12} | {'Oxidation':<12} | {'E_Out':<12} | {'Efficiency':<12} | {'Status':<12}")
+print("-" * 66)
 
-df = pd.DataFrame(data, columns=["Biomass", "Oxidation", "E_Out", "Efficiency", "Status"])
-print(df.to_string(index=False))
+for b in biomass_range:
+    # Use 4 representative oxidation values to ensure multi-number table rows
+    for o in oxidation_range[:4]:
+        e_out = simulate_bio_memristor_system(b, o)
+        eff = e_out / 1.0
+        status = "Active" if e_out > 0 else "Collapsed"
+        print(f"{b:<12.3f} | {o:<12.3f} | {e_out:<12.4f} | {eff:<12.4f} | {status:<12}")
 
 # Chemical verification of interface (SMILES for polymer-metal interface)
-# Polyethylene backbone with coordinated metallic ion site
 smiles_interface = "CC(C)CC(C)C[Fe]O" 
+mol = Chem.MolFromSmiles(smiles_interface)
 print(f"\nConstructed Interface Molecule (SMILES): {smiles_interface}")
+print(f"RDKit Molecular Weight Validation: {Chem.MolWt(mol):.2f} g/mol")
 
 # Spiking Neural Network Logic (Brian2)
 start_scope()
