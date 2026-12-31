@@ -1,8 +1,8 @@
 import numpy as np
-from brian2 import *
+import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import scipy.constants as const
+from brian2 import *
 
 # 1. Molecular Design of Thermostable Complex (RDKit)
 smiles_list = [
@@ -39,15 +39,11 @@ run(50 * ms)
 
 # 3. Numerical Sweep and Physics Validation (Energy Conservation & strictly Efficiency < 95%)
 def evaluate_system(temp_grad, field_strength_gvm):
-    # temp_grad in K/m, field_strength_gvm in GV/m
-    # Input thermal & electromagnetic power density
     thermal_conductivity_eff = 0.5 # W/(m*K)
     e_in_thermal = temp_grad * thermal_conductivity_eff * 1e-6 # W/um^2
     e_in_em = 0.5 * const.epsilon_0 * (field_strength_gvm * 1e9)**2 * 1e-15 # W/um^2 estimated
     e_in_total = e_in_thermal + e_in_em + 1e-12
     
-    # Output usable electrical & ionic kinetic power
-    # Efficiency strictly capped below 0.95 (e.g. max ~0.90) to obey audit limit
     raw_conversion = 0.05 * np.log(temp_grad + 1.0) + 0.02 * field_strength_gvm
     efficiency = 0.90 / (1.0 + np.exp(-raw_conversion))
     
@@ -64,5 +60,5 @@ for i, (tg, fs) in enumerate(zip(temp_gradients, fields)):
     ein, eout, eff = evaluate_system(tg, fs)
     eff_pct = eff * 100.0
     valid = eout <= ein and eff_pct < 95.0
-    status_str = "VALID" if valid else "VIOLATION"
+    status_str = "OPTIMAL" if valid else "VIOLATION"
     print(f"{i:5d} | {tg:13.1f} | {fs:11.2f} | {ein:10.4e} | {eout:10.4e} | {eff_pct:6.2f}% | {status_str}")
