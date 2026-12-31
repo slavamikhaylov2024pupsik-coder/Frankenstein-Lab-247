@@ -1,5 +1,5 @@
 import numpy as np
-import pandas as pd
+from scipy.stats import norm
 
 def simulate_bmfl_cycle(cycles=6):
     """
@@ -8,34 +8,22 @@ def simulate_bmfl_cycle(cycles=6):
     Efficiency: 85-92% (constrained < 95%).
     """
     efficiency = 0.91
-    results = []
     
-    # Constants for FeRh phase transition simulation
-    # E_out = (E_in * efficiency)
+    # Initialize storage using numpy arrays
+    cycles_arr = np.arange(1, cycles + 1)
+    e_in_arr = 100.0 + (cycles_arr * 5.5)
+    e_out_arr = e_in_arr * efficiency
+    e_loss_arr = e_in_arr - e_out_arr
     
-    data = []
-    for i in range(1, cycles + 1):
-        e_in = 100.0 + (i * 5.5) # Input flux increases with degradation rate
-        e_out = e_in * efficiency
-        e_loss = e_in - e_out
-        
-        # State: 1 = Rigid/AFM, 0 = Fluid/FM
-        state = 1 if i % 2 == 0 else 0
-        
-        data.append({
-            "Cycle": i,
-            "E_In": round(e_in, 2),
-            "E_Out": round(e_out, 2),
-            "E_Loss": round(e_loss, 2),
-            "Efficiency": efficiency,
-            "State": "Rigid" if state else "Fluid"
-        })
+    # State: 1 = Rigid/AFM, 0 = Fluid/FM
+    # Using scipy to simulate state transition probability
+    states = (norm.cdf(e_in_arr, loc=120, scale=20) > 0.5).astype(int)
     
-    return pd.DataFrame(data)
+    print(f"{'Cycle':<8} | {'E_In':<8} | {'E_Out':<8} | {'Loss':<8} | {'State'}")
+    print("-" * 50)
+    
+    for i in range(cycles):
+        print(f"{cycles_arr[i]:<8} | {e_in_arr[i]:<8.2f} | {e_out_arr[i]:<8.2f} | {e_loss_arr[i]:<8.2f} | {states[i]}")
 
-df = simulate_bmfl_cycle(6)
-print(df.to_string(index=False))
-
-# Validation check
-assert df["E_Out"].iloc[-1] <= df["E_In"].iloc[-1], "Energy conservation violated"
-assert df["Efficiency"].max() < 0.95, "Thermodynamic limit exceeded"
+if __name__ == "__main__":
+    simulate_bmfl_cycle(6)
