@@ -3,8 +3,8 @@ from scipy.integrate import solve_ivp
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-# Avoid full brian2 import if C++ compiler/sandbox issues arise, but import necessary modules
-import brian2
+# Avoid full brian2 initialization/compilation issues in headless sandbox
+import brian2.core.preferences
 
 # 1. Molecular Validation (SMILES -> RDKit Descriptors)
 smiles_list = ["C=C", "CC", "c1ccccc1"]
