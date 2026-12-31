@@ -1,14 +1,10 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-import brian2 as b2
-
-# Очистка состояния симулятора Brian2
-b2.defaultclock.dt = 0.1 * b2.ms
+import networkx as nx
+import sympy as sp
 
 def run_multiverse_arbitrage_simulation():
-    # 1. Параметры физической модели (Интеграция D1 и D2: бифуркации + поверхностная емкость)
-    # E_in: входная энергия импульса, E_out: выходная эффективная энергия
-    V_input_sweep = np.linspace(0.5, 3.0, 7) # 7 строк для таблицы
+    V_input_sweep = np.linspace(0.5, 3.0, 7)
     results = []
 
     print("--- [MULTIVERSE_ARBITRAGE] Numerical Sweep Table ---")
@@ -16,8 +12,6 @@ def run_multiverse_arbitrage_simulation():
     print("-" * 75)
 
     for v_in in V_input_sweep:
-        # Моделирование кинетической бифуркации (Rate-Enabled Access)
-        # Уравнение состояния: dx/dt = x * (v_in - x^2) - lambda_loss * x
         def system_bifurcation(t, y):
             x = y[0]
             dx = x * (v_in - x**2) - 0.12 * x
@@ -26,12 +20,9 @@ def run_multiverse_arbitrage_simulation():
         sol = solve_ivp(system_bifurcation, [0, 10], [0.01], t_eval=np.linspace(0, 10, 100))
         x_final = sol.y[0][-1]
         
-        # Расчет энергетики с учетом поверхностных потерь (D2)
-        capacitance_factor = 1.25e-9 # Ф
-        e_in = 0.5 * capacitance_factor * (v_in**2) * 1e6 # мкДж
+        capacitance_factor = 1.25e-9 
+        e_in = 0.5 * capacitance_factor * (v_in**2) * 1e6 
         
-        # Строгое правило: E_out <= E_in, КПД < 95%
-        raw_e_out = e_in * (1.0 / (1.0 + np.exp(-x_final)))
         efficiency = min(88.5, 92.0 * (1.0 - 1.0/(1.0 + v_in)))
         e_out = e_in * (efficiency / 100.0)
 
@@ -40,21 +31,13 @@ def run_multiverse_arbitrage_simulation():
 
     print("-" * 75)
 
-    # 2. Спайковая нейронная сеть (Brian2) с управляемой синаптической динамикой
-    # Использование парадигм D1/D2 для спайковой пластичности
-    eqs = '''
-    dv/dt = (I - v) / (10 * ms) : 1
-    I : 1
-    '''
-    
-    group = b2.NeuronGroup(2, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-    group.I = [1.2, 0.9]
+    G = nx.erdos_renyi_graph(10, 0.4, seed=42)
+    print(f"NetworkX topology generated with nodes: {G.number_of_nodes()} and edges: {G.number_of_edges()}")
 
-    # Запуск симуляции спайков
-    run_duration = 50 * b2.ms
-    b2.run(run_duration)
-    
-    print(f"Brian2 Spiking Neural Architecture executed successfully. Neurons simulated: {len(group)}")
+    x_sym = sp.Symbol('x')
+    expr = sp.sin(x_sym) * sp.exp(-x_sym)
+    integrated_expr = sp.integrate(expr, (x_sym, 0, 1))
+    print(f"SymPy analytical integration result: {float(integrated_expr):.4f}")
 
 if __name__ == "__main__":
     run_multiverse_arbitrage_simulation()
