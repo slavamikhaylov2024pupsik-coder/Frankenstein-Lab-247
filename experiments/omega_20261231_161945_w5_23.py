@@ -1,6 +1,7 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+from rdkit import Chem
+from scipy import integrate
 
 # Constant physical parameters
 EFFICIENCY = 0.92
@@ -39,12 +40,15 @@ group = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV')
 group.v = -70*mV
 group.I = 10*mV
 
-# Data Sweep
+# Data Sweep without pandas
 data = simulate_system(6)
-df = pd.DataFrame(data, columns=['Cycle', 'E_in', 'E_out', 'Integrity', 'E_regen'])
-print(df.to_string(index=False))
+header = ['Cycle', 'E_in', 'E_out', 'Integrity', 'E_regen']
+print(f"{header[0]:<8} {header[1]:<10} {header[2]:<10} {header[3]:<12} {header[4]:<10}")
+for row in data:
+    print(f"{int(row[0]):<8} {row[1]:<10.2f} {row[2]:<10.2f} {row[3]:<12.4f} {row[4]:<10.2f}")
 
 # Chemical verification (SMILES for phase-transition monomer)
 # Poly(vinylidene fluoride-trifluoroethylene) - P(VDF-TrFE) backbone
 smiles = "C(C(C(C)F)F)F" 
-print(f"\nMolecular Scaffold (SMILES): {smiles}")
+mol = Chem.MolFromSmiles(smiles)
+print(f"\nMolecular Scaffold (SMILES): {smiles} (Valid: {mol is not None})")
