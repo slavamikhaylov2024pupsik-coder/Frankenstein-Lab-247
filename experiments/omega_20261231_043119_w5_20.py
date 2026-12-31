@@ -1,7 +1,13 @@
+import os
+# Fix potential Brian2 OpenMP/C++ compilation environment issues in restricted containers
+os.environ['BRIAN_EXT_CODE_INIT'] = 'false'
+
 import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import start_scope, default_namespace, NeuronGroup, SpikeMonitor, run, ms
 
 # 1. Molecular Topology Validation (SMILES for targeted PFAS/Antibiotic breakdown catalyst)
