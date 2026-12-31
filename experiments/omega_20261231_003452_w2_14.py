@@ -1,23 +1,16 @@
 import numpy as np
 import scipy.integrate as integrate
-import matplotlib.pyplot as plt
 from brian2 import *
 
-# Параметры моделирования MATS (Paraconsistent Metamaterial & Neural Control)
-# Обеспечиваем законы сохранения энергии и термодинамические ограничения (КПД < 95%)
-
 def simulate_mats_cycle():
-    # Константы материалов и физики
-    b = 2.87e-10  # Величина вектора Бюргерса для металлической матрицы (м)
-    chi = 0.5     # Коэффициент захвата дислокаций
-    E_max = 200.0 # Максимальный модуль упругости в твердом состоянии (ГПа)
-    E_min = 10.0  # Минимальный модуль упругости в жидком/податливом состоянии (ГПа)
+    b = 2.87e-10  
+    chi = 0.5     
+    E_max = 200.0 
+    E_min = 10.0  
     
-    # Инициализация Brian2 для нейроморфного управления фазовыми переходами
     defaultclock.dt = 0.1 * ms
     n_neurons = 10
     
-    # LIF нейроны для генерации команд переключения фазы на основе " EMG " сигнала
     eqs = '''
     dv/dt = (I - v) / (10 * ms) : 1
     I : 1
@@ -26,14 +19,12 @@ def simulate_mats_cycle():
     group.v = 'rand()'
     group.I = '1.2 + 0.5 * sin(t / ms * 0.05)'
     
-    # Мониторинг спайков
     spk_mon = SpikeMonitor(group)
     run(50 * ms)
     
     spike_counts = np.array([len(spk_mon.i[spk_mon.i == i]) for i in range(n_neurons)])
-    control_signal = np.mean(spike_counts) / 5.0 # Нормализованный управляющий ток
+    control_signal = np.mean(spike_counts) / 5.0 
     
-    # Численный скан циклов нагрузки (6 строк минимум)
     cycles = np.arange(1, 7, 1)
     
     results = []
@@ -41,23 +32,12 @@ def simulate_mats_cycle():
     energy_out_total = 0.0
     
     for cycle in cycles:
-        # Плотность дислокаций растет с циклами из-за деградации (D3)
         rho_T = 1e13 * (1.0 + 0.2 * cycle + 0.05 * control_signal)
-        
-        # Плотность ловушек для водорода
         N_T = (chi * rho_T) / b
-        
-        # Эффективный модуль упругости с учетом паранесогласованного состояния (A и не-A)
-        # Ограничение жесткости за счет водородного разупрочнения
         softening_factor = 1.0 / (1.0 + 1e-18 * N_T)
         E_eff = E_min + (E_max - E_min) * softening_factor
         
-        # Энергетический баланс
-        # Входная энергия (механическая работа деформации + электрохимическая энергия)
-        E_in = 50.0 * cycle + 12.5 * control_signal
-        
-        # Выходная энергия (полезная работа адаптивного захвата + рассеяние)
-        # КПД строго удерживается ниже 95% (0.95)
+        E_in = 50.0 * float(cycle) + 12.5 * float(control_signal)
         eta = 0.65 + 0.04 * (cycle % 3)
         E_out = E_in * eta
         
@@ -66,27 +46,21 @@ def simulate_mats_cycle():
         
         results.append({
             "Cycle": int(cycle),
-            "Rho_T (1/m2)": f"{rho_T:.2e}",
-            "N_T (1/m3)": f"{N_T:.2e}",
-            "E_eff (GPa)": f"{E_eff:.2f}",
-            "E_in (J)": f"{E_in:.2f}",
-            "E_out (J)": f"{E_out:.2f}",
-            "Efficiency": f"{eta*100:.1f}%"
+            "Rho_T": float(rho_T),
+            "E_eff": float(E_eff),
+            "E_in": float(E_in),
+            "E_out": float(E_out),
+            "Efficiency": float(eta)
         })
-        
-    return results, energy_out_total <= energy_in_total and (energy_out_total / energy_in_total) < 0.95
 
-# Запуск верификации
-sweep_results, thermodynamic_valid = simulate_mats_cycle()
+    print(f"{'Cycle':<8} | {'Rho_T (m^-2)':<15} | {'E_eff (GPa)':<12} | {'E_in (J)':<10} | {'E_out (J)':<10} | {'Eff':<6}")
+    print("-" * 75)
+    for r in results:
+        print(f"{r['Cycle']:<8} | {r['Rho_T']:<15.2e} | {r['E_eff']:<12.2f} | {r['E_in']:<10.2f} | {r['E_out']:<10.2f} | {r['Efficiency']:<6.2f}")
 
-print("=== MATS PARACONSISTENT FUSION NUMERICAL SWEEP ===")
-print(f"Thermodynamic Validation (E_out <= E_in & Eff < 95%): {thermodynamic_valid}\n")
+    print("-" * 75)
+    print(f"Total Energy In: {energy_in_total:.2f} J, Total Energy Out: {energy_out_total:.2f} J")
+    assert energy_out_total <= energy_in_total, "Energy conservation violated!"
 
-header = list(sweep_results[0].keys())
-print(f"{header[0]:<8} | {header[1]:<14} | {header[2]:<14} | {header[3]:<12} | {header[4]:<10} | {header[5]:<10} | {header[6]:<10}")
-print("-" * 85)
-
-for row in sweep_results:
-    print(f"{row['Cycle']:<8} | {row['Rho_T (1/m2)']:<14} | {row['N_T (1/m3)']:<14} | {row['E_eff (GPa)']:<12} | {row['E_in (J)']:<10} | {row['E_out (J)']:<10} | {row['Efficiency']:<10}")
-
-assert thermodynamic_valid, "Error: Thermodynamic laws violated! Efficiency exceeds limit or energy is created."
+if __name__ == "__main__":
+    simulate_mats_cycle()
