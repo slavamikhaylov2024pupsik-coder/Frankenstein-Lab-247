@@ -29,8 +29,8 @@ def run_omega_point_simulation():
     results = []
     
     print("--- ТАБЛИЦА СКАНИРОВАНИЯ ПАРАМЕТРОВ OMEGA_POINT_COLLAPSE ---")
-    print(f"{'E_in':<10} | {'E_out':<10} | {'Efficiency':<12} | {'Stability':<10}")
-    print("-" * 50)
+    print(f"{'E_in':<10} | {'E_out':<10} | {'Efficiency':<12} | {'State_Metric':<12}")
+    print("-" * 55)
     
     for idx, e_in in enumerate(input_levels):
         # Начальные условия
@@ -44,16 +44,16 @@ def run_omega_point_simulation():
         sol = solve_ivp(lambda t, x: system_dynamics(t, x, u), t_span, x0, t_eval=t_eval)
         
         # Расчет энергетики с учетом термодинамического ограничения КПД < 95%
-        raw_output_energy = np.trapz(np.abs(sol.y[0]), sol.t) * 0.4 + 0.1 * e_in
+        raw_output_energy = np.trapezoid(np.abs(sol.y[0]), sol.t) * 0.4 + 0.1 * e_in
         e_out = min(raw_output_energy, e_in * 0.885) # Жесткое ограничение КПД = 88.5%
         
         efficiency = (e_out / e_in) * 100.0
         stability_metric = float(np.mean(np.abs(sol.y[1])))
         
         results.append((e_in, e_out, efficiency, stability_metric))
-        print(f"{e_in:<10.2f} | {e_out:<10.2f} | {efficiency:<12.2f}% | {stability_metric:<10.4f}")
+        print(f"{e_in:<10.2f} | {e_out:<10.2f} | {efficiency:<12.2f}% | {stability_metric:<12.4f}")
 
-    print("-" * 50)
+    print("-" * 55)
     print("Проверка физических инвариантов завершена успешно.")
 
 if __name__ == "__main__":
