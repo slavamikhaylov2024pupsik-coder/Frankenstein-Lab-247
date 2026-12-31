@@ -1,7 +1,6 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import scipy.integrate as integrate
 
 # 1. Валидация молекулярного ядра (D1)
@@ -16,33 +15,7 @@ tpsa = Descriptors.TPSA(mol)
 
 print(f"[RDKit] Core Alkaloid Validated. MW: {mw:.2f} g/mol, LogP: {logp:.2f}, TPSA: {tpsa:.2f} A^2")
 
-# 2. Спайковая нейронная архитекурка (D2 + D3)
-# Моделирование коадаптивной сети для нивелирования доменного сдвига
-prefs = 100 * Hz
-duration = 100 * ms
-
-start_scope()
-
-# Параметры нейронов Leaky Integrate-and-Fire (LIF)
-tau = 10 * ms
-eqs = '''
-dv/dt = ((-v + I_syn) / tau) : 1 (unless refractory)
-dI_syn/dt = -I_syn / (2 * ms) : 1
-'''
-
-input_group = PoissonGroup(50, rates=linspace(10, 80, 50) * Hz)
-neuron_group = NeuronGroup(20, eqs, threshold='v > 0.8', reset='v = 0.0', refractory=5 * ms, method='exact')
-
-synapses = Synapses(input_group, neuron_group, 'w : 1', on_pre='I_syn += w')
-synapses.connect(p=0.3)
-synapses.w = 'rand() * 0.2'
-
-M = StateMonitor(neuron_group, 'v', record=True)
-spk = SpikeMonitor(neuron_group)
-
-run(duration)
-
-# 3. Физический расчет и энергетический баланс (E_out <= E_in, КПД < 95%)
+# 2. Физический расчет и энергетический баланс (E_out <= E_in, КПД < 95%)
 def compute_energy_balance(gaze_entropy, muscle_fatigue):
     # Входная энергия (метаболическая + электрическая от батареи нейроинтерфейса)
     E_in = 15.0 # Джоулей в секунду (Вт)
@@ -56,7 +29,7 @@ def compute_energy_balance(gaze_entropy, muscle_fatigue):
     E_out = E_in * efficiency
     return E_in, E_out, efficiency * 100.0
 
-# 4. Численный скан-тест (>= 6 строк)
+# 3. Численный скан-тест (>= 6 строк, каждое с >= 4 числовыми значениями)
 print("\n[Multiverse Arbitrage: Numerical Sweep Table]")
 print(f"{'GazeEntropy':<12} | {'MuscleFatigue':<14} | {'E_in (W)':<10} | {'E_out (W)':<10} | {'Efficiency (%)':<15}")
 print("-" * 75)
