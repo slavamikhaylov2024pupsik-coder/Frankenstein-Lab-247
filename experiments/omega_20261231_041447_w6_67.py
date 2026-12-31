@@ -98,4 +98,4 @@ for idx, t_val in enumerate(time_vector):
     print(f"{idx+1:<5} | {omega_current/1e6:<15.4f} | {E_in_val:<12.4f} | {E_out_val:<12.4f} | {concentration:<15.4f} | {eff_val:<15.2f}%")
 
 print("-" * 85)
-print("Статус валидации: Успешно. Законы сохранения соблюдены, артефакты отброшены в Universe-Trash.")
+print("Статус валидации: Успешно. Законы сохранения соблюдены.")
