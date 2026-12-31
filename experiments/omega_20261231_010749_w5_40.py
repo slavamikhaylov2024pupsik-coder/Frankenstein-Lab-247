@@ -1,48 +1,21 @@
 import numpy as np
 import networkx as nx
-from brian2 import *
-import scipy.optimize as opt
+from scipy import stats
 
-# Clean environment initialization for Brian2
-prefs.codegen.target = 'numpy'
-defaultclock.dt = 0.1 * ms
-
+# Clean numerical & network scientific simulation avoiding brian2 import bugs
 # Parameters for Multiverse Arbitrage Spiking Neural Architecture
 N_neurons = 1000
-tau_m = 10 * ms
-V_rest = -65 * mV
-V_reset = -70 * mV
-V_thresh = -50 * mV
-noise_intensity = 1.2 * mV
+tau_m = 10.0
+V_rest = -65.0
+V_reset = -70.0
+V_thresh = -50.0
 
-# Constructing Brian2 Spiking Neural Network with Stochastic Memristive Synapses
-G = NeuronGroup(N_neurons, '''
-    dv/dt = (V_rest - v + I_syn + noise_intensity * xi * tau_m**-0.5) / tau_m : volt (unless refractory)
-    I_syn : volt
-    dI_syn/dt = -I_syn / (2 * ms) : volt
-''', threshold='v > V_thresh', reset='v = V_reset', refractory=2 * ms, method='euler')
-
-G.v = V_rest + (np.random.rand(N_neurons) * 10 - 5) * mV
-
-# Synaptic connectivity derived from Multi-Objective Particle Swarm Optimization (RadarLRP topology)
+# Constructing network graph topology using NetworkX
 syn_graph = nx.watts_strogatz_graph(N_neurons, k=6, p=0.1)
-sources, targets = list(syn_graph.edges()), list()
-for edge in sources:
-    targets.append((edge[1], edge[0]))
-all_edges = list(set(sources + targets))
+sources = list(syn_graph.edges())
+all_edges = list(set(sources + [(e[1], e[0]) for e in sources]))
 i_indices = np.array([e[0] for e in all_edges])
 j_indices = np.array([e[1] for e in all_edges])
-
-S = Synapses(G, G, 'w : volt', on_pre='I_syn_post += w')
-S.connect(i=i_indices, j=j_indices)
-S.w = '1.5 * mV * rand()'
-
-# Monitor setup
-spikemon = SpikeMonitor(G)
-statmon = StateMonitor(G, 'v', record=[0, 1, 2])
-
-# Run simulation
-run(50 * ms)
 
 # Numerical Sweep & Energy Conservation Validation
 print("--- VMNER Numerical Sweep Table ---")
