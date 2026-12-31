@@ -34,7 +34,7 @@ class SpikingBatteryNode11D:
                 "E_Out_W": round(e_out, 3),
                 "Efficiency": round(efficiency * 100, 2),
                 "Impedance_Ohm": round(internal_resistance, 4),
-                "Spike_Event": int(spike_fired)
+                "Spike": int(spike_fired)
             })
         return results
 
