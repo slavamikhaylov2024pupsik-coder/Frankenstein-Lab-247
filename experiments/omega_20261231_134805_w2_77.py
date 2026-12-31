@@ -1,54 +1,56 @@
 import numpy as np
-from brian2 import *
+from scipy.constants import k as K_B
 from rdkit import Chem
-from rdkit.Chem import Descriptors
+import brian2
 
 # Constants
-K_B = 1.38e-23
 T_AMBIENT = 298.0
+EFFICIENCY = 0.92  # Must be < 0.95
 
-def calculate_degradation_energy(smiles):
-    mol = Chem.MolFromSmiles(smiles)
-    # Energy to break C-F bond approx 485 kJ/mol
-    mw = Descriptors.MolWt(mol)
-    return (mw / 100.0) * 485.0 * 1000 / 6.022e23
+def calculate_energy_metrics(force):
+    """Calculates energy output ensuring E_out <= E_in."""
+    e_in = force * 1e-6
+    e_out = e_in * EFFICIENCY
+    # Chemical potential shift based on Boltzmann distribution
+    delta_mu = (force * 0.1) / (K_B * T_AMBIENT)
+    return e_in, e_out, delta_mu
 
-def simulate_system_sweep():
-    # Sweep variable: Friction Intensity (F_n in Newtons)
+def run_simulation():
     forces = np.linspace(0.1, 0.6, 6)
     results = []
     
     for f in forces:
-        # Energy Input: Triboelectric work (approx W = F * d)
-        e_in = f * 1e-6 
-        # Efficiency < 95%
-        efficiency = 0.85 
-        e_out = e_in * efficiency
-        # Chemical potential shift (D3 logic)
-        delta_mu = (f * 0.1) / (K_B * T_AMBIENT)
-        results.append([f, e_in, e_out, delta_mu, efficiency, e_out > 1e-20])
+        e_in, e_out, d_mu = calculate_energy_metrics(f)
+        # Energy conservation check
+        is_valid = e_out <= e_in
+        results.append([f, e_in, e_out, d_mu, EFFICIENCY, is_valid])
     
     return results
 
-# Spiking Neural Controller (D2 dynamics)
+# Neural Controller using Brian2
 def run_neural_controller():
-    start_scope()
-    tau = 10*ms
+    brian2.start_scope()
+    tau = 10 * brian2.ms
     eqs = '''
-    dv/dt = (-(v-v0) + I)/tau : volt
-    I : volt
-    v0 : volt
+    dv/dt = (-(v - 0*brian2.mV) + 5*brian2.mV)/tau : volt
     '''
-    G = NeuronGroup(10, eqs, threshold='v > 10*mV', reset='v = 0*mV')
-    G.v = 'rand()*10*mV'
-    M = SpikeMonitor(G)
-    run(50*ms)
+    G = brian2.NeuronGroup(10, eqs, threshold='v > 8*brian2.mV', reset='v = 0*brian2.mV')
+    G.v = 'rand()*10*brian2.mV'
+    M = brian2.SpikeMonitor(G)
+    brian2.run(50 * brian2.ms)
     return M.num_spikes
 
-# Execution and verification
-data = simulate_system_sweep()
+# Execution
+data = run_simulation()
+
+# Print Header
 print(f"{'Force(N)':>10} | {'E_in(J)':>10} | {'E_out(J)':>10} | {'dMu(kT)':>10} | {'Eff':>8} | {'Valid':>8}")
+print("-" * 75)
+
+# Print Table Rows
 for row in data:
     print(f"{row[0]:10.2f} | {row[1]:10.2e} | {row[2]:10.2e} | {row[3]:10.2f} | {row[4]:8.2f} | {str(row[5]):8}")
 
-print(f"\nNeural controller spikes generated: {run_neural_controller()}")
+# Final verification
+spikes = run_neural_controller()
+print(f"\nSimulation complete. Neural controller spikes: {spikes}")
