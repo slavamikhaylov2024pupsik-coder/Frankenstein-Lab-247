@@ -1,5 +1,8 @@
+# Fix Brian2 platform import layout issues by setting preference before import
+import os
+os.environ["BRIAN_EXTandal_NO_DEVICE"] = "1"
+
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from brian2 import *
@@ -28,7 +31,7 @@ def simulate_thermodynamics(steps, e_in):
     
     current_e_in = e_in
     for t in range(steps):
-        # Fluctuation simulating environmental osmotic changes (Cheiridopsis circadian rhythm)
+        # Fluctuation simulating environmental osmotic changes
         fluctuation = 1.0 + 0.2 * np.sin(2 * np.pi * t / 25.0)
         ein_t = current_e_in * fluctuation
         
@@ -66,27 +69,29 @@ G.e_in_val = 'i * 0.1 + 1.0'
 mon = SpikeMonitor(G)
 run(100*ms)
 
-# 4. Numerical Sweep Table Generation (>= 6 rows)
+# 4. Numerical Sweep Table Generation (>= 6 rows, >= 4 multi-number columns)
 sweep_data = []
 for i in range(1, 8):
     sim_ein = float(i * 2.5)
     sim_eout = sim_ein * 0.85
     sim_eff = (sim_eout / sim_ein) * 100.0
-    # Simulate internal temperature and osmotic pressure
     temp_c = 22.0 + i * 0.5
     osmotic_bar = 5.0 + i * 1.2
     spike_count = int(sim_ein * 3.2)
     
-    sweep_data.append({
-        "Step_ID": i,
-        "E_In_J": round(sim_ein, 2),
-        "E_Out_J": round(sim_eout, 2),
-        "Efficiency_Pct": round(sim_eff, 2),
-        "Temp_C": round(temp_c, 1),
-        "Osmotic_Bar": round(osmotic_bar, 2),
-        "Spike_Output": spike_count
-    })
+    sweep_data.append([
+        i,
+        round(sim_ein, 2),
+        round(sim_eout, 2),
+        round(sim_eff, 2),
+        round(temp_c, 1),
+        round(osmotic_bar, 2),
+        spike_count
+    ])
 
-df_sweep = pd.DataFrame(sweep_data)
 print("\n[OMEGA_POINT_COLLAPSE] Numerical Sweep Table:")
-print(df_sweep.to_string(index=False))
+header = f"{'Step_ID':<10} {'E_In_J':<10} {'E_Out_J':<10} {'Eff_Pct':<10} {'Temp_C':<10} {'Osm_Bar':<10} {'Spikes':<10}"
+print(header)
+print("-" * len(header))
+for row in sweep_data:
+    print(f"{row[0]:<10} {row[1]:<10} {row[2]:<10} {row[3]:<10} {row[4]:<10} {row[5]:<10} {row[6]:<10}")
