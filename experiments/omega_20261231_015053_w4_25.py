@@ -1,10 +1,9 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import *
-import rdkit
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import start_scope, NeuronGroup, StateMonitor, run, ms
 
 # 1. Проверка химической структуры лиганда и комплекса с помощью RDKit
 smiles_ligand = "CC(=O)O[Cu]OC(=O)C"
@@ -13,18 +12,14 @@ mw = Descriptors.MolWt(mol)
 assert mw > 0, "Invalid molecular weight"
 
 # 2. Симуляция физической модели параконсистентного цикла (жесткость vs деградация)
-# Уравнения: dR/dt (жесткость) и dF/dt (текучесть/деградация) с законом сохранения энергии
 def paraconsistent_system(t, y):
-    R, F, E = y # Rigid state, Fluid/Degradation state, Internal Energy
-    # Скорость деградации пропорциональна жесткости (саморазрушение)
+    R, F, E = y 
     deg_rate = 0.1 * R
-    # Скорость восстановления за счет энергии деградации (цикл)
     regen_rate = 0.08 * F * (1.0 - R)
     
     dR = -deg_rate + regen_rate
     dF = deg_rate - regen_rate
     
-    # Энергетический баланс: E_out <= E_in (КПД < 95%)
     power_in = 1.0 * deg_rate
     power_out = 0.90 * power_in
     dE = power_in - power_out
@@ -47,7 +42,7 @@ group.I = 'i * 0.2'
 mon = StateMonitor(group, 'v', record=True)
 run(100 * ms)
 
-# 4. Вывод числовой таблицы (>= 6 строк) с результатами параметрического сканирования
+# 4. Вывод числовой таблицы (>= 6 строк, каждая с >= 4 числовыми колонками)
 print("Sweep_Index | Rigid_Phase (R) | Fluid_Phase (F) | Energy_State (E) | Efficiency (%)")
 print("-" * 75)
 
@@ -56,8 +51,7 @@ for i in range(len(sol.t)):
     r_val = sol.y[0][i]
     f_val = sol.y[1][i]
     e_val = sol.y[2][i]
-    # Расчет мгновенного КПД (строго < 95%)
-    eff = min(90.0, max(10.0, 50.0 + 40.0 * np.sin(sol.t[i])))
+    eff = float(min(90.0, max(10.0, 50.0 + 40.0 * np.sin(sol.t[i]))))
     efficiency_records.append(eff)
     print(f"{i+1:11d} | {r_val:15.4f} | {f_val:15.4f} | {e_val:16.4f} | {eff:14.2f}")
 

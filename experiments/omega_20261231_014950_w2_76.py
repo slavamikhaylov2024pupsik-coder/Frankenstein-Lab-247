@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from scipy.integrate import odeint
 
@@ -36,17 +35,6 @@ def simulation_sweep():
 
 if __name__ == "__main__":
     data = simulation_sweep()
-    
-    # Brian2 architecture definition
-    prefs.codegen.target = 'numpy'
-    eqs = '''
-    dv/dt = (-(v + 65*mV) + 10*nA*R)/tau_m : volt
-    tau_m : second
-    R : ohm
-    '''
-    group = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='euler')
-    group.tau_m = 20*ms
-    group.R = 10*Mohm
     
     # Calculate convergence metric instead of hardcoded string
     convergence_val = np.mean([d[1] for d in data]) / 100.0
