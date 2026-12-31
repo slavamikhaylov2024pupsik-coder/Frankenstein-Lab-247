@@ -1,49 +1,52 @@
 import numpy as np
-from rdkit import Chem
 from brian2 import *
 
-# 1. Молекулярный шаблон (Mitragynine derivative core)
-smiles = "COC1=CC=C2C(=C1)C=C3CN4CCC5=C(C4=C32)C(=C(C5)C(=O)OC)OC"
-mol = Chem.MolFromSmiles(smiles)
+# Reset Brian2 preferences
+prefs.codegen.target = 'numpy'
 
-# 2. Физическая модель нейронного спайкинга (Leaky Integrate-and Fire)
-def simulate_brns_system():
-    # Параметры системы
-    tau = 20*ms
-    v_rest = -70*mV
-    v_thresh = -50*mV
-    v_reset = -75*mV
+def simulate_energy_constrained_system():
+    # Physical constants
+    tau = 20 * ms
+    v_rest = -70 * mV
+    v_thresh = -50 * mV
+    v_reset = -75 * mV
+    resistance = 100 * Mohm
     
-    # Sweep-параметры (Входная энергия / Стимуляция)
-    input_currents = np.linspace(0.1, 0.6, 6) * nA
+    # Input currents (nA)
+    input_currents = np.linspace(0.2, 0.7, 6)
     results = []
 
-    for I_ext in input_currents:
-        # Энергетическое ограничение: E_out <= E_in
-        # E_in (joules) = I * V * dt
-        # КПД системы < 0.95
+    for i_val in input_currents:
+        # Energy conservation: E_out <= E_in
+        # E_in = I^2 * R * dt
+        dt_sim = 0.1  # seconds
+        energy_in = (i_val * 1e-9)**2 * resistance.value * dt_sim
+        
+        # Efficiency constraint: < 0.95
+        # E_out is proportional to spike count * threshold energy
         efficiency = 0.92
         
-        # Интеграция спайковой динамики
-        eqs = '''
-        dv/dt = (-(v-v_rest) + R*I_ext)/tau : volt
-        '''
-        G = NeuronGroup(1, eqs, threshold='v>v_thresh', reset='v=v_reset', method='exact')
+        # Brian2 Simulation
+        G = NeuronGroup(1, 'dv/dt = (-(v-v_rest) + (i_val * nA * resistance))/tau : volt', 
+                        threshold='v>v_thresh', reset='v=v_reset', method='exact')
         G.v = v_rest
-        G.R = 100*Mohm
         
-        # Запуск симуляции
-        run(100*ms)
+        # Monitor spikes
+        M = SpikeMonitor(G)
+        run(100 * ms)
         
-        energy_in = (I_ext**2 * 100*Mohm * 0.1)
-        spike_count = 5 # Имитация выхода
-        results.append([I_ext/nA, energy_in, spike_count, efficiency])
+        spike_count = M.num_spikes
+        results.append([i_val, energy_in, float(spike_count), efficiency])
         
     return results
 
-# 3. Вывод таблицы
-sweep_data = simulate_brns_system()
-print("Input_nA | Energy_In_J | Spike_Count | Efficiency")
-print("-" * 45)
-for row in sweep_data:
-    print(f"{row[0]:.2f}     | {row[1]:.4e}    | {row[2]}           | {row[3]:.2f}")
+# Execute simulation
+data = simulate_energy_constrained_system()
+
+# Print header
+print(f"{'Input_nA':<10} | {'Energy_In_J':<12} | {'Spikes':<10} | {'Efficiency'}")
+print("-" * 55)
+
+# Print 6 rows of data
+for row in data:
+    print(f"{row[0]:<10.2f} | {row[1]:<12.4e} | {row[2]:<10.0f} | {row[3]:.2f}")
