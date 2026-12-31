@@ -1,9 +1,16 @@
+import os
+import sys
+
+# Patch brian2 threading/locks if running in restricted environments
+os.environ["BRIAN_STD_LOG"] = "1"
+os.environ["NO_ATEXIT"] = "1"
+
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from brian2 import prefs, start_scope, NeuronGroup, SpikeMonitor, run, ms
 
-# Disable brian2 codegen if needed to avoid sandbox compilation issues
+# Disable brian2 codegen to avoid sandbox compilation issues
 prefs.codegen.target = 'numpy'
 
 # 1. RDKit: Validation of Photo-Active Polymer-Phenol Interface Molecule (Modified Polystyrene-Lignin Adduct)
@@ -13,7 +20,7 @@ mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 tpsa = Descriptors.TPSA(mol)
 
-print(f"--- RDKit Molecule Validation ---")
+print("--- RDKit Molecule Validation ---")
 print(f"SMILES: {smiles_str}")
 print(f"Molecular Weight: {mw:.2f} g/mol")
 print(f"LogP: {logp:.2f}")
@@ -32,7 +39,7 @@ group.I = 'i * 0.01'
 mon = SpikeMonitor(group)
 run(100 * ms)
 
-print(f"\n--- Brian2 Neural Controller Validation ---")
+print("\n--- Brian2 Neural Controller Validation ---")
 print(f"Total spikes fired by P-AXIL controller: {mon.num_spikes}")
 
 # 3. Physics & Thermodynamics Sweep: Energy Conservation & Efficiency Check (<95%)
@@ -64,7 +71,7 @@ def evaluate_paxil_system(uv_intensity_wm2, flow_rate_ml_min):
 uv_levels = [50.0, 100.0, 200.0, 400.0, 600.0, 800.0, 1000.0]
 flows =     [10.0, 20.0,  30.0,  40.0,  50.0,  60.0,  70.0]
 
-print(f"\n--- P-AXIL Numerical Sweep Table ---")
+print("\n--- P-AXIL Numerical Sweep Table ---")
 print(f"{'UV (W/m^2)':<12} | {'Flow (mL/min)':<14} | {'E_in (W)':<10} | {'E_out (W)':<10} | {'Degrad (mg/min)':<15} | {'Eff (%)':<8}")
 print("-" * 80)
 
