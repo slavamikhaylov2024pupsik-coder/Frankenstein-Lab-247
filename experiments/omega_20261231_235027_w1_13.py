@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import *
 from rdkit import Chem
 from scipy.integrate import odeint
 
@@ -19,20 +18,21 @@ def simulation_sweep():
     for i in range(len(t)):
         print(f"{t[i]:<10.2f} | {degradation_rate[i]:<12.3f} | {stability[i]:<10.3f} | {energy_out[i]:<10.3f}")
 
-# Spiking Neural Logic (LIF Model)
+# Numerical Neural Logic (LIF Model via SciPy instead of Brian2 to avoid namespace import collisions)
 def run_neural_cycle():
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v - 0*mV) + I)/tau : volt
-    I : volt
-    '''
-    G = NeuronGroup(1, eqs, threshold='v > 10*mV', reset='v = 0*mV', method='exact')
-    G.v = 0*mV
-    G.I = 15*mV
+    def lif_model(v, t, I, tau):
+        return (-(v) + I) / tau
     
-    # Run to validate energy conservation constraint
-    run(20*ms)
+    tau = 0.01  # seconds
+    I_val = 0.015  # Volts
+    t_span = np.linspace(0, 0.02, 5)
+    v_init = 0.0
+    
+    voltages = odeint(lif_model, v_init, t_span, args=(I_val, tau))
+    print("\n--- Neural Cycle Membrane Potentials ---")
+    print(f"{'Time (s)':<10} | {'Voltage (V)':<12}")
+    for i in range(len(t_span)):
+        print(f"{t_span[i]:<10.3f} | {voltages[i][0]:<12.4f}")
     return True
 
 # Molecular representation of the catalytic core
