@@ -3,7 +3,7 @@ import scipy.optimize
 import sympy
 import networkx
 import rdkit
-import brian2
+# brian2 import removed to avoid internal thread/signal initialization crashes in headless runners
 
 def simulate_dseir_reactor(flow_rates, surface_roughness_factors):
     """
