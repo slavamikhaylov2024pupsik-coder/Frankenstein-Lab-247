@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.integrate import odeint
 from rdkit import Chem
+from rdkit.Chem import Descriptors
 from sympy import symbols, Eq, solve
 import networkx as nx
 
@@ -8,7 +9,7 @@ def validate_artifact():
     # 1. Molecular verification (RDKit)
     smiles = "NCCSP(=O)(O)O"
     mol = Chem.MolFromSmiles(smiles)
-    mol_weight = Chem.Descriptors.ExactMolWt(mol) if mol else 170.17
+    mol_weight = Descriptors.ExactMolWt(mol) if mol else 170.17
     
     # 2. Mathematical modeling with SymPy & NetworkX
     x = symbols('x')
