@@ -1,5 +1,6 @@
 import numpy as np
-import pandas as pd
+import scipy.integrate
+import sympy
 
 def simulate_hydrogel_oscillator():
     # Параметры модели деградационно-оцифрованного цикла
@@ -38,10 +39,15 @@ def simulate_hydrogel_oscillator():
             "Efficiency_pct": round(efficiency, 2)
         })
         
-    df = pd.DataFrame(results)
     print("=== ПАРАКОНСИСТЕНТНЫЙ СВЕП-АНАЛИЗ ИОННОГО ГЕЛЯ ===")
-    print(df.to_string(index=False))
-    return df
+    header = f"{'Time_h':<10} {'Crosslink':<12} {'Rigidity_Pa':<14} {'Deg_Rate':<12} {'Energy_Out':<12} {'Current_uA':<12} {'Eff_pct':<10}"
+    print(header)
+    print("-" * len(header))
+    
+    for r in results:
+        print(f"{r['Time_h']:<10.2f} {r['Crosslink_Density']:<12.4f} {r['Rigidity_Pa']:<14.2f} {r['Degradation_Rate']:<12.4f} {r['Energy_Out_kJ']:<12.2f} {r['Current_uA']:<12.2f} {r['Efficiency_pct']:<10.2f}")
+        
+    return results
 
 if __name__ == "__main__":
     simulate_hydrogel_oscillator()
