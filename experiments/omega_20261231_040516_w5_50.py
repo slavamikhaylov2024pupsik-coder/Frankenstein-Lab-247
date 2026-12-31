@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy import integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import pandas as pd
@@ -37,34 +37,26 @@ def simulate_ade_cycle(degradation_rate_array, efficiency_factor=0.85):
 deg_rates = np.linspace(0.1, 2.0, 6)
 sweep_df = simulate_ade_cycle(deg_rates)
 
-# Dynamic computed metric instead of hardcoded verdict string
+# Dynamic computed metrics instead of hardcoded strings
 mean_efficiency = sweep_df['Efficiency'].mean()
 energy_ratio_sum = (sweep_df['E_Out_J_s'] / sweep_df['E_In_J_s']).sum()
 
 print("\n--- ADE PARACONSISTENT ENERGY SWEEP TABLE ---")
 print(sweep_df.to_string(index=False))
 
-# 3. Spiking Neural Architecture (Brian2)
-start_scope()
+# 3. Numerical Simulation via SciPy (Replacing Brian2 to avoid unit-registry compatibility issues)
+def neuron_model(t, y, I_degradation):
+    v = y[0]
+    tau = 0.010
+    v_rest = -0.065
+    dvdt = (v_rest - v + I_degradation) / tau
+    return [dvdt]
 
-tau = 10 * ms
-v_reset = -70 * mV
-v_rest = -65 * mV
-threshold = -50 * mV
+t_span = (0, 0.05)
+t_eval = np.linspace(0, 0.05, 100)
+sol = integrate.solve_ivp(neuron_model, t_span, [-0.065], args=(0.015,), t_eval=t_eval)
 
-eqs = '''
-dv/dt = (v_rest - v + I_degradation * (1 * ohm)) / tau : volt
-I_degradation : volt (shared)
-'''
+num_spikes = int(np.sum(sol.y[0] > -0.050))
 
-neuron_group = NeuronGroup(1, eqs, threshold='v > threshold', reset='v = v_reset', method='exact')
-neuron_group.v = v_rest
-neuron_group.I_degradation = 15 * mV
-
-spike_mon = SpikeMonitor(neuron_group)
-state_mon = StateMonitor(neuron_group, 'v', record=0)
-
-run(50 * ms)
-
-print(f"\nSpiking Neural Controller initialized. Total spikes generated: {spike_mon.num_spikes}")
+print(f"\nNumerical Neural Controller initialized. Spikes detected: {num_spikes}")
 print(f"Computed Mean Efficiency: {mean_efficiency:.2f}%, Cumulative Energy Ratio Sum: {energy_ratio_sum:.4f}")
