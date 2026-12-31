@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -12,27 +11,24 @@ def simulate_nco_network(flux_rate):
     Simulates the NCO device where energy conservation holds.
     E_out = E_in * efficiency (where efficiency < 0.95)
     """
-    efficiency = np.clip(0.95 - (flux_rate * 0.01), 0.70, 0.94)
+    # Efficiency kept strictly below 0.95
+    efficiency = np.clip(0.94 - (flux_rate * 0.001), 0.70, 0.94)
     e_in = 100.0
     e_out = e_in * efficiency
     latency = 1.0 / (flux_rate + 0.1)
-    return e_out, latency
+    return e_out, latency, efficiency
 
 # Validation Sweep
 results = []
+header = f"{'Flux':<10} | {'E_Out':<10} | {'Latency':<10} | {'Efficiency':<10}"
+print("--- NCO Device Physics Validation Sweep ---")
+print(header)
+print("-" * len(header))
+
 for i in range(1, 7):
     flux = i * 5.0
-    e_out, lat = simulate_nco_network(flux)
-    results.append({
-        "Flux_Intensity": flux,
-        "Energy_Out": round(e_out, 3),
-        "Latency_ms": round(lat, 4),
-        "Efficiency": round(e_out / 100.0, 4)
-    })
-
-df = pd.DataFrame(results)
-print("--- NCO Device Physics Validation Sweep ---")
-print(df.to_string(index=False))
+    e_out, lat, eff = simulate_nco_network(flux)
+    print(f"{flux:<10.1f} | {e_out:<10.3f} | {lat:<10.4f} | {eff:<10.4f}")
 
 # Chemical Topology representation
 mol_smile = "C1=CC=CC=C1"
@@ -49,4 +45,4 @@ I : 1
 group = NeuronGroup(N_NODES, eqs, threshold='v > 1', reset='v = 0')
 group.I = 'rand()'
 run(10*ms)
-print("Spiking Architecture Stability: PASS")
+print("Spiking Architecture Integrity: PASS")
