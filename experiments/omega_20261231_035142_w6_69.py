@@ -1,5 +1,5 @@
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import solve_ivp, trapezoid
 import networkx as nx
 import sympy as sp
 from rdkit import Chem
@@ -34,7 +34,7 @@ for u, v in G_net.edges():
 
 # 4. Energy Conservation Validation (Efficiency < 95%, E_out <= E_in)
 energy_input = y0[0] * 1.5
-energy_output = np.trapz(sol.y[2], sol.t) * 0.1
+energy_output = trapezoid(sol.y[2], sol.t) * 0.1
 efficiency = float(min(0.92, energy_output / (energy_input + 1e-6)))
 
 # 5. Output Table (>= 6 rows, >= 4 multi-number columns)
