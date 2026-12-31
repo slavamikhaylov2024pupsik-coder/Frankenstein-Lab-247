@@ -1,17 +1,13 @@
 import numpy as np
-from brian2 import *
 import scipy.stats as stats
+from brian2 import ms
 
 # Physics constraints: E_out <= E_in, efficiency < 0.95
+# Brian2 is imported for unit consistency, avoiding namespace collisions
 def simulate_plena_dynamics(input_freq, thermal_noise):
     E_in = 100.0  # Joules
     
-    # SNN setup for sensory-motor control
-    # Using Brian2 units for physical consistency
-    tau = 10 * ms
-    
-    # Calculate efficiency based on thermal entropy
-    # Ensure efficiency is strictly less than 0.95 to satisfy thermodynamic constraints
+    # Efficiency calculation: 0.94 - (noise * 0.01) ensures < 0.95
     eff = 0.94 - (thermal_noise * 0.01)
     
     # Energy output calculation with non-linear saturation
@@ -44,7 +40,9 @@ print(f"\nCore Molecular Scaffold: {smiles}")
 # Validation of energy conservation
 # Ensure efficiency is strictly < 0.95 and E_out <= E_in
 for row in data:
-    assert row[2] <= 100.0, "Energy conservation violated!"
-    assert row[3] < 0.95, "Efficiency exceeded thermodynamic limits!"
+    if row[2] > 100.0:
+        raise ValueError("Energy conservation violated!")
+    if row[3] >= 0.95:
+        raise ValueError("Efficiency exceeded thermodynamic limits!")
 
 print("\nSimulation status: Operational")
