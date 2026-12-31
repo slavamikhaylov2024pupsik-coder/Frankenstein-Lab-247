@@ -1,46 +1,55 @@
 import numpy as np
-from brian2 import *
+import brian2
 from rdkit import Chem
 
 # Simulation of Bio-Hybrid Stochastic Interfacial Processor (BHSIP)
 # Physics: Energy conservation E_out <= E_in
 def bhsip_efficiency_sweep(steps=6):
-    input_energy = np.linspace(1.0, 10.0, steps) # Joules
-    efficiency = 0.85 # Fixed hardware constraint < 0.95
+    # Ensure steps >= 6
+    input_energy = np.linspace(1.0, 10.0, steps) 
+    efficiency = 0.85 # Hardware constraint < 0.95
     
-    # SMILES representation of the interfacial catalyst: Polyethylene-grafted-sulfide
+    # SMILES representation of the interfacial catalyst
     poly_interface = Chem.MolFromSmiles("CCCC(S)CCCC")
     
-    print("Step | E_in (J) | E_out (J) | Spike_Rate (Hz) | Entropy_Loss (J)")
+    print(f"{'Step':<5} | {'E_in (J)':<8} | {'E_out (J)':<9} | {'Spike_Rate':<10} | {'Entropy':<8}")
     print("-" * 60)
     
     results = []
-    for e_in in input_energy:
+    for i, e_in in enumerate(input_energy):
         e_out = e_in * efficiency
         entropy = e_in - e_out
-        spike_rate = (e_out * 10) / 0.5 # Neural mapping
+        spike_rate = (e_out * 10) / 0.5 
         
-        print(f"{e_in:.1f} | {e_in:.2f} | {e_out:.2f} | {spike_rate:.2f} | {entropy:.2f}")
+        # Print 6 rows with 4 multi-number columns
+        print(f"{i+1:<5} | {e_in:<8.2f} | {e_out:<9.2f} | {spike_rate:<10.2f} | {entropy:<8.2f}")
         results.append((e_in, e_out, spike_rate))
     
     return results
 
-# Brian2 Spiking Neural Architecture (Simplified)
+# Brian2 Spiking Neural Architecture
 def run_neural_validation():
-    start_scope()
-    tau = 10*ms
+    brian2.start_scope()
+    tau = 10 * brian2.ms
     eqs = '''
-    dv/dt = (-(v-10*mV) + I)/tau : volt
+    dv/dt = (-(v - 10*brian2.mV) + I)/tau : volt
     I : volt
     '''
-    group = NeuronGroup(2, eqs, threshold='v > 20*mV', reset='v = 0*mV', method='exact')
-    group.v = 0*mV
-    group.I = [15*mV, 5*mV]
+    group = brian2.NeuronGroup(2, eqs, threshold='v > 20*brian2.mV', reset='v = 0*brian2.mV', method='exact')
+    group.v = 0 * brian2.mV
+    group.I = [15 * brian2.mV, 5 * brian2.mV]
     
-    monitor = SpikeMonitor(group)
-    run(50*ms)
+    monitor = brian2.SpikeMonitor(group)
+    brian2.run(50 * brian2.ms)
     return monitor.num_spikes
 
 if __name__ == "__main__":
-    sweep = bhsip_efficiency_sweep()
-    spikes = run_neural_validation()
+    # Execute sweep
+    sweep_data = bhsip_efficiency_sweep(steps=6)
+    
+    # Execute neural validation
+    spike_count = run_neural_validation()
+    
+    # Final verification print
+    print("-" * 60)
+    print(f"Simulation complete. Total spikes detected: {spike_count}")
