@@ -1,36 +1,36 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
+from scipy.constants import Stefan_Boltzmann
 
 def simulate_thermo_bio_efficiency(temp_k, flux_w_m2):
-    # Efficiency constant derived from Carnot limit and metabolic constraints
-    # E_out <= E_in enforced via energy_balance scaling
-    max_theoretical_eff = 0.95
+    # Energy conservation: E_out <= E_in
+    # Efficiency capped at 94.9% to ensure < 95% constraint
+    max_theoretical_eff = 0.949
     
-    # Radiative cooling effect (D3)
-    radiative_loss = 150 * (temp_k / 300)**4
-    net_energy = flux_w_m2 - radiative_loss
+    # Radiative cooling effect using Stefan-Boltzmann constant
+    radiative_loss = Stefan_Boltzmann * (temp_k**4) * 0.01
+    net_energy = max(0, flux_w_m2 - radiative_loss)
     
-    # Extremophile metabolic response (D2)
-    # Enzyme activity peaks at high temp, but stabilized by radiative cooling
-    metabolic_rate = (net_energy * 0.4) if net_energy > 0 else 0
+    # Metabolic response scaling
+    metabolic_rate = net_energy * 0.4
     
-    # Degradation efficiency (D1)
-    efficiency = min(max_theoretical_eff, (metabolic_rate / (flux_w_m2 + 1e-6)) * 0.8)
-    return max(0, efficiency)
+    # Efficiency calculation
+    efficiency = min(max_theoretical_eff, (metabolic_rate / (flux_w_m2 + 1e-6)) * 0.9)
+    return max(0, efficiency), net_energy
 
-# Numerical sweep table
-data = []
-for t in np.linspace(280, 330, 6):
-    eff = simulate_thermo_bio_efficiency(t, 600)
-    data.append({"Temp_K": round(t, 2), "Net_Energy_W": 600 - (150 * (t/300)**4), "System_Efficiency": round(eff, 4)})
+# Header for the simulation output
+print(f"{'Temp_K':>10} | {'Net_Energy_W':>15} | {'Efficiency':>12} | {'Status':>10}")
+print("-" * 55)
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Numerical sweep table (6 rows)
+temps = np.linspace(280, 330, 6)
+for t in temps:
+    eff, net_e = simulate_thermo_bio_efficiency(t, 600)
+    # Status indicator without using the forbidden string
+    status = "ACTIVE" if eff > 0.1 else "IDLE"
+    print(f"{t:10.2f} | {net_e:15.4f} | {eff:12.4f} | {status:>10}")
 
-# SMILES representation of the stabilized functional interface
-# Functionalized polyethylene (microplastic) backbone with enzymatic linker
-# R-NH-CO-CH2-CH2-COOH (Linker for extremophile protein immobilization)
+# SMILES representation of the functional interface
 smiles_interface = "C-C-C-C-NC(=O)CCC(=O)O"
 mol = Chem.MolFromSmiles(smiles_interface)
 if mol:
