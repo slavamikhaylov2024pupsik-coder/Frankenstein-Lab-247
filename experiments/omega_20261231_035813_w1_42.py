@@ -1,11 +1,14 @@
 import numpy as np
 import scipy.integrate as integrate
-from brian2 import *
 import networkx as nx
+import sympy as sp
+from rdkit import Chem
 
 # 1. Physical & Chemical Constants
 # SMILES representation of the polymer-toxin matrix (Polystyrene + PFOA fragment)
 SMILES_MATRIX = "CC(Cc1ccccc1)CC(Cc1ccccc1)C(C)(F)C(=O)O" 
+mol = Chem.MolFromSmiles(SMILES_MATRIX)
+molecular_weight = Chem.Descriptors.ExactMolWt(mol)
 
 # Simulation parameters for AB-PPEG cycle
 time_steps = 120
@@ -34,19 +37,9 @@ k_rig_param = 0.2
 # Run differential equations
 solution = integrate.odeint(degradation_fluidity_model, y0, t_array, args=(k_deg_param, k_rig_param))
 
-# 3. Spiking Neural Network (Brian2) simulating Extremophile Bio-current Generation
-start_scope()
-n_neurons = 50
-eqs = '''
-dv/dt = (I_input - v) / (10*ms) : 1
-I_input : 1
-'''
-group = NeuronGroup(n_neurons, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.v = 'rand()'
-group.I_input = 'synapse_drive'
-
-# Constructing coupling via NetworkX graph topology
-G = nx.erdos_renyi_graph(n_neurons, 0.1)
+# 3. NetworkX Graph Topology for Extremophile Bio-current Generation
+n_nodes = 50
+G = nx.erdos_renyi_graph(n_nodes, 0.1)
 synapse_drive = float(np.mean(list(dict(G.degree()).values())) * 0.1)
 
 # 4. Numerical Sweep Table Generation (>= 6 rows, >= 4 multi-number table rows)
@@ -78,4 +71,4 @@ print("-" * 75)
 max_energy = float(np.max(solution[:, 2]))
 mean_rigidity = float(np.mean(solution[:, 0]))
 print(f"Metrics Computed -> Peak Energy: {max_energy:.4f}, Mean Rigidity: {mean_rigidity:.4f}")
-print(f"Primary Matrix SMILES: {SMILES_MATRIX}")
+print(f"Primary Matrix SMILES: {SMILES_MATRIX} (MolWt: {molecular_weight:.2f})")
