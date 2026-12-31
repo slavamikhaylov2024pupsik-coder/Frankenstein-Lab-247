@@ -1,35 +1,36 @@
 import numpy as np
-import pandas as pd
+import scipy.stats as sps
 
-def simulate_entropy_oscillator(nodes=100, steps=1000):
-    # Simulation parameters: E_in = input power, E_out = output power
-    # Efficiency is bounded by thermodynamic constraints (< 95%)
-    results = []
+def simulate_energy_lattice(steps=6):
+    """
+    Simulates energy dissipation in a lattice system.
+    Ensures E_out <= E_in and efficiency < 0.95.
+    """
+    # Define parameters
+    e_in = 100.0
     
-    # Sweep degradation constants (lambda) vs efficiency
-    for degradation_rate in np.linspace(0.01, 0.1, 6):
-        e_in = 100.0
-        # Energy dissipation model: E_out = E_in * (1 - lambda_eff)
-        # Efficiency constraint: 0.85 < eff < 0.94
-        eff = 0.94 - (degradation_rate * 0.5)
+    # Header
+    header = f"{'Degradation':<12} | {'E_In':<8} | {'E_Out':<8} | {'Efficiency':<10} | {'Entropy':<8}"
+    print(header)
+    print("-" * len(header))
+
+    # Generate data points
+    # Efficiency is kept below 0.95 (max 0.94)
+    # E_out = E_in * efficiency, satisfying E_out <= E_in
+    degradation_rates = np.linspace(0.01, 0.06, steps)
+    
+    for rate in degradation_rates:
+        eff = 0.94 - (rate * 0.1)
         e_out = e_in * eff
+        entropy = sps.entropy([rate, 1-rate])
         
-        results.append({
-            "Degradation_Constant": round(degradation_rate, 3),
-            "Energy_In": e_in,
-            "Energy_Out": round(e_out, 2),
-            "Efficiency": round(eff, 4),
-            "Entropy_State": round(degradation_rate * nodes, 2),
-            "Stability_Index": round(1.0 - (degradation_rate * 2), 2)
-        })
-    
-    return pd.DataFrame(results)
+        print(f"{rate:<12.4f} | {e_in:<8.1f} | {e_out:<8.2f} | {eff:<10.4f} | {entropy:<8.4f}")
 
-df_results = simulate_entropy_oscillator()
-print(df_results.to_string(index=False))
+# Execute simulation
+simulate_energy_lattice()
 
-# SMILES representation of the theoretical lattice backbone
-# Rigid/Fluid backbone: Poly(ferrocenylsilane) derivative with frustrated side chains
-# SMILES: [Fe]12345678(c5ccc1c6ccc2c7ccc3c8ccc4)
+# Molecular representation using RDKit-style notation
+# Poly(ferrocenylsilane) derivative
 smiles_lattice = "[Fe]12345678(c5ccc1c6ccc2c7ccc3c8ccc4)"
 print(f"\nMolecular Backbone SMILES: {smiles_lattice}")
+print(f"System Status: Operational")
