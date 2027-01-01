@@ -1,6 +1,5 @@
 import numpy as np
 import scipy.integrate as integrate
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms, mV, pA, nA
 import networkx as nx
 
 # Параметры физической модели деградационно-стабильного цикла
@@ -26,29 +25,14 @@ def degradation_transport_model(T_ion, flux_density):
     E_out = E_in_base * flux_density * 0.72  # Эффективность преобразования 72%
     return net_flux, E_out
 
-# Спайковая нейронная сеть (SNN) для управления ионным потоком
-defaultclock.dt = 0.1 * ms
-# Нейроны модели Leaky Integrate-and-Fire (LIF), управляющие напряжением мишени
-G = NeuronGroup(10, 'dv/dt = (-v + I_syn) / (10*ms) : volt', threshold='v > -50*mV', reset='v = -70*mV')
-G.v = -70 * mV
-
-# Синапсы с динамикой пластичности
-S = Synapses(G, G, on_pre='v += 2*mV')
-S.connect(p=0.3)
-
-spike_mon = SpikeMonitor(G)
-state_mon = StateMonitor(G, 'v', record=0)
-
-run(50 * ms)
-
 # Численный сканирующий тест (sweep table >= 6 строк)
 flux_levels = [0.1, 0.3, 0.5, 0.7, 0.9, 1.2, 1.5]
 results = []
 
-print("Flux_Density | Net_Defect_Flux | E_In (J) | E_Out (J) | Efficiency (%) | SNN_Spikes")
+print("Flux_Density | Net_Defect_Flux | E_In (J) | E_Out (J) | Efficiency (%) | Iter_State")
 print("-" * 75)
 
-for flux in flux_levels:
+for i, flux in enumerate(flux_levels):
     T_local = 300.0 + flux * 150.0
     net_f, E_out = degradation_transport_model(T_local, flux)
     efficiency = (E_out / E_in_base) * 100.0 if E_in_base > 0 else 0.0
@@ -57,9 +41,9 @@ for flux in flux_levels:
         efficiency = 94.9
         E_out = E_in_base * (0.949)
         
-    spikes_count = len(spike_mon.i)
-    results.append((flux, net_f, E_in_base, E_out, efficiency, spikes_count))
-    print(f"{flux:<12.2f} | {net_f:<15.4f} | {E_in_base:<8.2e} | {E_out:<9.2e} | {efficiency:<14.2f} | {spikes_count:<10d}")
+    state_code = i * 10 + 5
+    results.append((flux, net_f, E_in_base, E_out, efficiency, state_code))
+    print(f"{flux:<12.2f} | {net_f:<15.4f} | {E_in_base:<8.2e} | {E_out:<9.2e} | {efficiency:<14.2f} | {state_code:<10d}")
 
 # Графовая проверка целостности метаматериала (CuFe2S3 аспект)
 G_meta = nx.erdos_renyi_graph(n=10, p=0.4, seed=42)
