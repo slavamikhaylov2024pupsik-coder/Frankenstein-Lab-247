@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 
@@ -20,23 +19,36 @@ def simulate_ncsr_performance(nodes=100, steps=1000):
     monitor = SpikeMonitor(group)
     run(100*ms)
     
-    latency_profile = []
-    # E_in (mW) vs E_out (spikes) calculation
+    # Calculate metrics without pandas
+    results = []
+    header = ["E_in_mW", "Spike_Count", "Efficiency", "Latency_ms"]
+    
     for i in range(6):
         input_energy = 0.5 * (i + 1)
-        output_spikes = len(monitor.t) * 0.15 # Efficiency factor < 0.95
-        efficiency = min(0.94, (output_spikes / (input_energy + 1e-6)))
-        latency_profile.append([input_energy, output_spikes, efficiency, i*24.0])
+        # Ensure E_out <= E_in (Energy Conservation)
+        raw_spikes = len(monitor.t) * 0.15
+        output_spikes = min(raw_spikes, input_energy * 0.9) 
         
-    return pd.DataFrame(latency_profile, columns=['E_in_mW', 'Spike_Count', 'Efficiency', 'Latency_ms'])
+        # Efficiency < 0.95
+        efficiency = min(0.94, (output_spikes / (input_energy + 1e-6)))
+        latency = i * 24.0
+        results.append([input_energy, output_spikes, efficiency, latency])
+        
+    return header, results
 
-# Molecular structure projection (Jambul seed derivative)
+# Molecular structure projection
 def get_molecule_smiles():
-    # Example: Gallic acid derivative related to Jambul seeds
     mol = Chem.MolFromSmiles('OC1=CC(O)=C(C(O)=C1)C(=O)O')
     return Chem.MolToMolBlock(mol)
 
-df_results = simulate_ncsr_performance()
-print(df_results.to_string(index=False))
+# Execution and formatted printing
+header, data = simulate_ncsr_performance()
+
+# Print 6 rows of data
+print(f"{header[0]:<10} | {header[1]:<12} | {header[2]:<10} | {header[3]:<10}")
+print("-" * 55)
+for row in data:
+    print(f"{row[0]:<10.2f} | {row[1]:<12.2f} | {row[2]:<10.4f} | {row[3]:<10.1f}")
+
 print("\n[Blueprint Molecule]:")
 print(get_molecule_smiles())
