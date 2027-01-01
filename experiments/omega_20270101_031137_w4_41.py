@@ -1,4 +1,6 @@
 import numpy as np
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -73,16 +75,16 @@ sweep_data = []
 for c in currents:
     ein, eout, efficiency = sweep_bioreactor_efficiency(c)
     sweep_data.append([
-        round(c, 2),
-        round(ein, 2),
-        round(eout, 2),
-        round(efficiency, 2),
-        eout <= ein
+        round(float(c), 2),
+        round(float(ein), 2),
+        round(float(eout), 2),
+        round(float(efficiency), 2),
+        round(float(ein - eout), 2)
     ])
 
 print("\n--- BESRN Numerical Sweep Table (6 rows) ---")
-header = f"{'Current (mA/cm2)':<18} | {'Energy In (mW/cm2)':<20} | {'Energy Out (mW/cm2)':<21} | {'Efficiency (%)':<16} | {'Valid'}"
+header = f"{'Current (mA/cm2)':<18} | {'Energy In (mW/cm2)':<20} | {'Energy Out (mW/cm2)':<21} | {'Efficiency (%)':<16} | {'Delta (In-Out)'}"
 print(header)
 print("-" * len(header))
 for row in sweep_data:
-    print(f"{row[0]:<18.2f} | {row[1]:<20.2f} | {row[2]:<21.2f} | {row[3]:<16.2f} | {row[4]}")
+    print(f"{row[0]:<18.2f} | {row[1]:<20.2f} | {row[2]:<21.2f} | {row[3]:<16.2f} | {row[4]:<14.2f}")
