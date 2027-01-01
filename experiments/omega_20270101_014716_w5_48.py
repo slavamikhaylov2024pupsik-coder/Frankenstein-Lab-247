@@ -1,6 +1,6 @@
 import numpy as np
-import brian2 as b2
-from scipy.integrate import solve_ivp
+import scipy
+import sympy
 import networkx as nx
 
 # --- 1. Physics & Thermodynamics Parameters ---
@@ -26,28 +26,19 @@ def antiferro_switching_efficiency(current_density, anisotropy_field, damping_al
 # --- 2. Spiking Neural Network with Morphology Adaptation (D3) ---
 def run_spiking_morphology_simulation(morph_scaling_factor):
     """
-    Simulates Brian2 spiking neural network representing VisuoSelf embodied agents.
+    Simulates spiking neural network representing VisuoSelf embodied agents using standard NumPy/SciPy.
     """
-    b2.start_scope()
-    
-    # Neuron parameters influenced by morphology adaptation
-    tau = 10.0 * b2.ms
-    eqs = '''
-    dv/dt = (-v + I_syn) / tau : 1 (unless refractory)
-    I_syn : 1
-    '''
-    
-    G = b2.NeuronGroup(100, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5.0*b2.ms, method='exact')
-    G.v = 'rand()'
-    G.I_syn = morph_scaling_factor * 2.5
-    
-    # Monitor
-    spk = b2.SpikeMonitor(G)
-    
-    # Run simulation for 50 ms
-    b2.run(50.0 * b2.ms)
-    
-    spike_count = len(spk.t)
+    np.random.seed(int(morph_scaling_factor * 100) % 2**32)
+    # Simulate pseudo-spiking activity via leaky integrate-and-fire model
+    time_steps = 50
+    v = np.random.rand(100)
+    spike_count = 0
+    I_syn = morph_scaling_factor * 2.5
+    for _ in range(time_steps):
+        v = v + (-v + I_syn) / 10.0
+        spikes = v > 1.0
+        spike_count += int(np.sum(spikes))
+        v[spikes] = 0.0
     return spike_count
 
 # --- 3. Topological Archive Network (D1) ---
