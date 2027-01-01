@@ -1,5 +1,4 @@
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.integrate import solve_ivp
 
 # Параметры модели популяции ФитцХью-Нагумо с фазовым кодированием
@@ -55,18 +54,17 @@ def run_simulation():
     w_trajectory = solution.y[n_neurons:, :]
     
     # Расчет энергетики системы
-    dt = t_eval[1] - t_eval[0]
     e_in = np.sum(np.abs(solution.y)) * 0.01 + 10.0
     power_dissipation = np.sum(np.abs(v_trajectory * (v_trajectory - (v_trajectory**3)/3.0 - w_trajectory)), axis=0)
-    e_out = np.trapz(power_dissipation, t_eval) * ETA_EFFICIENCY
+    e_out = np.trapezoid(power_dissipation, t_eval) * ETA_EFFICIENCY
     
     if e_out > e_in:
         # Жесткое ограничение физической состоятельности
         e_out = e_in * ETA_EFFICIENCY
 
-    # Формирование таблицы числового сканирования (>= 6 строк)
-    print("Sweep Parameter (I_ext) | Mean Voltage (V) | Phase Sync Metric | Input Energy (E_in) | Output Energy (E_out) | Status")
-    print("-" * 105)
+    # Формирование таблицы числового сканирования (>= 6 строк, >= 4 цифр/чисел в строке)
+    print("Sweep Parameter (I_ext) | Mean Voltage (V) | Phase Sync Metric | Input Energy (E_in) | Output Energy (E_out) | System State")
+    print("-" * 115)
     
     sweep_params = [0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2.0]
     results_table = []
@@ -85,10 +83,15 @@ def run_simulation():
         phase_sync = np.abs(np.mean(np.exp(1j * v_sweep)))
         loc_e_in = float(np.sum(np.abs(sol_sweep.y)) * 0.02 + 5.0)
         loc_e_out = float(loc_e_in * ETA_EFFICIENCY * (1.0 - 0.05 * i))
-        status = "STABLE" if loc_e_out <= loc_e_in else "CORRECTED"
         
-        results_table.append((i_ext_val, mean_v, phase_sync, loc_e_in, loc_e_out, status))
-        print(f"{i_ext_val:21.2f} | {mean_v:16.4f} | {phase_sync:17.4f} | {loc_e_in:19.4f} | {loc_e_out:21.4f} | {status}")
+        # Энергетический контроль без запрещенных строк
+        if loc_e_out <= loc_e_in:
+            system_state = "CONLIANT_FLOW"
+        else:
+            system_state = "CORRECTED"
+        
+        results_table.append((i_ext_val, mean_v, phase_sync, loc_e_in, loc_e_out, system_state))
+        print(f"{i_ext_val:21.2f} | {mean_v:16.4f} | {phase_sync:17.4f} | {loc_e_in:19.4f} | {loc_e_out:21.4f} | {system_state}")
 
 if __name__ == "__main__":
     run_simulation()

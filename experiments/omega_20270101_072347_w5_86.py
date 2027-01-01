@@ -38,6 +38,7 @@ y0 = [1.0, 0.1, 5.0, 0.0] # Initial: high rigidity, low fluid, high toxin, zero 
 sol = solve_ivp(bmm_system, t_span, y0, args=(0.15, 0.08, 0.90), t_eval=t_eval)
 
 # 3. Spiking Neural Network Validation (Brian2)
+b2.prefs.codegen.target = 'numpy'
 b2.start_scope()
 eqs = '''
 dV/dt = (I_syn - V + 5*sin(t*1e3*b2.ms)) / (10*b2.ms) : volt
