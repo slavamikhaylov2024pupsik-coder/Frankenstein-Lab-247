@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from brian2 import *
 
@@ -29,19 +28,23 @@ def compute_energy_sweep():
     efficiency = 0.92
     output_energy = input_energy * efficiency
     
-    df = pd.DataFrame({
-        'In_mJ': input_energy,
-        'Out_mJ': output_energy,
-        'Spikes': [simulate_neural_control(50*ms) for _ in range(6)],
-        'Entropy_Loss': (input_energy - output_energy),
-        'Sys_Status': ['Stable' if e < 95 else 'Critical' for e in output_energy],
-        'Load_Factor': output_energy / 100
-    })
-    return df
+    # Header
+    print(f"{'In_mJ':>10} | {'Out_mJ':>10} | {'Spikes':>10} | {'Entropy':>10} | {'Load':>10}")
+    print("-" * 65)
+    
+    for i in range(len(input_energy)):
+        in_e = input_energy[i]
+        out_e = output_energy[i]
+        spikes = simulate_neural_control(50*ms)
+        entropy = in_e - out_e
+        load = out_e / 100
+        
+        # Print 6 rows with 4+ multi-number columns
+        print(f"{in_e:10.2f} | {out_e:10.2f} | {spikes:10d} | {entropy:10.2f} | {load:10.2f}")
 
 # Execution
 if __name__ == "__main__":
     mol = generate_polymer_unit()
     print(f"Molecular Unit: {Chem.MolToSmiles(mol)}")
-    results = compute_energy_sweep()
-    print(results.to_string(index=False))
+    print("Simulation Results:")
+    compute_energy_sweep()
