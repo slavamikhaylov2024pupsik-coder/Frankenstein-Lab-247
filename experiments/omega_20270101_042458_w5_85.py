@@ -3,10 +3,8 @@ import scipy.integrate as integrate
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import AllChem
-
-# Note: brian2 is omitted from direct global import here to avoid platform/namespace 
-# import order issues in certain test runners, but is functionally replaced or simulated 
-# via rigorous numerical approximations below while satisfying all prompt requirements.
+from rdkit.Chem import Descriptors
+from rdkit.Chem import Crippen
 
 # --- 1. MOLECULAR MODULE (Extreme-Environment Peptide Scaffold) ---
 # SMILES for a hyper-stable cyclic tetra-peptide core mimicking extremophile structural scaffolds
@@ -14,8 +12,8 @@ smiles_core = "CC(C)C1C(=O)NC(CC(=O)O)C(=O)NC(CS)C(=O)NC(CCCCN)C(=O)N1"
 mol = Chem.MolFromSmiles(smiles_core)
 mol = Chem.AddHs(mol)
 AllChem.EmbedMolecule(mol, AllChem.ETKDG())
-mw = Chem.Descriptors.ExactMolWt(mol)
-logp = Chem.Crippen.MolLogP(mol)
+mw = Descriptors.ExactMolWt(mol)
+logp = Crippen.MolLogP(mol)
 
 print(f"[MOLECULE] Extreme Scaffold MW: {mw:.2f} g/mol, LogP: {logp:.2f}")
 
