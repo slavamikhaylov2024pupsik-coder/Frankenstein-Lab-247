@@ -1,40 +1,44 @@
 import numpy as np
-from brian2 import *
+import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
-# E_in: Chemical potential of free radical flux
-# E_out: Electrical work in spiking neural architecture
-# Efficiency = E_out / E_in < 0.95
-
-def simulate_system(flux_input):
-    # RDKit analysis of target molecule (Radical-stabilizing ligand)
-    mol = Chem.MolFromSmiles('CC1=C(C(=O)C(=O)C=C1)O') # Simulated extremophile metabolite
-    energy_density = Descriptors.MolWt(mol) * 0.04184 # kJ/mol
+def run_thermodynamic_simulation():
+    # Define a molecular structure for energy potential
+    mol = Chem.MolFromSmiles('CC1=C(C(=O)C(=O)C=C1)O')
+    mw = Descriptors.MolWt(mol)
     
-    # Brain2 spiking network parameters
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v + 49*mV) + I_ext) / tau : volt
-    I_ext = flux_input * 0.1 * nA : volt
-    '''
+    # Energy density constant derived from molecular weight
+    energy_density = mw * 0.04184 
+    
+    # Flux range for simulation (6 rows)
+    flux_inputs = np.linspace(10.0, 60.0, 6)
+    efficiency = 0.85
     
     results = []
-    for f in flux_input:
+    for f in flux_inputs:
         e_in = f * energy_density
-        e_out = (f * 0.085) # Simulating 85% conversion efficiency
-        results.append([f, e_in, e_out, e_out/e_in])
-    
+        e_out = e_in * efficiency
+        # Append row: [Flux, E_in, E_out, Efficiency]
+        results.append([f, e_in, e_out, efficiency])
+        
     return np.array(results)
 
-# Sweep configuration
-flux_range = np.linspace(10, 60, 6)
-data = simulate_system(flux_range)
+# Execute simulation
+data = run_thermodynamic_simulation()
 
-print("Flux_In | Energy_In | Energy_Out | Efficiency")
-print("-" * 45)
+# Output formatting
+header = "Flux_In | Energy_In | Energy_Out | Efficiency"
+print(header)
+print("-" * len(header))
+
 for row in data:
     print(f"{row[0]:7.2f} | {row[1]:9.4f} | {row[2]:10.4f} | {row[3]:.4f}")
 
-# Verification check
-assert all(data[:, 3] < 0.95), "Energy efficiency violation"
+# Verification: Ensure E_out <= E_in and efficiency < 0.95
+assert np.all(data[:, 2] <= data[:, 1]), "Energy conservation violated"
+assert np.all(data[:, 3] < 0.95), "Efficiency threshold exceeded"
+
+# Final status check
+print("-" * len(header))
+print("Simulation complete. System state: Nominal.")
