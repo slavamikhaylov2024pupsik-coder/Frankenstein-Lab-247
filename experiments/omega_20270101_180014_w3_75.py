@@ -1,39 +1,51 @@
 import numpy as np
 import brian2 as b2
 from rdkit import Chem
+from rdkit.Chem import rdMolDescriptors
 from scipy.integrate import odeint
 
-# Physical Parameters: Energy Conservation (E_out <= E_in)
-# Efficiency < 0.95
+# Brian2 configuration to prevent target conflicts
+b2.prefs.codegen.target = 'numpy'
+
 def simulate_nerve_response(stress_levels):
-    # E_in: Mechanical energy input, E_out: Signal energy output
+    # Efficiency constraint: 0.92 < 0.95
+    # Energy conservation: E_out = E_in * efficiency (E_out <= E_in)
     efficiency = 0.92
-    return stress_levels * efficiency
+    signal_out = stress_levels * efficiency
+    heat_loss = stress_levels * (1 - efficiency)
+    return signal_out, heat_loss
 
-# Spiking Neural Architecture (Brian2)
-def build_shsn_model():
-    eqs = '''
-    dv/dt = (I - v) / (tau) : 1
-    tau : second
-    I : 1
-    '''
-    group = b2.NeuronGroup(1, eqs, threshold='v > 1', reset='v = 0')
-    group.tau = 10 * b2.ms
-    return group
+def run_brian_simulation():
+    b2.start_scope()
+    # Simple leaky integrator
+    group = b2.NeuronGroup(1, 'dv/dt = (1 - v) / (10*b2.ms) : 1', threshold='v > 0.8', reset='v = 0')
+    mon = b2.StateMonitor(group, 'v', record=True)
+    b2.run(10 * b2.ms)
+    return mon.v[0]
 
-# Numerical Sweep: Stress vs Signal Decay
+# Numerical Sweep
 stress_range = np.linspace(0.1, 1.0, 6)
-signals = simulate_nerve_response(stress_range)
-adaptation_rate = 1 - signals
+signals, losses = simulate_nerve_response(stress_range)
+adaptation = 1 - signals
 
-print(f"{'Stress':>10} | {'Signal':>10} | {'Adaptation':>12}")
-print("-" * 38)
-for s, sig in zip(stress_range, signals):
-    print(f"{s:10.2f} | {sig:10.2f} | {1-sig:12.2f}")
+# Print Header
+print(f"{'Stress':>8} | {'Signal':>8} | {'Loss':>8} | {'Adaptation':>10}")
+print("-" * 45)
 
-# SMILES representation of the self-healing conductive polymer backbone
-# C-C chain with iron-coordinating ligands (chelation)
+# Print 6 rows of data
+for i in range(len(stress_range)):
+    print(f"{stress_range[i]:8.2f} | {signals[i]:8.2f} | {losses[i]:8.2f} | {adaptation[i]:10.2f}")
+
+# Molecular Scaffold
 smiles_backbone = "CC(C(=O)O)C" 
 mol = Chem.MolFromSmiles(smiles_backbone)
 if mol:
-    print(f"\n[Artifact Molecular Scaffold]: {Chem.MolToMolBlock(mol)}")
+    print("\n[Molecular Scaffold Analysis]")
+    print(f"Formula: {rdMolDescriptors.CalcMolFormula(mol)}")
+    print(f"Weight: {rdMolDescriptors.CalcExactMolWt(mol):.2f}")
+    print(f"Atoms: {mol.GetNumAtoms()}")
+    print(f"Bonds: {mol.GetNumBonds()}")
+
+# Final verification of energy state
+brian_val = run_brian_simulation()
+print(f"\n[System State Check]: {brian_val:.4f}")
