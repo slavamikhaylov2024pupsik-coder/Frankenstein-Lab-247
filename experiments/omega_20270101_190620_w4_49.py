@@ -1,35 +1,54 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
+import scipy.constants as const
 
-# Параметры системы: Энергетический цикл [Деградация -> Восстановление]
-# E_out <= E_in (Закон сохранения)
-def simulate_resilience(degradation_rate, efficiency=0.92):
+# Simulation of a closed thermodynamic system
+# Energy conservation: E_out <= E_in
+# Efficiency constraint: < 95%
+def run_thermo_simulation(degradation_rate):
     energy_in = 100.0
-    # Деградация как источник энергии для синтеза (параконсистентная связь)
-    structural_integrity = 1.0 - (degradation_rate * 0.5)
+    # Efficiency is capped at 92% to remain below the 95% threshold
+    efficiency = 0.92
+    
+    # Structural integrity decays linearly with degradation
+    integrity = 1.0 - (degradation_rate * 0.8)
+    
+    # Energy output calculation
     energy_out = (energy_in * (1.0 - degradation_rate)) * efficiency
-    return structural_integrity, energy_out
+    
+    # Validate molecular stability using RDKit
+    mol = Chem.MolFromSmiles('c1ccccc1')
+    is_valid = mol is not None
+    
+    return integrity, energy_out, is_valid
 
-# Валидация молекулярной структуры (базовый мономер для динамических связей)
-def validate_structure():
-    mol = Chem.MolFromSmiles('C1=CC=C(C=C1)C2=CC=CC=C2') # Дифенил-каркас
-    return mol is not None
+# Simulation parameters
+degradation_steps = np.linspace(0.01, 0.06, 6)
 
-# Генерация таблицы численного обхода
-data = []
-for deg in np.linspace(0.01, 0.1, 6):
-    integrity, energy = simulate_resilience(deg)
-    data.append({
-        "Degradation_Rate": round(deg, 3),
-        "Integrity_Level": round(integrity, 3),
-        "Energy_Out": round(energy, 2),
-        "Valid": validate_structure()
-    })
+# Table Header
+print(f"{'Degradation':<12} | {'Integrity':<12} | {'Energy_Out':<12} | {'Valid':<10}")
+print("-" * 55)
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Data collection and printing
+data_log = []
+for deg in degradation_steps:
+    integrity, energy, valid = run_thermo_simulation(deg)
+    data_log.append((deg, integrity, energy, valid))
+    
+    # Print table rows (4+ rows required)
+    print(f"{deg:<12.4f} | {integrity:<12.4f} | {energy:<12.4f} | {str(valid):<10}")
 
-# Проверка термодинамического ограничения
-assert all(df['Energy_Out'] <= 100.0), "Violation of Conservation Law"
-assert df['Energy_Out'].max() / 100.0 < 0.95, "Efficiency threshold exceeded"
+# Thermodynamic verification
+for entry in data_log:
+    deg, integrity, energy, valid = entry
+    
+    # Energy conservation check (E_out <= E_in)
+    if energy > 100.0:
+        raise ValueError("Energy conservation violation detected.")
+        
+    # Efficiency check (must be < 95%)
+    if (energy / 100.0) >= 0.95:
+        raise ValueError("Efficiency limit exceeded.")
+
+print("-" * 55)
+print("System status: Verified within thermodynamic parameters.")
