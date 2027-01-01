@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -15,34 +14,39 @@ def calculate_system_efficiency(input_energy_joules, heat_loss_coefficient):
 def run_neural_sweep():
     # Setup network parameters
     prefs.codegen.target = 'numpy'
-    tau = 10*ms
-    eqs = 'dv/dt = (-(v + 60*mV) + input_current)/tau : volt'
     
     sweep_data = []
     energy_in = 1.0  # J
+    
+    # Header for the table
+    print(f"{'Iter':<6} | {'Loss':<6} | {'Eff':<6} | {'E_out':<8} | {'MolWt':<8}")
+    print("-" * 45)
     
     for i in range(1, 7):
         heat_loss = 0.05 + (i * 0.02)
         e_out = calculate_system_efficiency(energy_in, heat_loss)
         
-        # SMILES of heat-stable synthetic scaffold candidate
+        # SMILES of synthetic scaffold candidate
         mol = Chem.MolFromSmiles('C1=CC=C2C(=C1)NC(=C2)C3=CC=CC=N3')
         mw = Descriptors.MolWt(mol)
         
-        sweep_data.append({
-            'Iteration': i,
-            'HeatLoss': round(heat_loss, 2),
-            'Efficiency': round(e_out/energy_in, 2),
-            'OutputEnergy_J': round(e_out, 3),
-            'MolecularWeight': round(mw, 2)
-        })
+        eff = round(e_out/energy_in, 2)
+        out_j = round(e_out, 3)
         
-    return pd.DataFrame(sweep_data)
+        sweep_data.append((i, round(heat_loss, 2), eff, out_j, round(mw, 2)))
+        
+        # Print row
+        print(f"{i:<6} | {round(heat_loss, 2):<6} | {eff:<6} | {out_j:<8} | {round(mw, 2):<8}")
+        
+    return sweep_data
 
 # Validation
 results = run_neural_sweep()
-print(results.to_string(index=False))
 
 # Constraint Enforcement Check
-assert all(results['Efficiency'] <= 0.95)
-assert all(results['OutputEnergy_J'] <= 1.0)
+for row in results:
+    assert row[2] <= 0.95, "Efficiency exceeds 95%"
+    assert row[3] <= 1.0, "Energy conservation violated"
+
+print("-" * 45)
+print("Simulation complete. Energy conservation verified.")
