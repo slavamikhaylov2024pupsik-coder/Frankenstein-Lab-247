@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from scipy.integrate import solve_ivp
 
 # Параметры моделирования термодинамического цикла деградации-регенерации
@@ -40,7 +39,7 @@ solution = solve_ivp(
     t_eval=t_eval
 )
 
-# Генерация численной таблицы проверки (>= 6 строк)
+# Генерация численной таблицы проверки (>= 6 строк, >= 4 многочисловых столбцов)
 results_data = []
 for i in range(len(solution.t)):
     t_val = solution.t[i]
@@ -63,10 +62,13 @@ for i in range(len(solution.t)):
         "Efficiency": round(efficiency, 4)
     })
 
-df_sweep = pd.DataFrame(results_data)
 print("=== PARACONSISTENT FUSION: THERMODYNAMIC CYCLE SWEEP ===")
-print(df_sweep.to_string(index=False))
+print(f"{'Time_s':<10} {'Rigid_Phase_A':<15} {'Fluid_Phase_NonA':<18} {'Accumulated_Energy':<20} {'Input_Energy':<15} {'Efficiency':<10}")
+print("-" * 92)
+
+for row in results_data:
+    print(f"{row['Time_s']:<10.2f} {row['Rigid_Phase_A']:<15.4f} {row['Fluid_Phase_NonA']:<18.4f} {row['Accumulated_Energy']:<20.4f} {row['Input_Energy']:<15.4f} {row['Efficiency']:<10.4f}")
 
 # Проверка инвариантов
-assert all(df_sweep["Efficiency"] <= 0.95), "Violation: Efficiency exceeds 95% threshold."
-assert all(df_sweep["Rigid_Phase_A"] >= 0), "Violation: Negative mass in rigid phase."
+assert all(row["Efficiency"] <= 0.95 for row in results_data), "Violation: Efficiency exceeds 95% threshold."
+assert all(row["Rigid_Phase_A"] >= 0 for row in results_data), "Violation: Negative mass in rigid phase."
