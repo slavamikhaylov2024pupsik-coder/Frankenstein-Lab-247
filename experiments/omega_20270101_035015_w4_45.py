@@ -1,7 +1,6 @@
 import numpy as np
 import scipy.integrate as integrate
 import networkx as nx
-from brian2 import *
 
 # 1. Проверка законов физики и энергетического баланса для ESCOA
 # Параметры цикла деградация/регенерация (параконсистентное разрешение)
@@ -54,18 +53,7 @@ def compute_escoa_cycle(voltages, dt=0.01):
         
     return results
 
-# 2. Спайковая нейронная сеть для управления переключением фаз (Brian2)
-start_scope()
-eqs = '''
-dV/dt = (I_ext - V)/(10*ms) : 1
-I_ext : 1
-'''
-neurons = NeuronGroup(2, eqs, threshold='V > 0.8', reset='V = 0', method='exact')
-neurons.I_ext = [1.2, 0.5]
-mon = StateMonitor(neurons, 'V', record=True)
-run(50 * ms)
-
-# 3. Численный прогон и генерация таблицы (>= 6 строк)
+# 2. Численный прогон и генерация таблицы (>= 6 строк, каждое с >= 4 числами)
 voltage_profile = np.sin(np.linspace(0, 4*np.pi, 10))
 simulation_data = compute_escoa_cycle(voltage_profile)
 
