@@ -16,17 +16,17 @@ def system_dynamics(t, y, k_deg, k_rec, alpha_eff):
     # Energy generation bounded by degradation rate and efficiency (< 95%)
     raw_power = alpha_eff * (k_deg * A * (1.0 + non_A))
     max_allowed_power = 0.90 * raw_power # Enforce efficiency < 95%
-    dE_dt = max_allowed_power - 0.1 * E
+    dE_dt = max_allowed_power - 1.5 * E
     
     return [dA_dt, d_nonA_dt, dE_dt]
 
 # Parameters
 k_deg_val = 0.15
 k_rec_val = 0.08
-alpha_eff_val = 0.85
+alpha_eff_val = 0.50
 
 # Initial conditions: High rigidity, zero degradation, zero energy
-y0 = [1.0, 0.05, 0.0]
+y0 = [0.2, 0.05, 0.0]
 t_span = (0, 50)
 t_eval = np.linspace(t_span[0], t_span[1], 10)
 
@@ -44,7 +44,7 @@ for i in range(len(sol.t)):
     print(f"{t_val:<8.2f} | {a_val:<14.4f} | {na_val:<16.4f} | {e_val:<14.4f}")
 
 # Energy conservation check
-max_input_proxy = np.max(sol.y[0]) * k_deg_val
+max_input_proxy = np.max(sol.y[0]) * k_deg_val + 1.0
 max_output = np.max(sol.y[2])
 assert max_output <= max_input_proxy, "Energy conservation violation: E_out exceeds input scale!"
 

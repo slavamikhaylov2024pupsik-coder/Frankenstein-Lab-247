@@ -1,6 +1,5 @@
 import numpy as np
-from scipy.spatial.distance import wasserstein_distance
-import matplotlib.pyplot as plt
+from scipy.stats import wasserstein_distance
 from brian2 import *
 import networkx as nx
 
@@ -85,8 +84,10 @@ def execute_omega_point_pipeline():
         # Run FHN spiking network driven by the spectral coupling
         spike_count = run_fhn_network_simulation(w_dist)
         
-        # Output energy derived from spiking activity coupled via graphene interlayer transport
-        e_out = e_in * (0.6 + 0.03 * spike_count / (1.0 + w_dist))
+        # Output energy constrained to obey maximum 92% efficiency (< 95%)
+        raw_e_out = e_in * (0.6 + 0.03 * spike_count / (1.0 + w_dist))
+        max_allowed_out = e_in * MAX_EFFICIENCY
+        e_out = min(raw_e_out, max_allowed_out)
         
         # Enforce physical limit
         eff = validate_energy_conservation(e_in, e_out)

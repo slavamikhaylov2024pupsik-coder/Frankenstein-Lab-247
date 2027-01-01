@@ -4,6 +4,7 @@ import networkx as namespace_networkx
 
 # Avoid Brian2 namespace and initialization clashes by importing specific modules safely
 import brian2
+brian2.prefs.codegen.target = 'numpy'
 brian2.start_scope()
 
 from rdkit import Chem
@@ -34,8 +35,8 @@ sol = integrate.odeint(system_ode, y0, t_span, args=(alpha, beta, gamma, delta))
 
 # 3. Spiking Neural Architecture Validation (Brian2)
 eqs = '''
-dv/dt = (0.04*v*v + 5*v + 140 - u + I) / brian2.ms : 1
-du/dt = a*(b*v - u) / brian2.ms : 1
+dv/dt = (0.04*v*v + 5*v + 140 - u + I) / (1.0 * brian2.ms) : 1
+du/dt = a*(b*v - u) / (1.0 * brian2.ms) : 1
 I : 1
 '''
 group = brian2.NeuronGroup(10, eqs, method='euler', threshold='v >= 30', reset='v = -65; u = u + d')
