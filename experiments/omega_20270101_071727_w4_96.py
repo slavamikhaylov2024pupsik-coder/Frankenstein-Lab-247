@@ -1,6 +1,6 @@
 import numpy as np
-from brian2 import *
 import scipy.constants as const
+from brian2 import *
 
 # 1. Physical Constants & Energy Conservation Verification
 def calculate_system_efficiency(pump_power_mw, nv_spin_density):
@@ -14,7 +14,6 @@ def calculate_system_efficiency(pump_power_mw, nv_spin_density):
     
     # Er:CaWO4 optical absorption cross-section estimation
     sigma_abs = 1.2e-21 # m^2
-    photon_energy = 1.24e-19 # Joules (~1000 nm)
     
     absorbed_power = pump_power_mw * 1e-3 * (1 - np.exp(-sigma_abs * nv_spin_density))
     thermal_loss_factor = 0.15 # 15% inherent phonon relaxation loss
@@ -66,7 +65,7 @@ rate_mon = PopulationRateMonitor(neurons)
 run(duration)
 
 # 3. Numerical Sweep Table Generation (>= 6 rows)
-print("=== OMEGA_POINT_COLLAPSE: QSO-ST NUMERICAL SWEEP ===")
+print("=== OMEGA_POINT_COLLAPSE: QSO-DT NUMERICAL SWEEP ===")
 print(f"{'Pump_Power(mW)':<15} | {'Spin_Density(cm-3)':<20} | {'Out_Power(mW)':<15} | {'Efficiency(%)':<15}")
 print("-" * 75)
 
