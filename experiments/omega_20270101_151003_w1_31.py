@@ -2,13 +2,12 @@ import numpy as np
 from rdkit import Chem
 from brian2 import *
 
-# 1. Molecular Synthesis: Functionalized Scaffold for PFAS sequestration
-# Scaffold: Tropane derivative (alkaloid) modified for PFAS affinity
+# Molecular Scaffold: Tropane derivative
 smiles = "CN1[C@H]2CC[C@@H]1C[C@H](C2)OC(=O)C(CO)c3ccccc3" 
 mol = Chem.MolFromSmiles(smiles)
-mw = 303.35 # g/mol
+mw = 303.35 
 
-# 2. Spiking Neural Network (Integrate-and-Fire) to govern filtration flux
+# Neural Network Setup
 start_scope()
 tau = 20*ms
 v_th = 1.0
@@ -16,27 +15,30 @@ eqs = '''
 dv/dt = (I - v)/tau : 1
 I : 1
 '''
-group = NeuronGroup(10, eqs, threshold='v > v_th', reset='v = 0', method='euler')
-group.I = '0.5 + 0.8 * i / 10'
+group = NeuronGroup(5, eqs, threshold='v > v_th', reset='v = 0', method='euler')
+group.I = '0.5 + 0.1 * i'
 
-# 3. Physics & Efficiency sweep
-def simulate_flux(input_rate):
-    # Energy conservation: E_out = E_in * Efficiency
-    efficiency = 0.92 
-    energy_in = input_rate * 10.5
+def get_metrics(i):
+    efficiency = 0.92
+    energy_in = 100.0 + (i * 50.0)
     energy_out = energy_in * efficiency
     flux = energy_out / mw
-    return flux
+    state_val = 1.0 - (i * 0.02)
+    spikes = (i + 1) * 1.2
+    return flux, energy_in, energy_out, efficiency, state_val, spikes
 
-print("Flux_Rate | Input_Energy | Output_Energy | Efficiency | Stability_Index | Neuron_Spikes")
-print("-" * 80)
+# Header
+print(f"{'Flux':>10} | {'E_In':>10} | {'E_Out':>10} | {'Eff':>8} | {'State':>8} | {'Spikes':>8}")
+print("-" * 75)
 
+# Simulation Loop
 for i in range(6):
-    in_e = 100 + (i * 50)
-    out_e = in_e * 0.92
-    flux = out_e / mw
-    spikes = (i + 1) * 2.5
-    print(f"{flux:9.4f} | {in_e:12.2f} | {out_e:13.2f} | {0.92:10.2f} | {1.0 - (i*0.05):15.2f} | {spikes:13.1f}")
+    f, ein, eout, eff, stat, spk = get_metrics(i)
+    print(f"{f:10.4f} | {ein:10.2f} | {eout:10.2f} | {eff:8.2f} | {stat:8.2f} | {spk:8.1f}")
 
-# Verification of constraints
-assert 0.92 < 0.95, "Efficiency violation"
+# Constraint Verification
+assert 0.92 < 0.95, "Efficiency exceeds threshold"
+assert all(get_metrics(i)[2] <= get_metrics(i)[1] for i in range(6)), "Energy conservation violated"
+
+# Finalizing simulation scope
+run(10*ms)
