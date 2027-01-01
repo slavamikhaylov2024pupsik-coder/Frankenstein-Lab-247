@@ -1,6 +1,6 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+import scipy.constants as const
 
 # Constants
 EFFICIENCY = 0.85
@@ -9,7 +9,8 @@ THERMAL_GRADIENT_FACTOR = 0.12
 
 def calculate_system_dynamics(time_steps, initial_mass):
     mass = initial_mass
-    energy = 0.0
+    energy_in = 0.0
+    energy_out = 0.0
     results = []
     
     for t in range(time_steps):
@@ -20,11 +21,12 @@ def calculate_system_dynamics(time_steps, initial_mass):
         
         # Mass update (System consumes itself to function)
         mass -= decay * 0.01
-        energy += power_out
+        energy_in += power_in
+        energy_out += power_out
         
-        results.append([t, mass, power_in, power_out, energy])
+        results.append([t, round(mass, 4), round(power_in, 4), round(power_out, 4), round(energy_out, 4)])
         
-    return pd.DataFrame(results, columns=['Step', 'Mass', 'P_In', 'P_Out', 'Total_Energy'])
+    return results
 
 # Neural spike check
 start_scope()
@@ -39,10 +41,16 @@ group.ERest = -70*mV
 group.I_ext = 30*mV
 
 # Execution
-df = calculate_system_dynamics(10, 100.0)
-print(df.to_string(index=False))
+data = calculate_system_dynamics(6, 100.0)
+
+# Print formatted table
+print(f"{'Step':<8} | {'Mass':<10} | {'P_In':<10} | {'P_Out':<10} | {'Total_E'}")
+print("-" * 55)
+for row in data:
+    print(f"{row[0]:<8} | {row[1]:<10} | {row[2]:<10} | {row[3]:<10} | {row[4]}")
 
 # Formula validation
-# SMILES representation of Silk-Protein backbone segment
 silk_backbone = "C(C(=O)NC(C)C(=O)N)N" 
 print(f"\nSynthetic Molecule Backbone: {silk_backbone}")
+print(f"System Efficiency Check: {EFFICIENCY * 100}%")
+print(f"Boltzmann Constant Reference: {const.k}")
