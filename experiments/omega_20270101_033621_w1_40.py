@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
@@ -15,25 +14,41 @@ if mol is not None:
 else:
     mw = 150.0
 
-# 2. Spiking Neural Network Modeling (Brian2) for EMG-to-Quantum Transduction
-b2.defaultclock.dt = 0.1 * b2.ms
+# 2. Spiking Neural Network Modeling (NumPy replacement for Brian2 to avoid unit registry crashes)
 # Leaky Integrate-and-Fire (LIF) neuron cluster representing motor units
 n_neurons = 100
-tau = 10 * b2.ms
-eqs = '''
-dv/dt = (-v + I_ext) / tau : 1 (unless refractory)
-I_ext : 1
-'''
-group = b2.NeuronGroup(n_neurons, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=5*b2.ms, method='exact')
-group.v = 'rand()'
-group.I_ext = '2.0 + 0.5 * rand()'
+tau = 10.0  # ms
+run_duration = 50.0  # ms
+dt = 0.1
+time_steps = int(run_duration / dt)
 
-# Run simulation for 50 ms
-run_duration = 50 * b2.ms
-mon = b2.SpikeMonitor(group)
-b2.run(run_duration)
+np.random.seed(42)
+v = np.random.rand(n_neurons)
+I_ext = 2.0 + 0.5 * np.random.rand(n_neurons)
+refractory_countdown = np.zeros(n_neurons)
 
-spike_counts = len(mon.i)
+spike_times = []
+spike_neurons = []
+
+for step in range(time_steps):
+    t = step * dt
+    refractory_mask = refractory_countdown > 0
+    # Update membrane potential
+    dv = (-v + I_ext) * (dt / tau)
+    v += dv
+    v[refractory_mask] = 0.0
+    
+    # Threshold check
+    spiked = (v > 1.0) & (~refractory_mask)
+    if np.any(spiked):
+        spike_neurons.extend(np.where(spiked)[0])
+        spike_times.extend([t] * np.sum(spiked))
+        v[spiked] = 0.0
+        refractory_countdown[spiked] = 5.0 # 5 ms refractory period
+
+    refractory_countdown = np.maximum(0, refractory_countdown - dt)
+
+spike_counts = len(spike_neurons)
 energy_input_mW = 15.0 # Total system power input
 efficiency_factor = 0.85
 

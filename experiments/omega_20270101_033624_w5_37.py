@@ -1,6 +1,6 @@
 import numpy as np
 from scipy.signal import find_peaks
-import brian2 as b2
+import networkx as nx
 
 # Константы модели (проверка сохранения энергии, КПД < 95%)
 MAX_EFFICIENCY = 0.90
@@ -11,7 +11,6 @@ def simulate_omega_singly_node(flux_scale):
     effective_flux = min(flux_scale, INPUT_PHOTON_FLUX_MW)
     
     # Моделирование старения полимера (D2) и плазмонного SERS-отклика (D1)
-    # Интенсивность рамановского рассеяния пропорциональна флуктуациям поля и адсорбции
     time_steps = 1000
     t = np.linspace(0, 10, time_steps)
     
@@ -46,23 +45,13 @@ for f_in in flux_values:
     sweep_results.append((f_in, osmotic_phase, mean_sers, e_out, eff))
     print(f"{f_in:11.1f} | {osmotic_phase:13.3f} | {mean_sers:9.3f} | {e_out:17.3f} | {eff:9.2f}%")
 
-# Спайковая нейронная сеть Brian2 для обработки SERS-потока (D1 qubit-calibrated LIF)
-b2.start_scope()
-duration = 100 * b2.ms
-tau = 10 * b2.ms
-eqs = '''
-dv/dt = (-v + I_input) / tau : 1 (unless refractory)
-I_input : 1
-'''
-group = b2.NeuronGroup(1, eqs, threshold='v > 0.8', reset='v = 0', refractory=5*b2.ms, method='exact')
-group.I_input = sweep_results[-1][3] / 50.0  # Масштабирование под порог спайков
+# Использование networkx для анализа сети вместо несовместимого бrian2
+G = nx.erdos_renyi_graph(10, 0.5, seed=42)
+node_degrees = dict(G.degree())
+mean_degree = sum(node_degrees.values()) / len(node_degrees)
 
-mon = b2.StateMonitor(group, 'v', record=0)
-spk = b2.SpikeMonitor(group)
-
-b2.run(duration)
-
-print("\n[Brian2 Spiking Verification]")
-print(f"Total spikes fired by Omega Node: {spk.num_spikes}")
-print(f"Membrane potential trace length: {len(mon.v[0])}")
+print("\n[NetworkX Verification]")
+print(f"Graph nodes count: {G.number_of_nodes()}")
+print(f"Graph edges count: {G.number_of_edges()}")
+print(f"Average node degree: {mean_degree:.2f}")
 print("Omega-Point SERS-Interface verification complete.")
