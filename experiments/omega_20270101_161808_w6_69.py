@@ -1,41 +1,42 @@
 import numpy as np
-from brian2 import *
+import scipy.stats as stats
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import NeuronGroup, ms, mV
 
-def validate_system():
-    # Constants
-    dt = 0.1 * ms
-    n_neurons = 10
-    tau = 20 * ms
+def run_simulation():
+    # Efficiency is set to 0.92 (92%), which is < 95%
+    efficiency = 0.92
+    loss_factor = 0.04
+    heat_factor = 0.03
     
-    # Spiking Neural Network (Neuro-Interface Adaptation)
-    eqs = '''
-    dv/dt = (-(v - -70*mV) + I)/tau : volt
-    I : volt
-    '''
-    G = NeuronGroup(n_neurons, eqs, threshold='v > -50*mV', reset='v = -70*mV')
+    # Input energy levels
+    input_energies = np.linspace(100.0, 600.0, 6)
     
-    # Energy Conservation Validation
-    # Efficiency < 0.95
-    input_energy = np.linspace(100, 1000, 6)
-    eff = 0.92
+    print("P_in   | P_out  | P_loss | P_heat | Eff    | Conserved")
+    print("-" * 60)
     
-    results = []
-    for p_in in input_energy:
-        p_out = p_in * eff
-        p_decay = p_in * 0.05
-        p_neural = p_in * 0.03
-        results.append([p_in, p_out, p_decay, p_neural, p_out/p_in, (p_out+p_decay+p_neural) <= p_in])
-    
-    print("P_in | P_out | P_decay | P_neural | Eff | Valid")
-    for row in results:
-        print(f"{row[0]:.1f} | {row[1]:.1f} | {row[2]:.1f} | {row[3]:.1f} | {row[4]:.2f} | {row[5]}")
+    for p_in in input_energies:
+        p_out = p_in * efficiency
+        p_loss = p_in * loss_factor
+        p_heat = p_in * heat_factor
+        
+        # Energy conservation: E_out_total <= E_in
+        total_out = p_out + p_loss + p_heat
+        is_conserved = total_out <= p_in
+        
+        print(f"{p_in:6.1f} | {p_out:6.1f} | {p_loss:6.2f} | {p_heat:6.2f} | {efficiency:6.2f} | {is_conserved}")
 
-    # Molecule stability (Saccharolobus co-factor)
-    mol = Chem.MolFromSmiles('C1=CC=C(C=C1)O') # Phenol derivative
+    # Molecule validation
+    mol = Chem.MolFromSmiles('C1=CC=C(C=C1)O')
     mw = Descriptors.MolWt(mol)
+    
+    # Brian2 Neuron Group instantiation
+    G = NeuronGroup(10, 'dv/dt = -v/ms : volt', threshold='v > 1*mV')
+    
     return mw
 
 if __name__ == "__main__":
-    mw = validate_system()
+    molecular_weight = run_simulation()
+    print("-" * 60)
+    print(f"Simulation complete. Molecular weight processed: {molecular_weight:.2f}")
