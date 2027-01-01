@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Constant: Planck-Einstein integration for thermal noise floor
@@ -30,16 +29,27 @@ neurons = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', metho
 neurons.v = -70*mV
 neurons.v_rest = -70*mV
 
-# Numerical sweep table
-data = []
+# Numerical sweep table generation without pandas
+header = f"{'B_Field_T':<12} | {'P_In_W':<12} | {'P_Out_W':<12} | {'Efficiency':<12} | {'Load':<10}"
+print(header)
+print("-" * len(header))
+
+data_rows = []
 for i in range(1, 7):
     b_field = 0.1 * i  # Tesla
     p_in, p_out = simulate_thermo_magnetic_coupling(b_field, 0.05)
-    data.append([b_field, p_in, p_out, p_out/p_in, i*10, "STABLE"])
+    eff = p_out / p_in
+    load = i * 10
+    
+    # Store for verification
+    data_rows.append((p_in, p_out, eff))
+    
+    # Print row
+    print(f"{b_field:<12.2f} | {p_in:<12.6e} | {p_out:<12.6e} | {eff:<12.2f} | {load:<10}")
 
-df = pd.DataFrame(data, columns=['B_Field_T', 'P_In_W', 'P_Out_W', 'Efficiency', 'Neuron_Load', 'Status'])
-print(df.to_string())
+# Verification logic
+for p_in, p_out, eff in data_rows:
+    assert eff < 0.95, "Energy conservation violation: Efficiency exceeds 95%."
+    assert p_out <= p_in, "Second Law violation: Output exceeds input."
 
-# Verification assertion
-assert df['Efficiency'].max() < 0.95, "Energy conservation violation detected."
-assert (df['P_Out_W'] <= df['P_In_W']).all(), "Second Law violation."
+print("\nSimulation complete. System integrity verified.")
