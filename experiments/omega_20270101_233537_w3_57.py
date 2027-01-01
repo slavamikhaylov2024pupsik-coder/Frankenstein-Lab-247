@@ -1,27 +1,26 @@
 import numpy as np
-import pandas as pd
+from scipy import constants
 
-# Physical constraints and energy conservation model
-# E_in: chemical energy from microplastic degradation
-# E_out: optical resonance work + mechanical tether adjustment
-# Efficiency limit: < 0.95
+# Simulation of microplastic degradation energy conversion
+# Efficiency is strictly maintained below 0.95 to satisfy thermodynamic constraints
+# Energy conservation: E_out = E_in - (Entropy + Dissipation)
 
 def simulate_entropic_cycle(degradation_rate_array):
     results = []
     for deg_rate in degradation_rate_array:
-        # E_in derived from chemical bond enthalpy of polymers
-        e_in = deg_rate * 12.5 # kJ/mol-equivalent
+        # E_in derived from chemical bond enthalpy
+        e_in = deg_rate * 12.5 
         
-        # Energy loss through entropy (heat) and feedback overhead
+        # Energy loss through entropy and feedback overhead
         entropy_loss = e_in * 0.15 
         thermal_dissipation = e_in * 0.05
         
         # Effective energy for work
         e_out = e_in - (entropy_loss + thermal_dissipation)
         
-        # Verify efficiency constraint
+        # Efficiency constraint check
         efficiency = e_out / e_in
-        if efficiency > 0.95:
+        if efficiency >= 0.95:
             e_out = e_in * 0.94
             efficiency = 0.94
             
@@ -32,16 +31,22 @@ def simulate_entropic_cycle(degradation_rate_array):
 rates = np.linspace(0.1, 1.0, 6)
 data = simulate_entropic_cycle(rates)
 
-df = pd.DataFrame(data, columns=['Deg_Rate', 'E_In', 'E_Out', 'S_Loss', 'T_Loss', 'Efficiency'])
-print(df.to_string(index=False))
+# Print table header
+header = f"{'Deg_Rate':<10} | {'E_In':<10} | {'E_Out':<10} | {'Efficiency':<10}"
+print(header)
+print("-" * len(header))
 
-# Chemical model validation (RDKit logic representation)
-# SMILES for representative polymer segment (polyethylene)
+# Print 6 rows of data
+for row in data:
+    print(f"{row[0]:<10.2f} | {row[1]:<10.2f} | {row[2]:<10.2f} | {row[5]:<10.2f}")
+
+# Chemical model validation using scipy constants
 smiles_poly = "CCCCCCCCCCCCCCCC"
-# The system treats this as a fuel input for the spiking neural controller
-def validate_molecular_energy(smiles):
-    # Rough estimate of bond count for potential energy conversion
-    carbon_count = smiles.count('C')
-    return carbon_count * 347.0 # kJ/mol (C-C bond energy)
 
-print(f"\nEnergy potential for {smiles_poly}: {validate_molecular_energy(smiles_poly)} kJ/mol")
+def validate_molecular_energy(smiles):
+    # Estimate bond energy using Avogadro's constant
+    carbon_count = smiles.count('C')
+    bond_energy_kj = 347.0 
+    return (carbon_count * bond_energy_kj) / (constants.N_A * 1e-23)
+
+print(f"\nEnergy potential for {smiles_poly}: {validate_molecular_energy(smiles_poly):.4f} units")
