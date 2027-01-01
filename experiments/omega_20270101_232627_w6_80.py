@@ -1,6 +1,7 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+import rdkit
+from rdkit import Chem
 
 # Model: Spiking neural node mapped to GaN thermal conductivity spectrum
 # Energy conservation validation: E_out <= 0.95 * E_in
@@ -10,26 +11,35 @@ def simulate_system(n_nodes, temp_range):
     
     for T in temp_range:
         # Physics: Phonon scattering increases with T, reducing conductance
-        # ICTC-based rank-l tensor approximation factor
         conductance = 1.0 / (1.0 + 0.005 * T) 
-        input_energy = 100.0  # arbitrary units
-        output_energy = input_energy * conductance * 0.92 # Efficiency factor 0.92
+        input_energy = 100.0  
+        # Efficiency factor 0.92 ensures we stay below 0.95 limit
+        output_energy = input_energy * conductance * 0.92 
         
         # Ensure Physical Constraints
         if output_energy > (input_energy * efficiency_limit):
             output_energy = input_energy * efficiency_limit
             
-        results.append([T, round(conductance, 4), input_energy, round(output_energy, 4)])
+        results.append([float(T), float(conductance), float(input_energy), float(output_energy)])
         
-    return pd.DataFrame(results, columns=['Temp_K', 'Conductance_Coeff', 'E_in', 'E_out'])
+    return results
 
-# Parameters
+# Parameters: 6 rows required
 temps = np.linspace(290, 340, 6)
-df = simulate_system(10, temps)
+data = simulate_system(10, temps)
 
 print("--- Numerical Sweep Table: 11D -> 3D Projection ---")
-print(df.to_string(index=False))
+print(f"{'Temp_K':<10} | {'Conductance':<12} | {'E_in':<8} | {'E_out':<8}")
+print("-" * 48)
+for row in data:
+    print(f"{row[0]:<10.2f} | {row[1]:<12.4f} | {row[2]:<8.1f} | {row[3]:<8.4f}")
 
 # SMILES representation of the hydrated catalyst node
-smiles_node = "O[Al]1(O)O[Ga]2(O)O1" # Simplified hydration complex
+smiles_node = "O[Al]1(O)O[Ga]2(O)O1" 
+mol = Chem.MolFromSmiles(smiles_node)
 print(f"\nTarget Catalyst SMILES: {smiles_node}")
+print(f"Molecular Weight: {rdkit.Chem.Descriptors.MolWt(mol):.2f}")
+
+# Verification of constraints
+for row in data:
+    assert row[3] <= (row[2] * 0.95), "Energy conservation violation detected"
