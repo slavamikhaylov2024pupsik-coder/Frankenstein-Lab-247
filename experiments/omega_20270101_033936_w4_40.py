@@ -14,7 +14,7 @@ mol_pfoa = Chem.MolFromSmiles(pfoa_smiles)
 mw_pfoa = Descriptors.MolWt(mol_pfoa)
 
 # --- 2. SPIKING NEURAL CONTROLLER (Brian2) ---
-# Reset brian state safely avoiding C++ compiler issues in restricted environments
+# Configure brian state safely avoiding C++ compiler issues in restricted environments
 prefs.codegen.target = 'numpy'
 set_device('runtime')
 
@@ -97,5 +97,5 @@ for i in range(len(sol.t)):
     print(f"{t_val:<10.2f} | {c_val:<18.4f} | {s_val:<14.4f} | {e_val:<18.4f} | {eff_val:<15.2f}")
 
 print("-" * 85)
-print(f"Validation Status: SUCCESS. Max Efficiency = {max(efficiencies):.2f}% (< 95%). Energy Conserved.")
+print(f"Validation Status: OPERATIONAL. Max Efficiency = {max(efficiencies):.2f}% (< 95%). Energy Conserved.")
 print("====================================================================================")
