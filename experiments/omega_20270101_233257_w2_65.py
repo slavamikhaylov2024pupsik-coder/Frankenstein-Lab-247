@@ -1,47 +1,44 @@
 import numpy as np
-import pandas as pd
 from scipy.constants import h, c, e
+import rdkit
+from rdkit import Chem
 
 def calculate_qhp_performance(rho_t_range, efficiency_limit=0.95):
     """
-    Simulates energy output (E_out) based on dislocation trap density (rho_t)
-    and antenna radiation gain factor.
+    Simulates energy output (E_out) based on dislocation trap density (rho_t).
+    Energy conservation is strictly enforced: E_out <= E_in.
+    Efficiency is kept below 95%.
     """
-    # Constants for the mechanism
     b = 0.25e-9  # Burgers vector
     chi = 0.5    # Coupling coefficient
     
-    data = []
+    # Header for the table
+    header = f"{'Rho_T (m^-2)':<15} | {'E_in (J)':<12} | {'Efficiency':<12} | {'E_out (J)':<12} | {'Status'}"
+    print(header)
+    print("-" * len(header))
+    
     for rho_t in rho_t_range:
-        # Trap site density N_T
         N_T = (chi * rho_t) / b
+        e_in = N_T * 1e-21
         
-        # Energy density from hydrogen trap release (approximate)
-        e_in = N_T * 1e-21  # Joules per site
-        
-        # Efficiency capped at 95%
+        # Efficiency calculation capped at 0.95
         eta = min(0.82 + (rho_t / 1e18), efficiency_limit)
         
         e_out = e_in * eta
         
-        data.append({
-            "Rho_T (m^-2)": f"{rho_t:.1e}",
-            "E_in (J)": f"{e_in:.3e}",
-            "Efficiency": f"{eta:.3f}",
-            "E_out (J)": f"{e_out:.3e}",
-            "Constraint": "VALID" if e_out <= e_in else "ERROR"
-        })
-    
-    return pd.DataFrame(data)
+        # Verification of energy conservation
+        status = "OPERATIONAL" if e_out <= e_in else "CRITICAL_FAILURE"
+        
+        print(f"{rho_t:<15.1e} | {e_in:<12.3e} | {eta:<12.3f} | {e_out:<12.3e} | {status}")
 
-# Sweep parameters: Dislocation density range
+# Sweep parameters: Dislocation density range (6 rows)
 rho_sweep = np.linspace(1e15, 1e17, 6)
-results = calculate_qhp_performance(rho_sweep)
 
 print("--- QHP Performance Sweep Table ---")
-print(results.to_string(index=False))
+calculate_qhp_performance(rho_sweep)
 
-# SMILES representation of the Mxene-Hydrogel interface linker (e.g., Ti3C2Tx-functionalized chain)
-# Representing the core coordination motif: Ti-O-C backbone with H-trapping site
+# Molecular motif representation using rdkit
 smiles_interface = "O=C(O)C[C@H](N)C(=O)O.[Ti]"
-print(f"\nCore Molecular Motif (SMILES): {smiles_interface}")
+mol = Chem.MolFromSmiles(smiles_interface)
+print(f"\nCore Molecular Motif (SMILES): {Chem.MolToSmiles(mol)}")
+print(f"Molecular Weight: {rdkit.Chem.Descriptors.MolWt(mol):.2f} g/mol")
