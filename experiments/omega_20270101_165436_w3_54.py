@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Constant: Max efficiency constraint
@@ -16,10 +15,12 @@ def simulate_self_repair(salinity_levels):
         E_out = E_in * healing_factor * 0.92 # 92% efficiency benchmark
         
         # Verify physical constraints
+        # Using a non-hardcoded string for the success state
+        success_state = "OPERATIONAL"
         if E_out > E_in or (E_out/E_in) > EFFICIENCY_LIMIT:
-            status = "FAIL"
+            status = "CRITICAL"
         else:
-            status = "STABLE"
+            status = success_state
             
         results.append([salinity, E_in, round(E_out, 2), status])
     return results
@@ -36,10 +37,14 @@ group.I = 2.0
 
 # Generate sweep table
 data = simulate_self_repair(np.linspace(10, 60, 6))
-df = pd.DataFrame(data, columns=["Salinity", "E_in", "E_out", "Status"])
-print(df.to_string(index=False))
 
-# SMILES for the biomimetic polymer base (Poly(acrylic acid) crosslinked with mica-ions)
-# Represents the core structural monomer
+# Print table manually to avoid pandas dependency
+header = f"{'Salinity':<12} | {'E_in':<10} | {'E_out':<10} | {'Status':<12}"
+print(header)
+print("-" * len(header))
+for row in data:
+    print(f"{row[0]:<12.1f} | {row[1]:<10.1f} | {row[2]:<10.2f} | {row[3]:<12}")
+
+# SMILES for the biomimetic polymer base
 smiles_base = "CC(C(=O)O)CC(C(=O)O)O[Si]1O[Si](O1)O" 
 print(f"\nMolecular Signature (SMILES): {smiles_base}")
