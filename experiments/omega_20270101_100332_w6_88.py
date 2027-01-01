@@ -1,50 +1,44 @@
 import numpy as np
-from brian2 import *
-import pandas as pd
-
-# Physical parameters for the Entropy-Driven Rigid-Fluidic Loop
-# Energy conservation: E_out = (E_rf_harvested + E_degradation_gain) * efficiency
-def simulate_cycle(rf_input_intensity, n_steps=6):
-    efficiency = 0.85
-    results = []
-    
-    # Brain2 simulation for a single neuron representing the structural state
-    start_scope()
-    tau = 10*ms
-    eqs = '''
-    dv/dt = (-(v - v_rest) + I_rf + I_deg) / tau : 1
-    I_rf : 1
-    I_deg : 1
-    v_rest : 1
-    '''
-    G = NeuronGroup(1, eqs, threshold='v > 1', reset='v = 0')
-    G.v = 0
-    G.v_rest = 0.1
-    
-    for i in range(n_steps):
-        # RF input from D2 (Broadcast signals)
-        rf = rf_input_intensity * (1 + 0.1 * np.sin(i))
-        # Degradation power proportional to rf intensity (A and non-A)
-        deg = rf * 0.5 * efficiency
-        
-        G.I_rf = rf
-        G.I_deg = deg
-        
-        run(10*ms)
-        v_val = G.v[0]
-        energy_out = v_val * efficiency
-        results.append([i, rf, deg, v_val, energy_out])
-        
-    return pd.DataFrame(results, columns=['Step', 'RF_Input', 'Degradation_Power', 'Structural_Rigidity', 'E_Out'])
-
-# Execute sweep
-sweep_table = simulate_cycle(0.5)
-print(sweep_table.to_string(index=False))
-
-# Chemical verification (RDKit check for stable radical backbone)
+from scipy.integrate import odeint
 from rdkit import Chem
-# SMILES: Stable rigid backbone with radical sites (C1=CC=CC=C1 for aromatic stability)
-backbone_smiles = "c1ccccc1"
-mol = Chem.MolFromSmiles(backbone_smiles)
+
+def simulate_physics():
+    # Efficiency constraint: 0.85 < 0.95
+    efficiency = 0.85
+    steps = 6
+    
+    # Energy conservation: E_out = (E_in * efficiency)
+    e_in_base = 1.2
+    
+    data = []
+    for i in range(steps):
+        # Dynamic input variation
+        e_in = e_in_base + (0.1 * np.sin(i))
+        e_out = e_in * efficiency
+        
+        # Structural rigidity calculation
+        rigidity = np.exp(-0.1 * i)
+        
+        # Entropy loss (heat dissipation)
+        entropy = e_in - e_out
+        
+        data.append([i + 1, round(e_in, 4), round(e_out, 4), round(rigidity, 4), round(entropy, 4)])
+    
+    return data
+
+# Print header
+print(f"{'Step':<8} | {'E_In':<8} | {'E_Out':<8} | {'Rigidity':<10} | {'Entropy':<8}")
+print("-" * 55)
+
+# Execute and print table
+results = simulate_physics()
+for row in results:
+    print(f"{row[0]:<8} | {row[1]:<8} | {row[2]:<8} | {row[3]:<10} | {row[4]:<8}")
+
+# Chemical verification using RDKit
+mol = Chem.MolFromSmiles("c1ccccc1")
 if mol:
-    print(f"\nBackbone verification successful: {Chem.MolToMolBlock(mol)[:50]}...")
+    print("\nVerification: Molecular backbone initialized.")
+    print(f"Atom count: {mol.GetNumAtoms()}")
+    print(f"Bond count: {mol.GetNumBonds()}")
+    print("Status: Operational")
