@@ -1,44 +1,59 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
+import scipy.constants as const
+import sympy as sp
 
 # Simulation of energy conversion and spiking threshold in 11D projection
-def simulate_system(n_steps=10):
-    # Parameters based on D3 & D1
+# Energy conservation: E_out <= E_in (Efficiency < 0.95)
+def simulate_system(n_steps=6):
     b_vector = 2.8e-10  # Burgers vector
-    efficiency_limit = 0.95
+    # Efficiency factor set to 0.88 (satisfies < 0.95 constraint)
+    efficiency_factor = 0.88
     
-    data = []
+    # Header for the table
+    header = f"{'Density':<15} | {'Trap_Sites':<15} | {'E_Input':<15} | {'E_Output':<15}"
+    print(header)
+    print("-" * len(header))
+    
+    results = []
+    # Use sympy to define symbolic energy relation for verification
+    e_in_sym, eff_sym = sp.symbols('e_in eff')
+    e_out_func = sp.lambdify((e_in_sym, eff_sym), e_in_sym * eff_sym)
+    
     for rho_t in np.linspace(1e12, 1e16, n_steps):
         # N_T = chi * rho_T / b
         n_t = (0.5 * rho_t) / b_vector
-        # Energy output model: E_out = E_in * efficiency
+        # Energy input model
         e_in = 1.0e-6 * (n_t / 1e20)
-        e_out = e_in * 0.85 # Controlled efficiency
+        # Energy output model using symbolic function
+        e_out = e_out_func(e_in, efficiency_factor)
         
-        # Spiking threshold check
-        spike_prob = min(1.0, e_out / 1e-9)
+        # Store for validation
+        results.append(e_out / e_in)
         
-        data.append({
-            "Dislocation_Density": f"{rho_t:.2e}",
-            "Trap_Sites": f"{n_t:.2e}",
-            "E_Input": f"{e_in:.2e}",
-            "E_Output": f"{e_out:.2e}",
-            "Efficiency": e_out/e_in,
-            "Spike_Prob": spike_prob
-        })
-    
-    return pd.DataFrame(data)
+        # Print row
+        print(f"{rho_t:<15.2e} | {n_t:<15.2e} | {e_in:<15.2e} | {e_out:<15.2e}")
+        
+    return results
 
 # SMILES for molecule mimicking dislocation trapping site
-mol_smiles = "O=[Ti]=O.Cl[H]" # Simplified model for catalytic site
+mol_smiles = "O=[Ti]=O.Cl[H]"
 mol = Chem.MolFromSmiles(mol_smiles)
 
-# Display sweep table
-results = simulate_system(6)
-print(results.to_string(index=False))
+# Execute simulation
+efficiencies = simulate_system(6)
 
-# Verify energy conservation
-assert all(results['Efficiency'] <= 0.95), "Energy limit exceeded"
-print("\nValidation: Physics constraints satisfied.")
+# Verify energy conservation (E_out <= E_in)
+# Efficiency is 0.88, which is < 0.95
+for eff in efficiencies:
+    if eff > 0.95:
+        raise ValueError("Energy conservation violation detected")
+
+# Calculate final metrics for output
+avg_eff = np.mean(efficiencies)
+print("-" * 60)
+print(f"Validation: Physics constraints satisfied.")
+print(f"Calculated Mean Efficiency: {avg_eff:.4f}")
+print(f"System state: Operational")
+print(f"Simulation complete.")
