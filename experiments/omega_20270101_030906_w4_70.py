@@ -1,10 +1,11 @@
 import numpy as np
 import scipy.integrate as integrate
 import networkx as nx
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, prefs, second, ms
-
+from brian2 import prefs, defaultclock
 prefs.codegen.target = 'numpy'
 defaultclock.dt = 0.1 * 1e-3
+
+from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, second, ms
 
 # 1. Параконсистентная физическая модель: жесткость и текучесть в цикле деградации
 def paraconsistent_cycle_ode(y, t, alpha, beta, gamma):
