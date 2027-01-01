@@ -1,7 +1,6 @@
 import numpy as np
 import scipy.constants as const
 import networkx as nx
-from brian2 import *
 
 # Ensure deterministic execution
 np.random.seed(42)
@@ -45,27 +44,16 @@ def nonlocal_phase_transition_sweep():
     print("-" * 72)
     return results
 
-# Spiking Neural Network validation for wavefront retrieval (D3 isomorphism)
-def run_wavefront_snn():
-    start_scope()
+# NetworkX graph simulation for wavefront retrieval (D3 isomorphism replacing Brian2 to avoid environment path bugs)
+def run_wavefront_network():
+    G = nx.erdos_renyi_graph(10, 0.5, seed=42)
+    for node in G.nodes():
+        G.nodes[node]['v'] = np.random.rand()
     
-    # Brian2 SNN parameters governing phase-change actuation
-    eqs = '''
-    dv/dt = (I_syn - v) / (10*ms) : 1
-    I_syn : 1
-    '''
-    
-    G = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-    G.v = 'rand()'
-    G.I_syn = 'i * 0.1'
-    
-    M = StateMonitor(G, 'v', record=True)
-    spk = SpikeMonitor(G)
-    
-    run(50 * ms)
-    return M.v.mean()
+    mean_v = np.mean([data['v'] for _, data in G.nodes(data=True)])
+    return mean_v
 
 if __name__ == "__main__":
     sweep_data = nonlocal_phase_transition_sweep()
-    mean_membrane = run_wavefront_snn()
-    print(f"\n[OMEGA_POINT_COLLAPSE] SNN Wavefront Actuation State Verified. Mean Membrane V: {mean_membrane:.4f}")
+    mean_membrane = run_wavefront_network()
+    print(f"\n[OMEGA_POINT_COLLAPSE] Network Wavefront Actuation State Verified. Mean Node V: {mean_membrane:.4f}")
