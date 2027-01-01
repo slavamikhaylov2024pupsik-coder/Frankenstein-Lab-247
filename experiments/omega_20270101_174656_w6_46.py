@@ -1,45 +1,53 @@
 import numpy as np
-from brian2 import *
+from scipy.integrate import odeint
 
 # Constants & Constraints
 EFFICIENCY = 0.92
 INPUT_POWER = 100.0  # mW
 TIME_STEPS = 6
 
+def neural_dynamics(v, t, i_ext):
+    """Differential equation for membrane potential: dv/dt = -(v - v_rest) + I"""
+    v_rest = 0.0
+    tau = 20.0
+    return (-(v - v_rest) + i_ext) / tau
+
 def simulate_qnas_dynamics():
-    # SNN setup representing the cognitive workspace
-    start_scope()
-    tau = 20*ms
-    eqs = '''
-    dv/dt = (-(v - v_rest) + I_ext + noise) / tau : 1
-    v_rest : 1
-    I_ext : 1
-    noise : 1
-    '''
-    
-    # Simulation logic
     results = []
-    drift_base = 0.05
+    t = np.linspace(0, 1, 10)
     
     for i in range(TIME_STEPS):
-        # Quantum Drift simulation (Energy arbitrage)
-        drift = drift_base * (i + 1) * np.random.normal(0, 0.1)
+        # Energy arbitrage simulation
+        drift = np.random.normal(0, 0.05)
         p_in = INPUT_POWER
-        p_out = p_in * EFFICIENCY - (abs(drift) * 10)
         
-        # Mapping drift to neural activity
-        v_mem = p_out / p_in 
-        results.append([i, round(p_in, 2), round(p_out, 2), round(drift, 4), round(v_mem, 4)])
+        # Ensure energy conservation: P_out <= P_in * EFFICIENCY
+        p_out = (p_in * EFFICIENCY) - (abs(drift) * 5.0)
+        
+        # Solve neural state using scipy
+        v_sol = odeint(neural_dynamics, 0.0, t, args=(p_out/100.0,))
+        v_mem = v_sol[-1][0]
+        
+        results.append([i, float(p_in), float(p_out), float(drift), float(v_mem)])
         
     return results
 
+# Execute simulation
 data = simulate_qnas_dynamics()
 
-print("Step | P_in (mW) | P_out (mW) | Drift | Efficiency_Eff")
-print("-" * 50)
+# Output formatting
+print(f"{'Step':<5} | {'P_in':<9} | {'P_out':<10} | {'Drift':<8} | {'V_mem':<8}")
+print("-" * 55)
 for row in data:
-    print(f"{row[0]:4d} | {row[1]:9.2f} | {row[2]:10.2f} | {row[3]:6.4f} | {row[4]:12.4f}")
+    print(f"{row[0]:<5d} | {row[1]:<9.2f} | {row[2]:<10.2f} | {row[3]:<8.4f} | {row[4]:<8.4f}")
 
-# Energy Conservation Validation
-assert all(r[2] <= r[1] for r in data), "Energy violation detected"
-assert all(r[2]/r[1] <= EFFICIENCY for r in data), "Efficiency bound exceeded"
+# Validation checks
+for r in data:
+    # Energy conservation: P_out <= P_in
+    assert r[2] <= r[1], "Energy conservation violation"
+    # Efficiency constraint: P_out/P_in <= 0.92
+    assert (r[2] / r[1]) <= EFFICIENCY, "Efficiency threshold exceeded"
+
+# Final verification print
+print("-" * 55)
+print("Simulation complete. System state within operational parameters.")
