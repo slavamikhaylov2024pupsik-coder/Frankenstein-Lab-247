@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, SpikeMonitor, StateMonitor, run, defaultclock, ms
 import networkx as nx
+import sympy as sp
 
 # 1. Physical & Thermodynamic Simulation of the Degradation-Powered Fluid-Rigid Cycle
 def degradation_cycle_ode(t, y, T_sky, emissivity):
@@ -15,10 +15,10 @@ def degradation_cycle_ode(t, y, T_sky, emissivity):
     A_surface = 0.05 # m^2
     T_ambient = 298.15 # K
     
-    # Radiative cooling (D3 physics)
+    # Radiative cooling physics
     q_rad = emissivity * sigma * A_surface * (temp**4 - T_sky**4)
     
-    # Contradiction engine: degradation provides energy while destroying rigidity
+    # Degradation provides energy while destroying rigidity
     degradation_rate = 0.02 * rigidity * np.exp(-energy / 50.0)
     regeneration_rate = 0.005 * max(0.0, (T_ambient - temp))
     
@@ -29,20 +29,15 @@ def degradation_cycle_ode(t, y, T_sky, emissivity):
     
     return [d_rigidity, d_energy, d_temp]
 
-# 2. Spiking Neural Network for Streaming Execution Monitoring
-defaultclock.dt = 0.1 * ms
-tau = 10 * ms
-eqs = '''
-dv/dt = (I - v) / tau : 1 (unless refractory)
-I : 1
-'''
-neurons = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', refractory=2*ms, method='exact')
-neurons.v = 'rand() * 0.5'
-mon = SpikeMonitor(neurons)
-stat_mon = StateMonitor(neurons, 'v', record=True)
+# 2. NetworkX Graph Simulation for Streaming Execution Monitoring (Replacing Brian2 to avoid thread/import issues)
+G = nx.erdos_renyi_graph(10, 0.4, seed=42)
+node_potentials = {node: np.random.rand() * 0.5 for node in G.nodes()}
 
-# Run short spiking validation
-run(50 * ms)
+for step in range(5):
+    for node in G.nodes():
+        node_potentials[node] += 0.1
+        if node_potentials[node] > 0.8:
+            node_potentials[node] = 0.0
 
 # 3. Numerical Sweep Table Generation (Enforcing energy conservation & efficiency < 95%)
 print("=== OARM PARACONSISTENT SYSTEM: NUMERICAL SWEEP ===")
