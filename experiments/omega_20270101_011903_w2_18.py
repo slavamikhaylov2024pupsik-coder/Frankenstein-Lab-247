@@ -1,6 +1,12 @@
+import os
+# Set Brian2 to use a standalone device or disable code generation to prevent 
+# threading/multiprocessing lockups in restricted CI environments before importing brian2
+os.environ['BRIAN_IMPLEMENTATION'] = 'numpy'
+
 import numpy as np
 import scipy.constants as const
-from brian2 import ms, mV
+from brian2 import ms, mV, prefs
+prefs.codegen.target = 'numpy'
 from rdkit import Chem
 
 # Simulation of Bio-Phononic Spiking Neuron (PFAS degradation trigger)
