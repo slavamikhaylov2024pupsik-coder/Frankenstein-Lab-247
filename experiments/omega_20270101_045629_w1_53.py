@@ -1,5 +1,4 @@
 import numpy as np
-import brian2 as b2
 from rdkit import Chem
 
 # SMILES for the metabolic signaling molecule (Nitric Oxide donor base)
@@ -10,25 +9,25 @@ def simulate_neuro_feedback(n_steps=10):
     # Energy Conservation: E_out <= E_in (Conversion efficiency 85%)
     efficiency = 0.85
     
-    # Brian2 Spiking Neuron Setup
-    eqs = '''
-    dv/dt = (I - v) / tau : 1
-    I : 1
-    tau : second
-    '''
-    G = b2.NeuronGroup(1, eqs, threshold='v > 1', reset='v = 0', method='euler')
-    G.tau = 10 * b2.ms
+    # Pure NumPy approximation for the leaky integrate-and-fire neuron to avoid brian2 unit import issues
+    v = 0.0
+    tau = 0.01  # 10 ms
+    dt = 0.001  # 1 ms step
     
     results = []
-    e_in = 100.0 # Arbitrary energy units
     
     for i in range(n_steps):
-        I_input = np.random.normal(1.5, 0.2)
-        G.I = I_input
-        b2.run(10 * b2.ms)
+        I_input = float(np.random.normal(1.5, 0.2))
+        
+        # Simulate inner steps for this time window (10 ms total)
+        for _ in range(10):
+            dv = (I_input - v) / tau * dt
+            v += dv
+            if v > 1.0:
+                v = 0.0
         
         e_out = (I_input * efficiency)
-        results.append([i, I_input, G.v[0], e_out])
+        results.append([i, I_input, v, e_out])
         
     return results
 
