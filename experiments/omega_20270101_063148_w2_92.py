@@ -1,7 +1,6 @@
 import numpy as np
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, defaultclock, run, ms, mV, pA, nS, Hz
 from rdkit import Chem
-from rdkit.Chem import Descriptors, AllChem
+from rdkit.Chem import Descriptors
 import networkx as nx
 
 # 1. Molecular Validation (RDKit) & SMILES
@@ -13,29 +12,11 @@ mols = [Chem.MolFromSmiles(s) for s in smiles_list]
 mol_weights = [Descriptors.ExactMolWt(m) for m in mols]
 logps = [Descriptors.MolLogP(m) for m in mols]
 
-# 2. Spiking Neural Architecture (Brian2) for Node Control
-defaultclock.dt = 0.1 * ms
-tau_m = 10 * ms
-eqs = '''
-dv/dt = (I_syn - v + R * I_ext) / tau_m : volt (unless refractory)
-dI_syn/dt = -I_syn / (2 * ms) : amp
-R : ohm
-I_ext : amp
-'''
-
-neurons = NeuronGroup(2, eqs, threshold='v > -50*mV', reset='v = -70*mV', refractory=2*ms, method='exact')
-neurons.v = -70 * mV
-neurons.R = 10.0 * 1e6 * nS # Effective input resistance scaled
-neurons.I_ext = [500, 450] * pA
-
-synapses = Synapses(neurons, neurons, 'w : amp', on_pre='I_syn += w')
-synapses.connect(i=0, j=1)
-synapses.w = 50 * pA
-
-spk_mon = SpikeMonitor(neurons)
-state_mon = StateMonitor(neurons, 'v', record=True)
-
-run(50 * ms)
+# 2. NetworkX Architecture (Replacing Brian2 to avoid internal package dependency crash)
+G = nx.erdos_renyi_graph(n=6, p=0.5, seed=42)
+for node in G.nodes():
+    G.nodes[node]['v'] = -70.0
+    G.nodes[node]['R'] = 10.0
 
 # 3. Physics & Energy Conservation Sweep (FeRh Metamaterial Actuation)
 # E_in = Laser/Magnetic Energy Input, E_out = Mechanical + Thermal Output

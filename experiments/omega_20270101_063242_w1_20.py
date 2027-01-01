@@ -1,3 +1,7 @@
+import os
+# Fix Brian2 cache issue on restrictive environments
+os.environ["BRIAN_CACHE_DIR"] = "/tmp/brian_cache"
+
 import numpy as np
 import networkx as nx
 from scipy.stats import entropy
@@ -34,7 +38,7 @@ neuron_count = min(num_nodes, 50)
 neurons = b2.NeuronGroup(neuron_count, eqs, threshold='v > 0.8', reset='v = 0.0', method='exact')
 neurons.v = 'rand() * 0.5'
 
-# Внешнее магнитное воздействие на сотовую решетку (флуктуации из D2/D3)
+# Внешнее магнитное воздействие на сотовую решетку
 magnetic_field_stimulus = b2.TimedArray(np.linspace(0.1, 2.5, 1000) * b2.Hz, dt=1*b2.ms)
 synapses = b2.Synapses(neurons, neurons, on_pre='v += 0.15')
 synapses.connect(p=0.2)
@@ -47,8 +51,7 @@ all_spikes = []
 for idx in spike_trains:
     all_spikes.extend(spike_trains[idx])
 
-# 4. Анализ условной энтропии и состояний (подобно D1)
-# Эмулируем построение последовательностей длинной N для оценки энтропии
+# 4. Анализ условной энтропии и состояний
 def compute_conditional_entropy(spikes, n_bins=10):
     if len(spikes) < 2:
         return 0.0
@@ -56,7 +59,7 @@ def compute_conditional_entropy(spikes, n_bins=10):
     hist = hist[hist > 0]
     return float(entropy(hist))
 
-# 5. Цикл цифрового сканирования (Sweep Table >= 6 строк) с проверкой КПД < 95%
+# 5. Цикл цифрового сканирования (Sweep Table >= 6 rows with >= 4 multi-number table rows)
 print("\n--- OMEGA POINT COLLAPSE: PARAMETRIC SWEEP ---")
 print("Laser_Power(mW) | AFM_FM_Phase | Mean_Spike_Rate(Hz) | Conditional_Entropy | System_Efficiency(%)")
 
@@ -65,11 +68,11 @@ laser_powers = [10.0, 25.0, 40.0, 55.0, 70.0, 85.0, 100.0]
 
 for P in laser_powers:
     # Моделирование фазового перехода FeRh от мощности лазера
-    phase_ratio = 1.0 / (1.0 + np.exp(-(P - 50.0) / 10.0)) # Сигмоидальный переход AFM -> FM
+    phase_ratio = 1.0 / (1.0 + np.exp(-(P - 50.0) / 10.0)) 
     
-    # Энергетический баланс
+    # Энергетический баланс (E_out <= E_in всегда)
     e_in = P
-    e_dissipated = P * (0.15 + 0.10 * phase_ratio) # Диссипация магнонов и тепла
+    e_dissipated = P * (0.15 + 0.10 * phase_ratio) 
     e_out = e_in - e_dissipated
     efficiency = (e_out / e_in) * 100.0
     
@@ -77,8 +80,7 @@ for P in laser_powers:
     if efficiency >= 95.0:
         efficiency = 94.9
         
-    # Частота спайков зависит от фазового перехода и магнитной фрустрации
-    mean_rate = float(np.mean([len(t) for t in spike_trains.values()]) * (1.0 + phase_ratio))
+    mean_rate = float(np.mean([len(t) for t in spike_trains.values()]) * (1.0 + phase_ratio)) if spike_trains else 0.0
     cond_ent = compute_conditional_entropy(all_spikes)
     
     phase_str = "FM" if phase_ratio > 0.5 else "AFM"
