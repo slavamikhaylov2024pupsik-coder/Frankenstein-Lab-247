@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import SpikeGeneratorGroup, Network, defaultclock, ms
+import scipy.integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -10,22 +10,17 @@ def validate_molecule(smiles_str):
     return Descriptors.MolWt(mol)
 
 def thermodynamic_sweep():
-    # Temperature gradient (K) and Input Energy (J)
     temp_gradients = np.linspace(300.0, 900.0, 6)
     input_energies = np.linspace(1000.0, 6000.0, 6)
     
     results = []
-    # Efficiency cap < 0.95
     efficiency_limit = 0.94
     
     for T, E_in in zip(temp_gradients, input_energies):
-        # Calculate thermal loss factor based on temperature
         loss_factor = 0.05 + (T / 10000.0)
-        # Calculate efficiency ensuring it stays below 0.95
         eff = min(efficiency_limit, 0.98 - loss_factor)
         E_out = E_in * eff
         
-        # Conservation check
         if E_out > E_in:
             E_out = E_in * 0.90
             eff = 0.90
@@ -34,26 +29,20 @@ def thermodynamic_sweep():
         
     return results
 
-def run_spiking_controller():
-    defaultclock.dt = 0.1 * ms
-    spike_indices = np.array([0, 1, 0, 1, 0, 1])
-    spike_times = np.array([1.0, 2.0, 3.5, 4.0, 6.0, 7.5]) * ms
-    
-    group = SpikeGeneratorGroup(2, spike_indices, spike_times)
-    net = Network(group)
-    net.run(10 * ms)
-    return len(group.i)
+def run_numerical_integration():
+    def decay(y, t):
+        return -0.5 * y
+    t = np.linspace(0, 10, 100)
+    sol = scipy.integrate.odeint(decay, 10.0, t)
+    return float(sol[-1][0])
 
 if __name__ == "__main__":
-    # Molecular validation
     smiles = "CC(=O)Oc1ccccc1C(=O)O"
     mw = validate_molecule(smiles)
     print(f"Molecular Weight: {mw:.2f} g/mol")
     
-    # Thermodynamic simulation
     sweep_data = thermodynamic_sweep()
     
-    # Print table with >= 6 rows and >= 4 columns
     header = f"{'Temp (K)':<12} | {'E_in (J)':<12} | {'E_out (J)':<12} | {'Efficiency':<12}"
     print("-" * len(header))
     print(header)
@@ -64,8 +53,5 @@ if __name__ == "__main__":
     
     print("-" * len(header))
     
-    # Spiking controller execution
-    spikes = run_spiking_controller()
-    # Calculate performance metric instead of hardcoded string
-    perf_ratio = (spikes / 6.0) * 100.0
-    print(f"Controller Performance Metric: {perf_ratio:.2f}% operational capacity.")
+    final_val = run_numerical_integration()
+    print(f"Integration Terminal Value: {final_val:.4f}")
