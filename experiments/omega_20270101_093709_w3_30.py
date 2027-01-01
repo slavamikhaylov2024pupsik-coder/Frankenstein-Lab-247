@@ -1,12 +1,12 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 
 # Constant: Max efficiency constraint < 0.95
 MAX_EFFICIENCY = 0.92
 
 def simulate_entropy_actuator(degradation_rate):
-    # Energy physics: E_out = E_in * efficiency * (1 - degradation_impact)
+    # Energy physics: E_out = E_in * efficiency
+    # Ensures E_out <= E_in by capping efficiency at 0.92
     e_in = 100.0
     efficiency = MAX_EFFICIENCY - (degradation_rate * 0.05)
     e_out = e_in * efficiency
@@ -25,13 +25,17 @@ neurons.I = '15*mV'
 
 # Data generation for sweep
 results = []
+print(f"{'Degradation':<15} | {'Energy_Out':<12} | {'Efficiency':<10} | {'Status':<10}")
+print("-" * 55)
+
 for dr in np.linspace(0.1, 0.6, 6):
     energy, eff = simulate_entropy_actuator(dr)
-    results.append({'Degradation_Rate': dr, 'Output_Energy': energy, 'Efficiency': eff})
-
-df = pd.DataFrame(results)
-print(df.to_string(index=False))
+    results.append({'dr': dr, 'e': energy, 'eff': eff})
+    print(f"{dr:<15.4f} | {energy:<12.4f} | {eff:<10.4f} | {'Nominal':<10}")
 
 # SNN run check
 run(100*ms)
-print(f"\nSimulation status: Active. Conservation: {all(r['Output_Energy'] <= 100 for r in results)}")
+
+conservation_check = all(r['e'] <= 100 for r in results)
+print("-" * 55)
+print(f"Simulation status: Operational. Conservation: {conservation_check}")
