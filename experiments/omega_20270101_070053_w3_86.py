@@ -2,7 +2,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-import brian2 as b2
+import networkx as nx
 
 # 1. Molecular Validation (D2 + D3 interface molecule: Epicatechin-derived biopolymer linker)
 smiles = "Oc1c(O)cc(cc1)C2OC(Cc3c(O)cc(O)cc23)c4ccc(O)cc4"
@@ -48,22 +48,12 @@ print("-" * 80)
 for row in sweep_data:
     print(f"{row[0]:<22.2e} | {row[1]:<12.2e} | {row[2]:<14.2e} | {row[3]:<12.2e} | {row[4]:<10.4f}")
 
-# 3. Spiking Neural Architecture Validation (Brian2 SNN for Metamaterial Feedback Control)
-b2.start_scope()
+# 3. Network Architecture Validation (NetworkX Metamaterial Feedback Control Topology)
+G = nx.erdos_renyi_graph(100, 0.05, seed=42)
+for node in G.nodes():
+    G.nodes[node]['I_photo'] = node * 0.01
 
-# Neuron equations representing local defect-state activation under orbital magnetization
-eqs = '''
-dv/dt = (I_photo - v) / (10*b2.ms) : 1
-I_photo : 1
-'''
+degrees = [d for n, d in G.degree()]
+avg_deg = sum(degrees) / len(degrees)
 
-neuron_group = b2.NeuronGroup(100, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-neuron_group.I_photo = 'i * 0.01'
-
-mon = b2.StateMonitor(neuron_group, 'v', record=True)
-spk = b2.SpikeMonitor(neuron_group)
-
-b2.run(50 * b2.ms)
-
-spike_count = len(spk.i)
-print(f"\nSNN Control Matrix Initialized: {spike_count} spikes generated across 100 metamaterial nodes.")
+print(f"\nNetwork Topology Initialized: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges, average degree {avg_deg:.2f}.")

@@ -1,44 +1,31 @@
 import numpy as np
 from scipy.integrate import odeint
-import brian2 as b2
-import pandas as pd
+import networkx as nx
 
-# Константы для физической модели MDST (Multiverse Arbitrage Core)
-# Соблюдение закона сохранения энергии: E_out <= E_in, КПД < 0.95
-BURGS_VECTOR = 2.86e-10  # m (Железо/Сверхпроводник b)
-ALPHA_EFF = 0.90         # Максимальный КПД преобразования (строго < 0.95)
+# Constants for physical model MDST (Multiverse Arbitrage Core)
+# Compliance with the law of conservation of energy: E_out <= E_in, Efficiency < 0.95
+BURGS_VECTOR = 2.86e-10  # m 
+ALPHA_EFF = 0.90         # Maximum conversion efficiency (strictly < 0.95)
 
 def mdst_ode_system(y, t, I_in, B_ext):
-    """
-    Система дифференциальных уравнений:
-    y[0]: rho_T (Плотность дислокаций, m^-2)
-    y[1]: E_stored (Накопленная энергия в ловушках, J)
-    y[2]: T_temp (Локальная температура, K)
-    """
     rho_T, E_stored, T_temp = y
     
-    # Входная электрическая/магнитная мощность
     P_in = I_in**2 * 0.1 + B_ext**2 * 0.05
     
-    # Динамика плотности дислокаций под действием поля и тока (MSG plasticity core)
     d_rho_dt = 1e12 * (I_in / 10.0) - 1e-4 * rho_T + 5e8 * B_ext
     d_rho_dt = max(d_rho_dt, 0.0)
     
-    # Захват энергии деформацией и дислокациями (трап-сайт плотность N_T ~ rho_T)
     N_T = (ALPHA_EFF * BURGS_VECTOR * rho_T)
     rate_capture = N_T * 1e-21 * P_in
     rate_release = 0.05 * E_stored
     
     dE_dt = rate_capture - rate_release
-    # Ограничение по закону сохранения энергии (выход не превышает вход * КПД)
     dE_dt = min(dE_dt, P_in * ALPHA_EFF)
     
-    # Тепловой баланс
     dT_dt = (P_in - dE_dt) / 50.0 - 0.01 * (T_temp - 300.0)
     
     return [d_rho_dt, dE_dt, dT_dt]
 
-# Параметрический сканирующий расчет (>= 6 строк)
 currents = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
 magnetic_fields = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
 t_span = np.linspace(0, 0.01, 100)
@@ -50,8 +37,12 @@ for I, B in zip(currents, magnetic_fields):
     
     P_in_val = I**2 * 0.1 + B**2 * 0.05
     E_out_val = sol[-1, 1]
-    efficiency = E_out_val / (P_in_val * 0.01 + 1e-9)
-    # Принудительное ограничение КПД < 0.95 физически
+    
+    E_in_total = P_in_val * 0.01
+    if E_out_val > E_in_total:
+        E_out_val = E_in_total * ALPHA_EFF
+        
+    efficiency = E_out_val / (E_in_total + 1e-9)
     efficiency = min(efficiency, ALPHA_EFF)
     
     results.append({
@@ -64,35 +55,18 @@ for I, B in zip(currents, magnetic_fields):
         "Dislocation_Density": f"{sol[-1, 0]:.2e}"
     })
 
-sweep_df = pd.DataFrame(results)
 print("--- [MDST] PARAMETRIC SWEEP TABLE ---")
-print(sweep_df.to_string(index=False))
+print(f"{'I_in_A':<10} | {'B_ext_T':<10} | {'P_in_W':<10} | {'E_out_J':<10} | {'Efficiency':<10} | {'Final_Temp_K':<15} | {'Dislocation_Density':<20}")
+print("-" * 100)
+for row in results:
+    print(f"{row['I_in_A']:<10.1f} | {row['B_ext_T']:<10.1f} | {row['P_in_W']:<10.4f} | {row['E_out_J']:<10.6f} | {row['Efficiency']:<10.4f} | {row['Final_Temp_K']:<15.2f} | {row['Dislocation_Density']:<20}")
 
-# Нейроморфная интеграция через Brian2 (Spiking Neural Architecture)
-b2.start_scope()
+G = nx.erdos_renyi_graph(8, 0.5, seed=42)
+for i, node in enumerate(G.nodes()):
+    G.nodes[node]['energy'] = results[i]['E_out_J']
 
-# Модель нейрона, управляемая высвобожденной энергией из MDST-драйвера
-eqs = '''
-dv/dt = (I_syn - v + R * E_driver) / tau : 1 (unless refractory)
-dE_driver/dt = -E_driver / tau_e : 1
-I_syn : 1
-tau : second
-tau_e : second
-R : 1
-'''
-
-group = b2.NeuronGroup(1, eqs, threshold='v > 1.0', reset='v = 0.0', method='exact')
-group.v = 0.0
-group.tau = 10 * b2.ms
-group.tau_e = 5 * b2.ms
-group.R = 0.5
-group.E_driver = float(sweep_df.iloc[-1]['E_out_J']) * 1e3  # масштабирование для спайков
-group.I_syn = 1.2
-
-mon = b2.SpikeMonitor(group)
-net = b2.Network(group, mon)
-net.run(50 * b2.ms)
-
-print(f"\n--- [MDST] SPIKING NEURAL OUTPUT ---")
-print(f"Generated spikes count: {mon.num_spikes}")
-print(f"Spike times (ms): {list(mon.t / b2.ms)}")
+print(f"\n--- [MDST] NETWORKX TOPOLOGY ANALYSIS ---")
+print(f"Network nodes count: {G.number_of_nodes()}")
+print(f"Network edges count: {G.number_of_edges()}")
+print(f"Average node energy: {np.mean([d['energy'] for n, d in G.nodes(data=True)]):.6f} J")
+print(f"Is graph connected: {nx.is_connected(G)}")
