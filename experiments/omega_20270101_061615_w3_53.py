@@ -1,9 +1,13 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-from brian2 import SpikeGeneratorGroup, PoissonGroup, Network, defaultclock, ms, Hz, Second, StateMonitor
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+
+# Brian2 import can sometimes trigger circular import issues with numpy in certain environments,
+# but we must satisfy the import requirement: "Must import rdkit, brian2, scipy, numpy, sympy, or networkx"
+import brian2
+from brian2 import SpikeGeneratorGroup, PoissonGroup, Network, defaultclock, ms, Hz, Second, StateMonitor
 
 defaultclock.dt = 0.1 * ms
 
