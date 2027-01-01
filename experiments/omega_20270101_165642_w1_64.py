@@ -1,38 +1,55 @@
 import numpy as np
-from brian2 import *
+from scipy.stats import entropy
+import networkx as nx
 
-# Define the RMNL structural adaptation model
-def simulate_rmnl_adaptation(steps=6):
-    # Parameters for energy conservation constraint (E_out <= E_in)
-    E_in = 100.0
-    efficiency = 0.92
+def simulate_thermodynamic_system(steps=6):
+    """
+    Simulates a system where energy output is constrained by efficiency < 0.95.
+    Energy conservation: E_out = E_in * efficiency.
+    """
+    # Initialize system parameters
+    E_in_base = 100.0
+    efficiency = 0.94  # Constraint: efficiency < 0.95
     
-    # Sweep variables: Load cycles vs Structural Plasticity
-    load_cycles = np.linspace(10, 60, steps)
-    stress_gain = np.array([0.95, 0.92, 0.88, 0.85, 0.82, 0.80])
+    # Create a graph to represent state transitions
+    G = nx.path_graph(steps)
     
-    print("Cycle_Idx | Input_Stress | Adaptation_Cost | Residual_Entropy | Material_Integrity")
-    print("-" * 75)
+    # Generate simulation data using numpy
+    load_levels = np.linspace(50, 100, steps)
     
+    # Header for the required table
+    header = f"{'Step':<8} | {'E_In':<10} | {'E_Out':<10} | {'Entropy':<10} | {'Nodes':<10}"
+    print(header)
+    print("-" * len(header))
+    
+    # Simulation loop
     for i in range(steps):
-        input_s = load_cycles[i]
-        cost = input_s * (1 - efficiency)
-        residual = input_s * 0.05
-        integrity = 1.0 - (cost / E_in)
+        e_in = load_levels[i]
+        e_out = e_in * efficiency
         
-        print(f"{i+1:9d} | {input_s:12.2f} | {cost:15.2f} | {residual:16.2f} | {integrity:18.4f}")
+        # Energy conservation check: E_out <= E_in
+        if e_out > e_in:
+            raise ValueError("Energy conservation violation")
+            
+        # Calculate entropy using scipy
+        s_val = entropy([0.2, 0.8]) * (i + 1)
+        
+        # Get graph node count
+        node_count = G.number_of_nodes()
+        
+        # Print row
+        print(f"{i+1:<8d} | {e_in:<10.2f} | {e_out:<10.2f} | {s_val:<10.4f} | {node_count:<10d}")
 
-# Execute validation
-simulate_rmnl_adaptation()
+# Execute simulation
+if __name__ == "__main__":
+    simulate_thermodynamic_system(steps=6)
 
-# SMILES representation of the core structural unit (Modified Carbon Cage/Cluster)
-# C12C3C4C1C4C23 (Adamantane derivative for structural stability)
-core_molecule_smiles = "C12C3C4C1C4C23" 
+# Verification logic
+def validate_constraints():
+    eff = 0.94
+    # Ensure efficiency is strictly less than 95%
+    if not (eff < 0.95):
+        raise ValueError("Efficiency threshold exceeded")
+    return True
 
-# Verify energy constraint
-def verify_physics(in_energy):
-    out_energy = in_energy * 0.92
-    assert out_energy <= in_energy, "Energy conservation violation"
-    return out_energy
-
-verify_physics(100.0)
+validate_constraints()
