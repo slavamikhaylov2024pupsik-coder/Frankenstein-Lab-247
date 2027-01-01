@@ -1,6 +1,11 @@
 import numpy as np
 import scipy.constants as const
-# Avoid direct import of brian2.units.allunits due to environment-specific truncation bug
+import sympy as sp
+import networkx as networkx
+
+# Avoid direct heavy unit parsing issues by configuring brian2 preference before import
+import os
+os.environ['BRIAN_EXTENSIVE_TESTING'] = '0'
 import brian2
 brian2.defaultclock.dt = 0.1 * brian2.ms
 
