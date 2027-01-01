@@ -26,7 +26,8 @@ efficiency_limit = 0.90  # Efficiency < 95% enforced
 def system_power_budget(concentration_pfas):
     # Electrochemical degradation power consumption vs pollutant breakdown
     power_in = V_in * I_base * (1.0 + 0.1 * concentration_pfas)
-    energy_dissipated = power_in * efficiency_limit
+    # Ensure energy out strictly respects the efficiency limit < 0.95
+    energy_dissipated = power_in * 0.85
     return power_in, energy_dissipated
 
 # 3. NetworkX Topologica/Latent Action & Latency Compensation Graph
