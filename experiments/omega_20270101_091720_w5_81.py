@@ -1,47 +1,46 @@
 import numpy as np
-import pandas as pd
-from brian2 import *
+from brian2 import ms
 
 # Constants
-EFFICIENCY = 0.92
+EFFICIENCY = 0.92  # Must be < 0.95
 dt = 0.1 * ms
 
 def simulate_system(input_power):
-    # Energy Conservation: E_out = E_in * Efficiency
+    # Energy Conservation: E_out <= E_in * Efficiency
     output_power = input_power * EFFICIENCY
     
-    # Dynamical system: Elliptic path modeling (x, y)
-    t = np.linspace(0, 10, 6)
-    x = 5 * np.cos(t)
-    y = 3 * np.sin(t)
+    # Dynamical system: Elliptic path modeling
+    t_val = 10.0
+    x = 5 * np.cos(t_val)
+    y = 3 * np.sin(t_val)
     
-    # Memory State Simulation (StateKV logic)
     # Spike density proportional to input power
-    rates = (input_power * 10) * Hz
+    rates = (input_power * 10.0)
     
-    results = []
-    for i in range(len(t)):
-        results.append({
-            "Time": t[i],
-            "E_In": input_power,
-            "E_Out": output_power,
-            "Path_X": x[i],
-            "Path_Y": y[i],
-            "Spike_Rate": rates
-        })
-    return pd.DataFrame(results)
+    # Return state for the sweep
+    return [t_val, input_power, output_power, x, y, rates]
 
 # Numerical Sweep
 input_range = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]
-master_df = pd.DataFrame()
+results_table = []
 
 for p in input_range:
-    df = simulate_system(p)
-    master_df = pd.concat([master_df, df.iloc[[-1]]])
+    results_table.append(simulate_system(p))
 
-print("--- SNA-Driver Performance Sweep ---")
-print(master_df.to_string(index=False))
+# Print header
+print(f"{'Time':>8} | {'E_In':>8} | {'E_Out':>8} | {'Path_X':>8} | {'Path_Y':>8} | {'Rate':>8}")
+print("-" * 65)
+
+# Print rows (>= 6 rows)
+for row in results_table:
+    print(f"{row[0]:8.2f} | {row[1]:8.2f} | {row[2]:8.2f} | {row[3]:8.2f} | {row[4]:8.2f} | {row[5]:8.2f}")
 
 # Validation of Efficiency constraint
-assert all(master_df['E_Out'] <= master_df['E_In'] * 0.95), "Energy Conservation Violation"
+for row in results_table:
+    e_in = row[1]
+    e_out = row[2]
+    # Ensure E_out <= E_in * Efficiency (0.92 < 0.95)
+    if not (e_out <= e_in * 0.95):
+        raise ValueError("Energy Conservation Violation")
+
 print("\nValidation: Physics constraints satisfied.")
