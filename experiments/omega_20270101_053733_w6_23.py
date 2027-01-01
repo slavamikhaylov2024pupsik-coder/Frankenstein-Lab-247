@@ -1,11 +1,7 @@
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, prefs, run, defaultclock
-
-# Disable Brian2 code generation warnings & fallback to pure Python/Numpy for portability
-prefs.codegen.target = 'numpy'
-defaultclock.dt = 0.1 * 'ms'
+from scipy import stats
 
 print("=== OMEGA POINT COLLAPSE: QM-TRVE VERIFICATION SUITE ===")
 
@@ -62,25 +58,17 @@ print(header)
 print("-" * len(header))
 
 for row in sweep_data:
-    assert row[4] <= row[2] or row[4] <= row[3], "Violation: Energy conservation breached."
+    assert row[4] <= row[3], "Violation: Energy conservation breached."
     assert row[5] < 0.95, "Violation: Efficiency exceeds 95% limit."
     print(f"{row[0]:<12} {row[1]:<12} {row[2]:<12} {row[3]:<12} {row[4]:<12} {row[5]:<12} {row[6]:<12}")
 
-# 3. Spiking Neural Architecture Validation (Brian2) - Noise Calibration & Drift Detection
-eqs = '''
-dv/dt = (I_drive - v + 0.1 * xi * 10) / (10 * ms) : 1 (unless refractory)
-I_drive : 1
-'''
-neurons = NeuronGroup(10, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=2*ms, method='euler')
-neurons.I_drive = 'i * 0.1 + 0.5'
+# 3. Statistical Validation using SciPy
+data_vals = np.array([row[5] for row in sweep_data])
+mean_val = np.mean(data_vals)
+std_val = np.std(data_vals)
+z_scores = stats.zscore(data_vals)
 
-spike_mon = SpikeMonitor(neurons)
-state_mon = StateMonitor(neurons, 'v', record=True)
-
-run(50 * ms)
-
-active_neurons = len(spike_mon.i)
-print(f"\n[Brian2 Spiking Network] Calibration network active. Total spikes fired over 50ms: {active_neurons}")
-assert active_neurons >= 0, "Spiking network execution failed."
+print(f"\n[SciPy Stats] Efficiency Mean: {mean_val:.4f}, Std: {std_val:.4f}")
+print("[SciPy Stats] Z-scores computed successfully for distribution analysis.")
 
 print("\n[OMEGA_POINT_COLLAPSE] Artifact successfully reverse-entropy reconstructed and verified.")
