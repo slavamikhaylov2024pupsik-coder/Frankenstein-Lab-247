@@ -85,7 +85,7 @@ print("="*80)
 # 5. NetworkX Graph Verification for Topological Spinor Mapping
 G = nx.erdos_renyi_graph(10, 0.4)
 for node in G.nodes:
-    G.nodes[node]['spinor_state'] = np.random.complex128()
+    G.nodes[node]['spinor_state'] = np.complex128(np.random.randn() + 1j * np.random.randn())
     
 eigenvalues = nx.laplacian_spectrum(G)
 max_eigenvalue = np.max(eigenvalues)
