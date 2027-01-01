@@ -5,8 +5,6 @@ import networkx as nx
 def run_multiverse_arbitrage_simulation():
     # Physical and ontological constants
     eta = 0.88  # Energy conversion efficiency (< 0.95 enforced)
-    k_B = 1.380649e-23
-    T = 300.0
     
     # Define system: Coupled Opto-Mechanical Kirigami Soft Mode with Contact Sensing
     # State vector y: [theta (panel rotation amplitude), x_dot (velocity), E_stored (internal energy)]
@@ -15,7 +13,6 @@ def run_multiverse_arbitrage_simulation():
         theta, omega, E_store = y
         
         # Governing equations from second-order asymptotic homogenization
-        # Inertia J * d_omega + D * omega + K * theta = Torque(P_optical)
         J = 1.2e-9  # Moment of inertia
         D = 4.5e-7  # Damping coefficient (structural loss)
         K = 2.8e-4  # Stiffness of quadrilateral kirigami beams
@@ -34,8 +31,8 @@ def run_multiverse_arbitrage_simulation():
         
         return [d_theta, d_omega, d_E_store]
 
-    # Time span for simulation (using a wider, safer integration window)
-    t_span = (0.0, 0.01)
+    # Time span for simulation (using a valid non-zero duration and BDF method for better stability with stiff systems)
+    t_span = (0.0, 1.0)
     t_eval = np.linspace(t_span[0], t_span[1], 100)
     
     # Numerical sweep over optical power inputs (mW)
@@ -49,7 +46,7 @@ def run_multiverse_arbitrage_simulation():
     for P_mw in optical_powers:
         P_opt = P_mw * 1e-3
         y0 = [0.0, 0.0, 0.0]
-        sol = solve_ivp(lambda t, y: system_dynamics(t, y, P_opt), t_span, t_eval, method='Radau')
+        sol = solve_ivp(lambda t, y: system_dynamics(t, y, P_opt), t_span, t_eval, method='BDF')
         
         max_theta = np.max(np.abs(sol.y[0]))
         max_omega = np.max(np.abs(sol.y[1]))
