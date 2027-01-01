@@ -53,7 +53,7 @@ for i in range(len(sol.t)):
     print(f"{t_val:<10.2f} | {sp_val:<12.4f} | {sf_val:<12.4f} | {x_val:<12.4f} | {p_val:<10.4f}")
 
 # Verification of Energy Conservation (E_out <= E_in)
-total_energy_generated = np.trapz(sol.y[3], sol.t)
+total_energy_generated = np.trapezoid(sol.y[3], sol.t)
 total_mass_lost = y0[0] - sol.y[0][-1]
 approx_energy_input = total_mass_lost * 25000.0 # arbitrary heat of combustion J/g for polystyrene
 total_energy_input_joules = approx_energy_input

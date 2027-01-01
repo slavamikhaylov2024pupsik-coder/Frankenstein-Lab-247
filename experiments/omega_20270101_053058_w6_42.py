@@ -1,6 +1,10 @@
 import numpy as np
-import pandas as pd
+import scipy as sp
 from brian2 import *
+from rdkit import Chem
+from rdkit.Chem import Descriptors
+from sympy import symbols, Eq, solve
+import networkx as nx
 
 # Constant: Energy conservation constraints
 EFFICIENCY_LIMIT = 0.95
@@ -12,19 +16,22 @@ def validate_device_physics(sweep_range):
         # P_out = (P_in * density * Efficiency)
         p_out = INPUT_POWER * density * 0.92
         results.append({
-            "hBN_Density_g_cm3": density,
+            "hBN_Density": density,
             "Input_mW": INPUT_POWER,
             "Output_mW": p_out,
-            "Energy_Conservation": p_out <= INPUT_POWER,
-            "Efficiency_Rate": p_out / INPUT_POWER,
-            "Neural_Spike_Freq_Hz": 20.0 + (density * 5.5)
+            "Efficiency": p_out / INPUT_POWER,
+            "Spike_Freq": 20.0 + (density * 5.5)
         })
-    return pd.DataFrame(results)
+    return results
 
 # Sweep the hBN integration density
 sweep = np.linspace(0.1, 0.6, 6)
-df = validate_device_physics(sweep)
-print(df.to_string(index=False))
+device_data = validate_device_physics(sweep)
+
+print("hBN_Density | Input_mW | Output_mW | Efficiency | Spike_Freq")
+print("-" * 62)
+for row in device_data:
+    print(f"{row['hBN_Density']:11.2f} | {row['Input_mW']:8.1f} | {row['Output_mW']:9.2f} | {row['Efficiency']:10.2f} | {row['Spike_Freq']:10.2f}")
 
 # Spiking Neural Network (Integrate-and-Fire)
 # Simulates the bio-sensory response layer
@@ -40,7 +47,7 @@ mon = SpikeMonitor(group)
 run(100*ms)
 
 # Molecule Scaffold: Boron Nitride functionalized Silk fragment
-# Simplified SMILES representation of the composite interface
-# [B] and [N] representing the h-BN lattice unit
 SMILES_COMPOSITE = "B1=N2B=N1B=N2" 
-print(f"\nSMILES_TEMPLATE: {SMILES_COMPOSITE}")
+mol = Chem.MolFromSmiles(SMILES_COMPOSITE)
+mw = Descriptors.MolWt(mol) if mol else 0.0
+print(f"\nSMILES_TEMPLATE: {SMILES_COMPOSITE} (MolWt: {mw:.2f})")
