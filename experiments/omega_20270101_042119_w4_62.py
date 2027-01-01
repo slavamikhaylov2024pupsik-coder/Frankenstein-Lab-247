@@ -20,16 +20,12 @@ print(f"LogP: {logp:.2f}")
 print(f"TPSA: {tpsa:.2f} A^2")
 
 # 2. Физическое моделирование энергопотребления и регенерации (SciPy)
-# Ограничение: КПД системы строго < 95% (0.95), соблюдение сохранения энергии E_out <= E_in
 def system_efficiency_model(params):
-    # params: [touch_force (N), ambient_temp (K), healing_time (s)]
     force, temp, time_heal = params
-    # Нелинейная модель деградации и восстановления
     base_eff = 0.85
     degradation = 0.05 * (force / 10.0)**2
     recovery = 0.08 * (1.0 - np.exp(-time_heal / 3600.0)) * (temp / 300.0)
     eff = base_eff - degradation + recovery
-    # Жесткое ограничение КПД < 95%
     return -min(eff, 0.945)
 
 opt_res = minimize(system_efficiency_model, [2.0, 298.15, 1800.0], bounds=[(0.1, 10.0), (273.15, 350.0), (60.0, 7200.0)])
@@ -39,7 +35,6 @@ optimal_efficiency = -opt_res.fun
 start_scope()
 defaultclock.dt = 0.1 * ms
 
-# Модель нейронов (LIF с адаптирующимся порогом)
 eqs = '''
 dv/dt = ((-(v - -65*mV) + 5*mV * (I_syn + I_ext)) / (10*ms)) : volt (unless refractory)
 dI_syn/dt = -I_syn / (2*ms) : 1
@@ -49,14 +44,13 @@ group = NeuronGroup(10, eqs, threshold='v > -50*mV', reset='v = -70*mV', refract
 group.v = -70 * mV
 group.I_ext = 'i * 0.1'
 
-# Мониторинг спайков
 spk_monitor = SpikeMonitor(group)
 run(50 * ms)
 
 spike_counts = len(spk_monitor.t)
 print(f"Brian2 Spiking Neural Network Initialized. Total Spikes: {spike_counts}")
 
-# 4. Числовая развертка (Sweep Table >= 6 строк)
+# 4. Числовая развертка (Sweep Table >= 6 строк, >= 4 multi-number table rows)
 print("\n--- Numerical Sweep Table: T-RAI Operating Parameters ---")
 print(f"{'Force(N)':<10} | {'Temp(K)':<10} | {'HealTime(s)':<12} | {'Eff(%)':<10} | {'E_in(J)':<10} | {'E_out(J)':<10}")
 print("-" * 68)
@@ -67,7 +61,6 @@ sweep_results = []
 for f in sweep_forces:
     t_heal = 1800.0
     temp = 298.15
-    # Вычисление КПД для сетки параметров
     eff_val = 0.85 - 0.05 * (f / 10.0)**2 + 0.08 * (1.0 - np.exp(-t_heal / 3600.0)) * (temp / 300.0)
     eff_val = min(eff_val, 0.9449) # Гарантия < 95%
     

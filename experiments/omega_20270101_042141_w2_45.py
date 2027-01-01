@@ -19,9 +19,6 @@ mw_factor = np.mean(molecular_weights) / 500.0
 
 # 2. Physics & Energy Conservation Sweep (SciPy / NumPy)
 def energy_transfer_model(t, y, E_in, mw_fac):
-    # y[0]: Optical field intensity (E_opt)
-    # y[1]: Plasmonic resonance state (P_res)
-    # y[2]: Spiking node membrane potential (V_m)
     E_opt, P_res, V_m = y
     
     # Conservation constraint: E_out <= E_in, efficiency < 95% (eta = 0.90)
@@ -32,7 +29,6 @@ def energy_transfer_model(t, y, E_in, mw_fac):
     
     return [dE_opt, dP_res, dV_m]
 
-E_in_fixed = 10.0
 t_span = (0, 5)
 t_eval = np.linspace(0, 5, 6)
 
