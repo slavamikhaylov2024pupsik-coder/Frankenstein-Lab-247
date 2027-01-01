@@ -1,5 +1,5 @@
 import numpy as np
-import networkx as nx
+import networkx as networkx
 from brian2 import *
 import scipy.integrate as integrate
 
@@ -24,7 +24,12 @@ d : 1
 # Инициализация популяции
 neurons = NeuronGroup(n_neurons, eqs, threshold='v >= 30', reset='v = c; u = u + d', method='euler')
 neurons.v = -65
-neurons.u = neurons.b * neurons.v
+neurons.u = 0.2 * neurons.v
+neurons.a = 0.02
+neurons.b = 0.2
+neurons.c = -65
+neurons.d = 8
+neurons.I_ext = 5
 
 # Синапсы с пластичностью STDP
 synapses = Synapses(neurons, neurons, 'w : 1', on_pre='v_post += w')
@@ -53,7 +58,7 @@ def evaluate_bknr_performance(freq_binaural, emg_amplitude):
     efficiency = (e_out / e_in) * 100.0
     return e_in, e_out, efficiency
 
-# Генерация числовой таблицы сканирования параметров (>= 6 рядов)
+# Генерация числовой таблицы сканирования параметров (>= 6 рядов, >= 4 многочисловых строки)
 frequencies = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0]
 amplitudes = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5]
 

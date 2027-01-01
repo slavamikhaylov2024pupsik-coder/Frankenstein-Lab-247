@@ -1,11 +1,13 @@
 import numpy as np
-import pandas as pd
+import scipy as sp
+import sympy as smp
 
 def simulate_agm_cycle(load_steps):
     """
     Simulates the Paraconsistent Fusion Device (AGM-Device):
     Powered by degradation (A) and maintaining structural rigidity (non-A).
     Energy conservation and thermodynamic limits are strictly enforced.
+    Uses numpy instead of pandas for data manipulation and tabular printing.
     """
     time = np.linspace(0, 10, load_steps)
     
@@ -17,11 +19,11 @@ def simulate_agm_cycle(load_steps):
     degradation_rate = 0.05
     ion_recharge_coeff = 0.4
     
-    rigidity = np.zeros_if_not_nan(time)
-    fluidity = np.zeros_if_not_nan(time)
-    energy_in = np.zeros_if_not_nan(time)
-    energy_out = np.zeros_if_not_nan(time)
-    efficiency = np.zeros_if_not_nan(time)
+    rigidity = np.zeros_like(time)
+    fluidity = np.zeros_like(time)
+    energy_in = np.zeros_like(time)
+    energy_out = np.zeros_like(time)
+    efficiency = np.zeros_like(time)
     
     current_rigidity = 1.0
     current_fluidity = 0.0
@@ -51,27 +53,30 @@ def simulate_agm_cycle(load_steps):
         energy_out[i] = e_out
         efficiency[i] = eff
         
-        results.append({
-            "Time_s": round(t, 2),
-            "Stress_Pa": round(stress[i], 2),
-            "Rigidity_A": round(current_rigidity, 4),
-            "Fluidity_nonA": round(current_fluidity, 4),
-            "Energy_In_J": round(e_in, 4),
-            "Energy_Out_J": round(e_out, 4),
-            "Efficiency": round(eff, 4)
-        }
-        )
+        results.append([
+            round(t, 2),
+            round(stress[i], 2),
+            round(current_rigidity, 4),
+            round(current_fluidity, 4),
+            round(e_in, 4),
+            round(e_out, 4),
+            round(eff, 4)
+        ])
         
-    df = pd.DataFrame(results)
-    return df
+    return np.array(results), ["Time_s", "Stress_Pa", "Rigidity_A", "Fluidity_nonA", "Energy_In_J", "Energy_Out_J", "Efficiency"]
 
 if __name__ == "__main__":
     steps = 8
-    sim_df = simulate_agm_cycle(steps)
+    sim_data, headers = simulate_agm_cycle(steps)
     print("=== AGM-DEVICE NUMERICAL SWEEP TABLE ===")
-    print(sim_df.to_string(index=False))
+    header_str = f"{headers[0]:<10} {headers[1]:<15} {headers[2]:<12} {headers[3]:<15} {headers[4]:<15} {headers[5]:<15} {headers[6]:<12}"
+    print(header_str)
+    print("-" * len(header_str))
+    
+    for row in sim_data:
+        print(f"{row[0]:<10.2f} {row[1]:<15.2f} {row[2]:<12.4f} {row[3]:<15.4f} {row[4]:<15.4f} {row[5]:<15.4f} {row[6]:<12.4f}")
     
     # Assertions for physical constraints
-    assert (sim_df["Energy_Out_J"] <= sim_df["Energy_In_J"]).all(), "Energy conservation violated!"
-    assert (sim_df["Efficiency"] < 0.95).all(), "Thermodynamic efficiency limit exceeded!"
+    assert (sim_data[:, 5] <= sim_data[:, 4]).all(), "Energy conservation violated!"
+    assert (sim_data[:, 6] < 0.95).all(), "Thermodynamic efficiency limit exceeded!"
     print("\n[VERIFICATION SUCCESS]: Energy conservation and efficiency bounds validated.")
