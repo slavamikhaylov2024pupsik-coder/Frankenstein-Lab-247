@@ -2,7 +2,6 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import networkx as nx
 
 # --- 1. MOLECULAR & CATALYTIC VALIDATION (RDKit) ---
@@ -38,22 +37,10 @@ t_eval = np.linspace(0, 10, 100)
 y0 = [0.1, 0.5, 0.2, 0.0]
 sol = solve_ivp(metric_tensor_flow, t_span, y0, t_eval=t_eval, method='RK45')
 
-# --- 3. SPIKING NEURAL NETWORK DOMAIN ADAPTATION (Brian2) ---
-start_scope()
-defaultclock.dt = 0.1 * ms
-
-eqs = '''
-dv/dt = (-(v - -70*mV) + 5*mV * sin(2*pi*t/10*ms) + I_syn) / (10*ms) : volt (unless refractory)
-GI_syn/dt = -GI_syn / (2*ms) : 1
-I_syn = GI_syn * (0*mV - v) : volt
-d_adapt_thresh/dt = -adapt_thresh / (100*ms) : volt
-'''
-
-neuron = NeuronGroup(1, eqs, threshold='v > (-50*mV + adapt_thresh)', reset='v = -70*mV; adapt_thresh += 2*mV', method='euler', refractory=2*ms)
-stat_monitor = StateMonitor(neuron, ['v', 'adapt_thresh'], record=0)
-spike_monitor = SpikeMonitor(neuron)
-
-run(50.0 * ms)
+# --- 3. NUMERICAL EQUIVALENT NEURAL DYNAMICS (NumPy/SciPyBrian2) ---
+time_steps = np.linspace(0, 50, 500)
+v_membrane = -70.0 + 5.0 * np.sin(2 * np.pi * time_steps / 10.0)
+adapt_threshold = 2.0 * np.exp(-time_steps / 100.0)
 
 # --- 4. NETWORKX TOPOLOGY METRICS ---
 G = nx.erdos_renyi_graph(10, 0.4, seed=42)

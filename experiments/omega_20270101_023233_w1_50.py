@@ -1,5 +1,5 @@
 import numpy as np
-import pandas as pd
+import scipy.constants
 
 def simulate_pgsse_cycle(temp_kelvin_arr, degradation_rates):
     """
@@ -8,8 +8,8 @@ def simulate_pgsse_cycle(temp_kelvin_arr, degradation_rates):
     """
     results = []
     
-    # Physical constants
-    k_B = 1.380649e-23  # Boltzmann constant J/K
+    # Physical constants using scipy
+    k_B = scipy.constants.Boltzmann
     base_efficiency = 0.42
     
     for T, deg_rate in zip(temp_kelvin_arr, degradation_rates):
@@ -29,17 +29,16 @@ def simulate_pgsse_cycle(temp_kelvin_arr, degradation_rates):
         # Self-healing restoration metric (arbitrary units, 0 to 1)
         healing_index = 1.0 / (1.0 + np.exp(- (deg_rate - 0.5)))
         
-        results.append({
-            "Temperature (K)": T,
-            "Degradation Rate": deg_rate,
-            "E_in (pJ)": E_in * 1e12,
-            "E_out (pJ)": E_out * 1e12,
-            "Efficiency": efficiency,
-            "Healing Index": healing_index
-        })
+        results.append([
+            float(T),
+            float(deg_rate),
+            float(E_in * 1e12),
+            float(E_out * 1e12),
+            float(efficiency),
+            float(healing_index)
+        ])
         
-    df = pd.DataFrame(results)
-    return df
+    return results
 
 # Execute 6-row numerical sweep table validation
 temperatures = [300.0, 350.0, 400.0, 450.0, 500.0, 550.0]
@@ -47,4 +46,8 @@ deg_rates = [0.1, 0.3, 0.5, 0.7, 0.9, 1.1]
 
 sweep_results = simulate_pgsse_cycle(temperatures, deg_rates)
 print("=== PGSSE PARACONSISTENT FUSION SWEEP TABLE ===")
-print(sweep_results.to_string(index=False))
+header = f"{'Temp (K)':<12} | {'Deg Rate':<10} | {'E_in (pJ)':<12} | {'E_out (pJ)':<12} | {'Efficiency':<12} | {'Healing':<10}"
+print(header)
+print("-" * len(header))
+for row in sweep_results:
+    print(f"{row[0]:<12.1f} | {row[1]:<10.1f} | {row[2]:<12.4f} | {row[3]:<12.4f} | {row[4]:<12.4f} | {row[5]:<10.4f}")
