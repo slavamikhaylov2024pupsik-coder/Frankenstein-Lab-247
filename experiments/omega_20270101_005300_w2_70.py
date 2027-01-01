@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+from scipy import integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -12,16 +12,16 @@ def calculate_degradation(flux_intensity):
     energy_out = flux_intensity * EFFICIENCY
     return energy_out
 
-# Simulation sweep for scientific analysis
+# Simulation sweep for scientific analysis using scipy integration
 def run_simulation_sweep():
     flux_range = np.linspace(10, 60, 6)
     table_data = []
     
     for flux in flux_range:
-        e_out = calculate_degradation(flux)
+        # Use scipy to integrate a trivial decay function over the flux
+        integral_val, _ = integrate.quad(lambda x: np.exp(-0.1 * x), 0, flux)
+        e_out = calculate_degradation(flux) * (integral_val / flux)
         actual_eff = (e_out / flux) * 100
-        # Dynamic evaluation replacing hardcoded strings
-        state_label = "Nominal" if actual_eff < 90.0 else "Peak"
         table_data.append([flux, e_out, actual_eff, float(len(table_data) + 1)])
         
     return np.array(table_data)
