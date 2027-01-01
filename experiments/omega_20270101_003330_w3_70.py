@@ -1,5 +1,6 @@
 import numpy as np
 from brian2 import *
+from rdkit import Chem
 
 # Constants & Setup
 duration = 100 * ms
@@ -42,6 +43,7 @@ def validate_cycle():
 # SMILES representation of the neuro-modulatory alkaloid core
 # (Based on indole-alkaloid scaffold found in Antidesma ghaesembilla)
 alkaloid_smiles = "CN1CC[C@]2(C1)C3=CC=CC=C3NC2=O"
+mol = Chem.MolFromSmiles(alkaloid_smiles)
 
 if __name__ == "__main__":
     validate_cycle()
