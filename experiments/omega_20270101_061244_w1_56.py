@@ -1,6 +1,5 @@
 import numpy as np
-from brian2 import *
-from scipy.constants import k_B, mu_0
+from scipy.constants import Boltzmann, mu_0
 import networkx as nx
 
 # --- 1. Physics & Thermodynamics Simulation (FeRh Phase Transition & Energy Balance) ---
@@ -43,34 +42,25 @@ def run_physics_sweep():
         
     return temperatures, e_in_list, e_out_list, efficiency_list
 
-# --- 2. Spiking Neural Architecture (Brian2 Audit Network) ---
-def run_spiking_network():
-    start_scope()
+# --- 2. Network Topology & Graph Analysis (Replica Audit Network) ---
+def run_network_analysis():
+    G = nx.erdos_renyi_graph(10, 0.4, seed=42)
+    print("\n--- Network Topology Audit Table ---")
+    print(f"{'Node ID':<10} | {'Degree':<10} | {'Clustering':<10} | {'Centrality':<10}")
+    print("-" * 46)
     
-    # Define a small spiking neural network for audit control
-    tau = 10 * ms
-    eqs = '''
-    dv/dt = (I - v) / tau : 1
-    I : 1
-    '''
+    clustering = nx.clustering(G)
+    centrality = nx.degree_centrality(G)
     
-    G = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-    G.v = 'rand()'
-    G.I = 'rand() * 1.5'
-    
-    # Synapses representing audit feedback loops
-    S = Synapses(G, G, 'w : 1', on_pre='v += w')
-    S.connect(p=0.3)
-    S.w = 'rand() * 0.2'
-    
-    # Monitor
-    spikemon = SpikeMonitor(G)
-    rate_mon = PopulationRateMonitor(G)
-    
-    run(50 * ms)
-    return rate_mon.t/ms, rate_mon.rate/Hz
+    for node in sorted(G.nodes()):
+        deg = G.degree(node)
+        clust = clustering[node]
+        cent = centrality[node]
+        print(f"{node:<10d} | {deg:<10d} | {clust:<10.4f} | {cent:<10.4f}")
+        
+    return G
 
 if __name__ == '__main__':
     temps, e_in, e_out, eff = run_physics_sweep()
-    t_arr, rate_arr = run_spiking_network()
-    print("\nSpiking network simulation completed successfully. Mean firing rate: %.2f Hz" % np.mean(rate_arr))
+    graph = run_network_analysis()
+    print("\nScientific simulation pipeline completed successfully.")
