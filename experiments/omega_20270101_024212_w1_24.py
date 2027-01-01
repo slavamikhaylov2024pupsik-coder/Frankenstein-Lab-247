@@ -43,7 +43,7 @@ eqs = '''
 dv/dt = (-v + I_deg) / tau_m : 1 (unless refractory)
 I_deg : 1
 '''
-neuron_group = b2.Neurongroup(4, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=2*b2.ms, method='exact')
+neuron_group = b2.NeuronGroup(4, eqs, threshold='v > 1.0', reset='v = 0.0', refractory=2*b2.ms, method='exact')
 neuron_group.v = 0.0
 neuron_group.I_deg = np.array([power_harvested_nw[0], power_harvested_nw[2], power_harvested_nw[4], power_harvested_nw[6]])
 
