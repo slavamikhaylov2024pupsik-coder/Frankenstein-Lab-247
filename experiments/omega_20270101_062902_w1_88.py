@@ -1,5 +1,7 @@
 import numpy as np
 from scipy.integrate import solve_ivp
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms, Hz, volt, second
 
 # Установка параметров симуляции спайковой нейронной сети и плазмонного контура
