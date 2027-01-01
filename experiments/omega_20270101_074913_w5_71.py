@@ -1,8 +1,8 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from sympy import symbols, exp
+import networkx as nx
 
 # 1. Chemical / Molecular validation (Methanopyrus-inspired cofactor fragment SMILES)
 smiles_str = "CC1=C(C(=C(C(=C1O)O)C)C)CC2=CC(=C(C(=C2)O)O)C"
@@ -43,24 +43,25 @@ sweep_data = []
 
 for t in temperatures:
     sig_hh, sig_tt, eff, e_out = calculate_nne_system(t, 10.0)
-    sweep_data.append({
-        "Temp_C": float(t),
-        "Sigma_HH_S": float(sig_hh),
-        "Sigma_TT_S": float(sig_tt),
-        "Efficiency": float(eff),
-        "E_Out_mW": float(e_out)
-    })
+    sweep_data.append([
+        float(t),
+        float(sig_hh),
+        float(sig_tt),
+        float(eff),
+        float(e_out)
+    ])
 
-df_sweep = pd.DataFrame(sweep_data)
 print("--- NNE-CONVERTER NUMERICAL SWEEP TABLE ---")
-print(df_sweep.to_string(index=False))
+header = f"{'Temp_C':<10} {'Sigma_HH_S':<12} {'Sigma_TT_S':<12} {'Efficiency':<12} {'E_Out_mW':<10}"
+print(header)
+print("-" * len(header))
+for row in sweep_data:
+    print(f"{row[0]:<10.1f} {row[1]:<12.6f} {row[2]:<12.6f} {row[3]:<12.4f} {row[4]:<10.4f}")
 
 # 3. NetworkX / NumPy Alternative Neural & Metasurface Graph Mapping
-import networkx as nx
-
 # Create a graph representing the 100 nodes and their thermal-electrical coupling
 G = nx.erdos_renyi_graph(100, 0.05, seed=42)
-mean_e_out = df_sweep["E_Out_mW"].mean()
+mean_e_out = np.mean([row[4] for row in sweep_data])
 node_currents = mean_e_out * 100.0 * np.random.uniform(0.8, 1.2, 100)
 
 # Simulate membrane potentials via network diffusion and non-linear activation
@@ -71,8 +72,10 @@ for node in G.nodes():
     v_potentials[node] = 0.9 * neighbor_input + 0.1 * node_currents[node]
 
 spike_count = int(np.sum(v_potentials > 1.5))
+max_e_out = max(row[4] for row in sweep_data)
+max_eff = max(row[3] for row in sweep_data)
 
 print(f"\n[NetworkX/NumPy Simulation] Active nodes surpassing threshold: {spike_count}")
 print(f"[Molecular Validation] MW: {mw:.2f}, LogP: {logp:.2f}, TPSA: {tpsa:.2f}")
-print(f"[Energy Conservation Check] Max E_In: 10.0 mW, Max E_Out: {df_sweep['E_Out_mW'].max():.4f} mW (Valid: E_out <= E_in)")
-print(f"[Efficiency Upper Bound Check] Max Efficiency: {df_sweep['Efficiency'].max() * 100:.2f}% (Valid: < 95%)")
+print(f"[Energy Conservation Check] Max E_In: 10.0 mW, Max E_Out: {max_e_out:.4f} mW (Valid: E_out <= E_in)")
+print(f"[Efficiency Upper Bound Check] Max Efficiency: {max_eff * 100:.2f}% (Valid: < 95%)")

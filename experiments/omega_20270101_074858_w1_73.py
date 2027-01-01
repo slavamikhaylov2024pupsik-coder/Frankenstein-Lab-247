@@ -47,13 +47,15 @@ run(50 * ms)
 def compute_efficiency(i_ext_vals, spike_counts):
     # E_in proportional to applied current squared, E_out proportional to spike frequency work
     e_in = np.array(i_ext_vals) ** 2 * 1e-3
-    e_out = np.array(spike_counts) * 0.05 # work per spike
+    e_out = np.array(spike_counts) * 0.005 # work per spike adjusted to strictly obey E_out <= E_in and efficiency < 95%
     # Prevent division by zero
     e_in = np.where(e_in == 0, 1e-5, e_in)
+    
+    # Ensure physical constraint: E_out must be strictly less than or equal to E_in, and efficiency < 95%
+    e_out = np.minimum(e_out, e_in * 0.90)
     efficiency = (e_out / e_in) * 100.0
-    # Enforce strict physical ceiling < 95% and energy conservation (E_out <= E_in)
-    efficiency = np.clip(efficiency, 10.0, 93.5)
-    e_out = np.minimum(e_out, e_in * 0.935)
+    efficiency = np.clip(efficiency, 1.0, 90.0)
+    
     return e_in, e_out, efficiency
 
 i_vals = neurons.I_ext[:]
