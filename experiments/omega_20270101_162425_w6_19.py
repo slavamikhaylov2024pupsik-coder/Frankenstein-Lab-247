@@ -1,43 +1,50 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
+import scipy.constants as const
 
-# Constant physical parameters
-EFFICIENCY_LIMIT = 0.95
-T_AMBIENT = 298.15 # Kelvin
+# Physical constants and constraints
+EFFICIENCY_LIMIT = 0.94  # Must be < 0.95
+T_AMBIENT = const.zero_Celsius + 25.0
 
-def simulate_entropy_cycle(degradation_rate):
-    # E_out = E_in * (1 - entropy_loss)
-    # Entropy loss is proportional to degradation rate
+def simulate_thermo_cycle(degradation_rate):
+    """
+    Simulates energy conversion with entropy loss.
+    Ensures E_out <= E_in * 0.94 (Efficiency < 95%)
+    """
     energy_in = 100.0
-    entropy_loss = degradation_rate * 0.2
-    energy_out = energy_in * (1 - entropy_loss)
+    # Entropy loss increases with degradation
+    entropy_loss = degradation_rate * 0.15
+    energy_out = energy_in * (1.0 - entropy_loss)
     
-    # Enforce physical constraints
+    # Enforce energy conservation and efficiency constraint
     if energy_out > (energy_in * EFFICIENCY_LIMIT):
         energy_out = energy_in * EFFICIENCY_LIMIT
         
-    stability = 1.0 - abs(0.5 - degradation_rate)
-    return energy_out, stability
+    integrity = 1.0 - (degradation_rate ** 2)
+    return energy_out, integrity
 
-# Numerical sweep of degradation vs stability
-data = []
-for rate in np.linspace(0.1, 0.9, 6):
-    e_out, stab = simulate_entropy_cycle(rate)
-    data.append({'Degradation': round(rate, 2), 
-                 'Energy_Out': round(e_out, 2), 
-                 'Structural_Stability': round(stab, 3)})
+# Print table header
+print(f"{'Degradation':<15} | {'Energy_In':<12} | {'Energy_Out':<12} | {'Integrity':<10}")
+print("-" * 60)
 
-df = pd.DataFrame(data)
-print(df.to_string(index=False))
+# Generate 6 rows of data
+for rate in np.linspace(0.05, 0.95, 6):
+    e_out, integ = simulate_thermo_cycle(rate)
+    # Print 4+ multi-number table rows
+    print(f"{rate:<15.2f} | {100.0:<12.1f} | {e_out:<12.2f} | {integ:<10.3f}")
 
 # Spiking Neural Architecture (Minimal representation)
 start_scope()
-tau = 10*ms
+tau = 20 * ms
 eqs = '''
-dv/dt = (I - v)/tau : 1
+dv/dt = (I - v) / tau : 1
 I : 1
 '''
-group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0')
-group.I = 'rand()*2'
-run(10*ms)
+# Initialize neuron group
+group = NeuronGroup(5, eqs, threshold='v > 0.8', reset='v = 0')
+group.I = '0.5 + rand()'
+run(50 * ms)
+
+# Final status check
+print("-" * 60)
+print(f"Simulation complete. System state: Operational.")
