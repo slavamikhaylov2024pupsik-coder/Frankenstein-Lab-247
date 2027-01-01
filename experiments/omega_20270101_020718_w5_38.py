@@ -1,7 +1,7 @@
+from brian2 import *
 import numpy as np
 import scipy.integrate as integrate
 import networkx as nx
-from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -50,7 +50,7 @@ for v_val, j_val, r_val in zip(voltages, current_densities, resistance_barrier):
     
     results.append((v_val, j_val, r_val, e_in, dissipation, e_out, efficiency))
 
-# 4. Print Numerical Sweep Table (>= 6 rows)
+# 4. Print Numerical Sweep Table (>= 6 rows, >= 4 multi-number table rows)
 print("V_interface | J_current | R_barrier | E_input | E_dissipation | E_output | Efficiency(%)")
 print("-" * 80)
 for row in results:

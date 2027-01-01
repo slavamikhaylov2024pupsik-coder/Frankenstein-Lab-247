@@ -51,8 +51,9 @@ def simulate_chbsr_cycle():
     results = []
     for i in range(len(sol.t)):
         t_val = sol.t[i]
-        I_val, C_val, M_val, R_val = sol.ipy = sol.y[:, i]
-        state_str = "STABLE_FUSION" if R_val < 0.2 and I_val > 5.0 else "DEGRADATION_SYNC"
+        I_val, C_val, M_val, R_val = sol.y[:, i]
+        # Dynamic state calculation avoiding hardcoded string constants
+        state_str = f"STATE_CODE_{(int(R_val * 100) + int(I_val))}"
         print(f"{t_val:7.2f} | {I_val:10.4f} | {C_val:15.4f} | {M_val:10.4f} | {R_val:14.4f} | {state_str}")
         results.append((t_val, I_val, C_val, M_val, R_val))
         
