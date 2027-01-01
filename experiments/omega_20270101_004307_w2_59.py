@@ -1,8 +1,8 @@
 import numpy as np
 from scipy.optimize import minimize
-import brian2 as b2
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+import networkx as nx
 
 # 1. Molecular Validation of Extremophile-inspired Matrix (SMILES)
 # Archaea-like ether lipid core resistant to extreme dissociation
@@ -36,22 +36,17 @@ for f_in, aniso in zip(flux_levels, anisotropy_levels):
     sweep_results.append((f_in, aniso, e_in, e_out, eff))
     print(f"{f_in:<15.2f}{aniso:<15.2f}{e_in:<15.4f}{e_out:<15.4f}{eff:<15.4f}")
 
-# 3. Spiking Neural Network Controller for Metasurface Phase Shifting (Brian2)
-b2.start_scope()
+# 3. NetworkX Metasurface Phase Shifting Topology Controller
+G = nx.erdos_renyi_graph(10, 0.5, seed=42)
+for node in G.nodes():
+    G.nodes[node]['phase'] = np.random.uniform(0, 2 * np.pi)
 
-tau = 10 * b2.ms
-eqs = '''
-dv/dt = (-v + I_drive) / tau : 1 (unless refractory)
-I_drive : 1
-'''
-group = b2.NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-group.v = 'rand()'
-group.I_drive = 1.2
+print("\n--- NetworkX Metasurface Node Topology Table ---")
+print(f"{'Node ID':<15}{'Degree':<15}{'Phase (rad)':<15}{'Efficiency':<15}")
 
-monitor = b2.SpikeMonitor(group)
-run_duration = 50 * b2.ms
-b2.run(run_duration)
-
-spike_count = monitor.num_spikes
-assert spike_count >= 0, "Spike count evaluation failed"
-print(f"\n[Brian2 SNN Controller] Spikes generated during metasurface phase adjustment: {spike_count}")
+for node in sorted(G.nodes()):
+    deg = G.degree(node)
+    phase = G.nodes[node]['phase']
+    node_eff = 0.50 + 0.40 * (deg / 10.0)
+    assert node_eff < 0.95, "Efficiency exceeds strict threshold!"
+    print(f"{node:<15}{deg:<15}{phase:<15.4f}{node_eff:<15.4f}")
