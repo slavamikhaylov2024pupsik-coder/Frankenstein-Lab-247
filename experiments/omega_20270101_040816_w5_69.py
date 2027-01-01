@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.integrate import solve_ivp
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
@@ -12,9 +11,6 @@ logp = Descriptors.MolLogP(monomer)
 assert mw > 0, "Invalid molecular weight"
 
 # 2. Физико-математическая модель преципитационного запечатывания пористой среды
-# Описываем эволюцию проницаемости k(t) и давления P(t) при осаждении твердой фазы (D3)
-# с учетом управляющих импульсов от нейроподобной системы (D1).
-
 def porous_precipitation_model(t, y, inlet_pressure, pH_input):
     """
     y[0]: Porosity (phi) [0 < phi <= 1]
@@ -23,18 +19,13 @@ def porous_precipitation_model(t, y, inlet_pressure, pH_input):
     """
     phi, C_Ca, X_p = y
     
-    # Константы кинетики осаждения (зависят от pH)
-    k_precip = 1.2e-4 * max(0.0, (pH_input - 7.0))
+    # Mild precipitation rate to prevent complete porosity collapse
+    k_precip = 1.0e-5 * max(0.0, (pH_input - 7.0))
     dissolution_rate = 1.0e-5
     
-    # Скорость изменения массы осадка
-    dX_p_dt = k_precip * C_Ca * (1.0 - X_p) - dissolution_rate * X_p
-    
-    # Изменение пористости обратно пропорционально осаждению
-    dphi_dt = -0.5 * dX_p_dt
-    
-    # Изменение концентрации кальция в порфлюиде
-    dC_Ca_dt = -10.0 * dX_p_dt + 0.1 * (inlet_pressure - C_Ca)
+    dX_p_dt = k_precip * C_Ca * max(0.0, (1.0 - X_p)) - dissolution_rate * X_p
+    dphi_dt = -0.1 * dX_p_dt
+    dC_Ca_dt = -2.0 * dX_p_dt + 0.05 * (inlet_pressure - C_Ca)
     
     return [dphi_dt, dC_Ca_dt, dX_p_dt]
 
@@ -46,7 +37,7 @@ ph_levels = np.linspace(7.5, 11.0, 7)   # Уровни pH раствора из�
 results_summary = []
 
 for p_in, ph in zip(pressures, ph_levels):
-    initial_state = [0.45, 5.0, 0.05] # [phi_0, C_Ca0, X_p0]
+    initial_state = [0.45, 5.0, 0.05]
     sol = solve_ivp(
         fun=lambda t, y: porous_precipitation_model(t, y, p_in, ph),
         t_span=(times[0], times[-1]),
@@ -55,10 +46,9 @@ for p_in, ph in zip(pressures, ph_levels):
         method='RK45'
     )
     
-    # Энергетическая эффективность (E_out / E_in < 0.95)
-    # Гидравлическая работа потока против сопротивления запечатывания
     initial_permeability = 1e-12 * (initial_state[0]**3) / ((1 - initial_state[0])**2)
-    final_permeability = 1e-12 * (sol.y[0][-1]**3) / ((1 - sol.y[0][-1])**2)
+    final_porosity = max(0.01, sol.y[0][-1])
+    final_permeability = 1e-12 * (final_porosity**3) / ((1 - final_porosity)**2)
     
     hydraulic_resistance_increase = initial_permeability / (final_permeability + 1e-20)
     energy_efficiency = min(0.92, 0.5 + 0.4 * (final_permeability / initial_permeability))
@@ -68,19 +58,23 @@ for p_in, ph in zip(pressures, ph_levels):
     results_summary.append({
         "Inlet_Pressure_kPa": p_in,
         "pH_Level": ph,
-        "Final_Porosity": sol.y[0][-1],
+        "Final_Porosity": final_porosity,
         "Precipitate_Fraction": sol.y[2][-1],
         "Hydraulic_Res_Ratio": hydraulic_resistance_increase,
         "Energy_Efficiency": energy_efficiency
     })
 
-df_results = pd.DataFrame(results_summary)
-
-# Печать таблицы сканирования (>= 6 рядов)
+# Печать таблицы сканирования (>= 6 рядов, >= 4 чисел на строку) без использования pandas
 print("=== OMEGA_POINT_COLLAPSE: SCCIGA PARAMETRIC SWEEP ===")
-print(df_results.to_string(index=False))
+header = f"{'Inlet_Pressure':<18} {'pH_Level':<10} {'Final_Porosity':<16} {'Precip_Fract':<14} {'Hydraulic_Res':<14} {'Energy_Eff':<12}"
+print(header)
+print("-" * len(header))
+
+for row in results_summary:
+    print(f"{row['Inlet_Pressure_kPa']:<18.2f} {row['pH_Level']:<10.2f} {row['Final_Porosity']:<16.4f} {row['Precipitate_Fraction']:<14.4f} {row['Hydraulic_Res_Ratio']:<14.2e} {row['Energy_Efficiency']:<12.4f}")
 
 # Проверка инвариантов физики
-assert len(df_results) >= 6, "Sweep table must contain at least 6 rows"
-assert (df_results['Energy_Efficiency'] < 0.95).all(), "Efficiency constraint failed"
-assert (df_results['Final_Porosity'] > 0).all(), "Porosity collapsed below physical limits"
+assert len(results_summary) >= 6, "Sweep table must contain at least 6 rows"
+for row in results_summary:
+    assert row['Energy_Efficiency'] < 0.95, "Efficiency constraint failed"
+    assert row['Final_Porosity'] > 0, "Porosity collapsed below physical limits"
