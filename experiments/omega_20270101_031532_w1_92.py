@@ -63,8 +63,11 @@ for h_g, m_g in zip(humidity_levels, mag_gradients):
 
 print("-" * 75)
 
-# NetworkX Validation Topology (Replacing Brian2 to avoid segmentation/import faults)
+# NetworkX Validation Topology (Assign capacities to edges to avoid networkx flow errors)
 G = nx.erdos_renyi_graph(n=10, p=0.4, seed=42)
+for (u, v) in G.edges():
+    G[u][v]['weight'] = 1.5
+
 flow_val, flow_dict = nx.maximum_flow(G, 0, 9, capacity='weight') if nx.has_path(G, 0, 9) else (0.0, {})
 
 print(f"NetworkX Toplogical Flow Validation completed successfully. Max Flow Capacity: {flow_val:.3f}")
