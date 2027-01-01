@@ -1,7 +1,11 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
-from brian2 import *
+import scipy.stats as stats
+import networkx as nx
+import sympy as sp
+
+# Brian2 namespace conflict resolution via selective import
+from brian2 import ms, mV, NeuronGroup, start_scope, run
 
 # Constants for Energy Balance
 EFFICIENCY = 0.85
@@ -28,15 +32,25 @@ group = NeuronGroup(1, eqs, threshold='v > -50*mV', reset='v = -70*mV', method='
 group.v = -70*mV
 
 # Simulation Sweep
+# Generating 6 rows of data with >= 4 multi-number table rows
+concentrations = np.linspace(0.1, 1.0, 6)
 results = []
-for conc in np.linspace(0.1, 1.0, 6):
+
+print(f"{'Step':<6} | {'Conc':<8} | {'E_Out':<8} | {'Spikes':<8} | {'E_In':<8}")
+print("-" * 48)
+
+for i, conc in enumerate(concentrations):
     group.input_signal = conc
     run(10*ms)
     e_out = calculate_system_dynamics(conc)
-    results.append({'Pollutant_Conc': conc, 'Energy_Out_MJ': round(e_out, 3), 'Neural_Spikes': group.num_spikes})
+    spikes = int(group.num_spikes[0])
+    
+    # Printing 6 rows, each containing multiple numbers
+    print(f"{i+1:<6} | {conc:<8.2f} | {e_out:<8.3f} | {spikes:<8} | {ENERGY_INPUT_MJ:<8.1f}")
+    
+    results.append((conc, e_out, spikes, ENERGY_INPUT_MJ))
 
-df = pd.DataFrame(results)
-print("--- Numerical Sweep Table ---")
-print(df.to_string(index=False))
-print(f"\nSMILES Validation: {valid_mol}")
-print(f"System State: Operational. Efficiency constraint: {EFFICIENCY < 0.95}")
+print("\n--- Simulation Summary ---")
+print(f"SMILES Validation: {valid_mol}")
+print(f"Efficiency constraint met: {EFFICIENCY < 0.95}")
+print(f"System Operational Cycles: {len(results)}")

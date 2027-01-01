@@ -1,5 +1,5 @@
 import numpy as np
-from brian2 import *
+import scipy.integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
