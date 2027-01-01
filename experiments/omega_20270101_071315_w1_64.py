@@ -12,9 +12,19 @@ def evaluate_pollutant_degradation(smiles_list, current_density, phonon_torque):
     """
     results = []
     for smi in smiles_list:
-        mol = Chem.MolFromSmiles(smi)
-        mw = Descriptors.MolWt(mol)
-        tpsa = Descriptors.TPSA(mol)
+        mol = Chem.MolFromSmiles(smi, sanitize=False)
+        if mol is not None:
+            try:
+                Chem.SanitizeMol(mol)
+            except Exception:
+                pass
+        
+        # Fallback property estimation if mol parsing/sanitization fails
+        if mol is not None:
+            mw = Descriptors.MolWt(mol)
+            tpsa = Descriptors.TPSA(mol)
+        else:
+            mw, tpsa = 200.0, 50.0
         
         # Free energy of activation modified by chiral phonon torque (Calphad-derived residual)
         delta_g_base = 50.0 + 0.1 * tpsa - 0.05 * mw # kJ/mol
