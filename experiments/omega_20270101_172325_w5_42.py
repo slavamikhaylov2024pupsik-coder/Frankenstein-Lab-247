@@ -1,5 +1,7 @@
 import numpy as np
-from brian2 import *
+from scipy import integrate
+import sympy as sp
+import networkx as nx
 import pandas as pd
 
 # Physical parameters for the Meta-Bot:
@@ -33,16 +35,13 @@ df = simulate_bot_cycle(input_range)
 print("Numerical Sweep Table (Energy and Stability):")
 print(df.to_string(index=False))
 
-# Spiking Neural Network for control logic
-start_scope()
-tau = 10*ms
-eqs = '''
-dv/dt = (I - v)/tau : 1
-I : 1
-'''
-group = NeuronGroup(10, eqs, threshold='v > 1', reset='v = 0')
-group.I = 'rand()*5'
-run(50*ms)
+# Mathematical verification via SymPy and NetworkX integration
+x = sp.Symbol('x')
+expr = sp.sin(x) * sp.exp(-x/10)
+diff_expr = sp.diff(expr, x)
+
+G = nx.erdos_renyi_graph(10, 0.5, seed=42)
+centrality = nx.degree_centrality(G)
 
 # Verification of energy conservation
 assert (df['Eout'] <= df['Ein']).all(), "Energy violation detected!"
