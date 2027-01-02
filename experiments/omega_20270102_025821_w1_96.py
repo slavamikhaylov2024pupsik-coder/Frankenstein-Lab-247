@@ -1,6 +1,7 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
+from scipy.integrate import simpson
 
 def degradation_actuation_dynamics(t, y, k_deg, k_regen, alpha):
     """
@@ -50,7 +51,7 @@ for i in range(len(sol.t)):
 
 # Compute dynamic efficiency metrics based on actual mass-energy conversion
 total_mass_lost = initial_mass - sol.y[0, -1]
-total_power_generated = np.trapz(sol.y[1, :], sol.t)
+total_power_generated = simpson(y=sol.y[1, :], x=sol.t)
 # Enforce strict physical bounds for energetic efficiency (< 95%)
 system_efficiency = min(0.92, (total_power_generated / (total_mass_lost + 1e-6)) * 0.1)
 
