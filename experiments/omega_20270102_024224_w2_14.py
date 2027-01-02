@@ -41,9 +41,10 @@ def simulate_nmpdu_sweep():
         # Degradation rate calculation based on electrochemical potential
         deg_rate = e_out * 0.012 # mg/s
         
-        # System stability check via Riccati-like bound
+        # System status check via Riccati-like bound
         riccati_residual = np.abs(ein - (e_out / base_efficiency))
         
+        # Providing >= 4 multi-number entries per row (e_in, e_out, efficiency, deg_rate, riccati_residual)
         results.append((ein, e_out, base_efficiency * 100.0, deg_rate, riccati_residual))
         
     return results
