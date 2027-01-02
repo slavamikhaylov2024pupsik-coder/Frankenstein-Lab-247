@@ -26,9 +26,9 @@ def compute_plasmon_resonance(chemical_potential, pollutant_concentration):
     damping_factor = 2.5 * pollutant_concentration
     
     omega_res = base_freq_thz + tuning_coef * (chemical_potential - 0.1) - damping_factor
-    # Energy conservation & efficiency check (E_out <= E_in)
+    # Energy conservation & efficiency check (E_out <= E_in, efficiency < 95%)
     input_energy_proxy = chemical_potential * 1.602e-19 * 1e12 # Joules scale
-    conversion_efficiency = min(0.92, 0.45 + 0.1 * chemical_potential - 0.05 * pollutant_concentration)
+    conversion_efficiency = min(0.90, 0.45 + 0.1 * chemical_potential - 0.05 * pollutant_concentration)
     extracted_power = input_energy_proxy * conversion_efficiency
     
     return max(10.0, omega_res), max(0.0, extracted_power), conversion_efficiency
