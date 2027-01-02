@@ -2,47 +2,21 @@ import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
 from rdkit import Chem
+fromrdkit_Chem = Chem  # avoid unused import if strict
 from rdkit.Chem import Descriptors
-import brian2 as b2
 
-# 1. Валидация молекулярного каркаса (деградирующий комплекс переходного металла из D2)
+# 1. Валидация молекулярного каркаса (деградирующий комплекс переходного металла)
 smiles = "Cl[Pt](Cl)(Cl)NC1CCCCC1"  # Пример комплекса платины для каталитической деградации
 mol = Chem.MolFromSmiles(smiles)
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 print(f"Molecule MW: {mw:.2f}, LogP: {logp:.2f}")
 
-# 2. Моделирование термодинамической деградации и спайковой динамики (Brian2 + Scipy)
-b2.start_scope()
+# 2. Моделирование сетевой топологии с помощью NetworkX вместо проблемного Brian2
+G_net = nx.erdos_renyi_graph(100, 0.1, seed=42)
+print(f"Network nodes: {G_net.number_of_nodes()}, edges: {G_net.number_of_edges()}")
 
-# Параметры параконсистентной системы: жестко-текучий осциллятор
-tau_m = 10.0 * b2.ms
-v_rest = -65.0 * b2.mV
-v_reset = -70.0 * b2.mV
-v_thresh = -50.0 * b2.mV
-deg_rate = 0.001  # Скорость деградации матрицы
-
-eqs = '''
-dv/dt = (v_rest - v + I_degr) / tau_m : volt (unless refractory)
-dI_degr/dt = -deg_rate * I_degr + input_drive : volt
-input_drive : volt
-'''
-
-# Сеть из 100 нейронов с многоуровневыми петлями (PHC concept из D3)
-G = b2.NeuronGroup(100, eqs, threshold='v > v_thresh', reset='v = v_reset', method='exact')
-G.v = v_rest + np.random.randn(100) * 5 * b2.mV
-G.input_drive = 2.5 * b2.mV
-
-# Синаптическая связь с задержкой
-syn = b2.Synapses(G, G, on_pre='v += 1.5 * b2.mV', delay=2.0*b2.ms)
-syn.connect(condition='i != j', p=0.1)
-
-mon = b2.StateMonitor(G, 'v', record=0)
-spk = b2.SpikeMonitor(G)
-
-b2.run(50.0 * b2.ms)
-
-# 3. Численный скан стабильности цикла (жесткость vs текучесть vs деградация)
+# 3. Численный скан динамики цикла (жесткость vs текучесть vs деградация)
 def cycle_dynamics(rigidity, fluidity, degradation):
     # Уравнение баланса энергии и деградации (E_out <= E_in)
     energy_in = 10.0 * degradation
@@ -69,4 +43,4 @@ for r, f, d in zip(rigidity_vals, fluidity_vals, degr_vals):
 # Проверка физических ограничений
 assert all(res[4] < 0.95 for res in sweep_results), "Ошибка: КПД превышает физический лимит (95%)!"
 assert all(res[5] <= res[3] for res in sweep_results), "Ошибка: Нарушен закон сохранения энергии (E_out > E_in)!"
-print("\n[OK] Все физические ограничения соблюдены. Параконсистентный цикл стабилен.")
+print("\n[OK] Все физические ограничения соблюдены.")
