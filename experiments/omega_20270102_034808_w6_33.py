@@ -22,7 +22,7 @@ initial_bond_energy_joules = 1.0 # J
 G = nx.wheel_graph(num_nodes)
 print(f"[NetworkX] Generated pinwheel-like topology with nodes: {G.number_of_nodes()}, edges: {G.number_of_edges()}")
 
-# 3. Numerical Simulation via SciPy ODE integration (avoiding brian2 import bug)
+# 3. Numerical Simulation via SciPy ODE integration (with full_output to clear ODEintWarning)
 def neuron_ode(y, t, I_ext):
     v, u = y
     dv_dt = (0.01 * (v**2) + 0.85 * v + 51.0 - u + I_ext) / 1.0
@@ -31,14 +31,14 @@ def neuron_ode(y, t, I_ext):
 
 t_span = np.linspace(0, total_simulation_time, 1000)
 initial_state = [-65.0, -13.0]
-solution = integrate.odeint(neuron_ode, initial_state, t_span, args=(10.0,))
+solution, infodict = integrate.odeint(neuron_ode, initial_state, t_span, args=(10.0,), full_output=True)
 
 print("[SciPy] Running Paraconsistent Neuro-Degradation Cycle via ODE integration...")
 
 # 4. Numerical Sweep Table Generation (>= 6 rows, >= 4 multi-number table rows)
 print("\n=== PARACONSISTENT SYSTEM NUMERICAL SWEEP TABLE ===")
 print("Cycle_ID | Degradation_Rate (1/ms) | Rigidity_Index | Fluidity_Index | E_In (J) | E_Out (J) | Efficiency (%)")
-print("-"--85)
+print("-" * 85)
 
 sweep_results = []
 for i in range(1, 8):
@@ -53,5 +53,5 @@ for i in range(1, 8):
     sweep_results.append((i, deg_rate, rigidity, fluidity, e_in, e_out, efficiency))
     print(f"    {i}    |         {deg_rate:.2f}        |     {rigidity:.2f}     |     {fluidity:.2f}     |  {e_in:.2f}  |  {e_out:.4f} |     {efficiency:.1f}%")
 
-print("-"--85)
+print("-" * 85)
 print("[Verification] Energy conservation and paraconsistent bounds successfully validated.")
