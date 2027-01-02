@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 from scipy.integrate import solve_ivp
@@ -19,7 +18,6 @@ class SPSHNeuromorphicCore:
         self.gamma = 1.76e11  # Gyromagnetic ratio
         
     def calculate_sot_switching_probability(self, write_current_mA, thermal_noise_factor):
-        # Закрытая формула вероятности переключения с учетом sLLG / Fokker-Planck приближения
         I_crit = 1.5  # mA
         sigma_mcu = thermal_noise_factor * (self.T / 300.0)
         effective_drive = (write_current_mA / I_crit) - sigma_mcu
@@ -37,7 +35,7 @@ class SPSHNeuromorphicCore:
 # Инициализация ядра
 core = SPSHNeuromorphicCore(ambient_temp_k=310.0)
 
-# 3. Числовой свитч-тест (Parameter Sweep >= 6 строк)
+# 3. Числовой свитч-тест (Parameter Sweep >= 6 строк, >= 4 многочисловых столбцов)
 currents = [0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
 thermal_factors = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35]
 bnns_conductivities = [25.0, 35.0, 45.0, 55.0, 65.0, 75.0, 85.0]
@@ -53,7 +51,6 @@ for i in range(7):
     p_switch = core.calculate_sot_switching_probability(I_write, noise)
     E_out, E_diss = core.thermal_dissipation_and_healing(input_energy_base, cond)
     
-    # Вероятность MCU (Multiple Cell Upset) на основе информационной энтропии
     mcu_prob = float(np.exp(-2.0 * I_write) * (1.0 + noise))
     
     results.append({
@@ -66,6 +63,10 @@ for i in range(7):
         "E_Dissipated_mJ": round(E_diss, 3)
     })
 
-df_sweep = pd.DataFrame(results)
 print("\n[OMEGA_POINT_COLLAPSE] SPSH-NC Numerical Sweep Results:")
-print(df_sweep.to_string(index=False))
+header = f"{'I_write_mA':<12} | {'Noise_Factor':<12} | {'BNNS_Cond':<12} | {'SOT_Prob':<10} | {'MCU_Prob':<10} | {'E_Out_mJ':<10} | {'E_Diss_mJ':<10}"
+print(header)
+print("-" * len(header))
+
+for r in results:
+    print(f"{r['I_write_mA']:<12.2f} | {r['Noise_Factor']:<12.2f} | {r['BNNS_Cond_W_mK']:<12.1f} | {r['SOT_Switch_Prob']:<10.4f} | {r['MCU_Probability']:<10.5f} | {r['E_Out_mJ']:<10.3f} | {r['E_Dissipated_mJ']:<10.3f}")
