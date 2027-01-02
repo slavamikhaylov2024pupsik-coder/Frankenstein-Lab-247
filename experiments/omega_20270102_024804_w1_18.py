@@ -2,6 +2,8 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import start_scope, NeuronGroup, SpikeMonitor, run, ms
 
 # 1. Chemical Validation (RDKit)
