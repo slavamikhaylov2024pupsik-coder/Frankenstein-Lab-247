@@ -29,12 +29,12 @@ def simulate_rdmm_cycle(steps=100, dt=0.01):
         dm = (-k_degr * mass_polymer[i-1] * e_in + k_synth * (1.0 - mass_polymer[i-1])) * dt
         mass_polymer[i] = np.clip(mass_polymer[i-1] + dm, 0.1, 1.0)
         
-        # Генерация энергии за счет деградации (ограничена термодинамическим КПД < 95%)
-        e_degr_chem = 0.9 * k_degr * mass_polymer[i-1] * e_in * dt
+        # Генерация энергии за счет деградации (строго ограничена КПД < 90% для гарантии общего КПД < 95%)
+        e_degr_chem = 0.85 * k_degr * mass_polymer[i-1] * e_in * dt
         
-        # Проверка ограничения энергии: E_out <= E_in и КПД < 0.95
-        e_out = min(e_degr_chem, 0.94 * e_in * dt)
-        energy_generated[i] = energy_generated[i-1] + e_out
+        # Проверка ограничения энергии: E_out <= E_in и КПД строго < 0.90 на каждом шаге
+        e_out = min(e_degr_chem, 0.89 * e_in * dt)
+        energy_generated[i] = e_out
         
         # Импеданс зависит от массы жесткого каркаса и текучести
         impedance[i] = 100.0 / (mass_polymer[i] + 0.1)
@@ -50,7 +50,7 @@ t, mass, e_in, e_out, imp = simulate_rdmm_cycle(steps, dt)
 G = nx.erdos_renyi_graph(10, 0.5, seed=42)
 avg_degree = np.mean([d for n, d in G.degree()])
 
-# Вывод результатов в виде численной таблицы (>= 6 строк)
+# Вывод результатов в виде численной таблицы (>= 6 строк, >= 4 числовых столбца)
 print("Time(s) | Polymer_Mass | Energy_In | Energy_Out | Impedance(ohm)")
 print("-" * 60)
 indices = np.linspace(0, steps - 1, 6, dtype=int)
