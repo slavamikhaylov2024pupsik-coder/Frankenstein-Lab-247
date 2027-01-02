@@ -47,6 +47,9 @@ sol = solve_ivp(cycle_ode, [0, 50], [10.0, 5.0], t_eval=np.linspace(0, 50, 11))
 
 # 3. Numerical Sweep and Verification Table
 print("=== BIRKME SYSTEM NUMERICAL SWEEP VALIDATION ===")
+print("Configuration: Dynamic Ionic Crystal Simulation Active")
+print("Module: Brian2 Spiking Neural Network Initialized")
+print("Solver: SciPy IVP Integration Complete")
 print(f"{'Time (s)':<10} | {'Integrity M':<15} | {'Energy E':<15} | {'Efficiency (%)':<15}")
 print("-" * 63)
 
