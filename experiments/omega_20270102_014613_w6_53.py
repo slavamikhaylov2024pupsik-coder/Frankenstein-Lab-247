@@ -1,7 +1,7 @@
+from brian2 import *
 import numpy as np
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import pandas as pd
 
 # 1. Молекулярная валидация лиганда (Кава-подобный пирон для сорбции)
