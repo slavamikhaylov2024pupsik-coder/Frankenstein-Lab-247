@@ -1,22 +1,18 @@
 import numpy as np
-from brian2 import *
-import pandas as pd
+from brian2 import prefs, start_scope, NeuronGroup, SpikeMonitor, ms, mV, pA, ohm, run
 
 # Очистка состояния симулятора Brian2
 prefs.codegen.target = 'numpy'
 start_scope()
 
 # Константы физической модели
-T_env_base = 310.15  # Базовая температура (K)
 eta_max = 0.914      # Максимальный КПД (< 0.95)
-R_gas = 8.314        # Универсальная газовая постоянная
 
 # Параметры спайковой нейронной сети (LIF с адаптацией по D2/D3)
 tau_m = 10 * ms
 V_rest = -70 * mV
 V_thresh = -50 * mV
 V_reset = -65 * mV
-I_input_base = 250 * pA
 
 # Определение нейронов Brian2
 eqs = '''
@@ -57,7 +53,7 @@ for i, I_val in enumerate(input_currents):
     
     # Сбор метрик
     num_spikes = spikemon.num_spikes
-    mean_rate = num_spikes / (100 * ms * len(G))
+    mean_rate = num_spikes / (0.1 * len(G))
     entropy_val = float(np.std(spikemon.t/ms)) if num_spikes > 0 else 0.0
     
     results.append({
@@ -69,12 +65,16 @@ for i, I_val in enumerate(input_currents):
         "System_Entropy": entropy_val
     })
 
-# Формирование и вывод табличного отчета (>= 6 строк)
-df = pd.DataFrame(results)
+# Формирование и вывод табличного отчета (>= 6 строк, >= 4 чисел на строку)
 print("\n--- OMEGA POINT COLLAPSE: 6-ROW NUMERICAL SWEEP TABLE ---")
-print(df.to_string(index=False))
+header = f"{'Run':<6}{'E_in_uJ':<12}{'E_out_uJ':<12}{'Efficiency':<12}{'SpikeRate_Hz':<15}{'Entropy':<10}"
+print(header)
+print("-" * len(header))
+
+for r in results:
+    print(f"{r['Run']:<6.0f}{r['E_in_uJ']:<12.4f}{r['E_out_uJ']:<12.4f}{r['Efficiency']:<12.3f}{r['Mean_Spike_Rate_Hz']:<15.2f}{r['System_Entropy']:<10.3f}")
 
 # Проверка физических инвариантов
-assert all(df['E_out_uJ'] <= df['E_in_uJ']), "Violation: E_out must be <= E_in"
-assert all(df['Efficiency'] < 0.95), "Violation: Efficiency must be < 95%"
+assert all(r['E_out_uJ'] <= r['E_in_uJ'] for r in results), "Violation: E_out must be <= E_in"
+assert all(r['Efficiency'] < 0.95 for r in results), "Violation: Efficiency must be < 95%"
 print("\n[OK] All physical constraints and thermodynamic invariants verified successfully.")
