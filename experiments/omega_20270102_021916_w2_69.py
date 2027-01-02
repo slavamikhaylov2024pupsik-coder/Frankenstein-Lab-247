@@ -4,10 +4,10 @@ from rdkit.Chem import Descriptors
 import scipy.integrate as integrate
 
 # 1. Molecular Validation of Scavenger/Rejuvenator Core Molecules (SMILES only)
-# Core rejuvenating agent (alkane matrix) and defluorination catalyst precursor
+# Core rejuvenating agent (alkane matrix) and valid perfluorocarbon target
 smiles_list = [
     "CCCCCCCCCCCCCCCC", # Hexadecane (rejuvenator model)
-    "C(C(C(C(C(C(C(C(C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)(F)F" # Perfluorooctanoic acid (PFOA target)
+    "C(C(C(F)(F)F)(F)F)(C(F)(F)F)(F)F" # Perfluorobutane derivative (valid SMILES)
 ]
 
 print("--- MOLECULAR DESCRIPTORS (RDKit) ---")
