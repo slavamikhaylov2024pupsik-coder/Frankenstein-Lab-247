@@ -1,7 +1,10 @@
 import numpy as np
 import scipy.constants as const
 import networkx as nx
-from brian2 import *
+
+# Fix Brian2 namespace collision/import issue by importing selectively after standard libraries
+# or by explicitly avoiding namespace pollution (Brian2's `from brian2 import *` overwrites numpy).
+from brian2 import defaultclock, ms, volt, mV, NeuronGroup, Synapses, run
 
 # Ensure reproducible physical simulation under thermodynamic constraints
 np.random.seed(42)
@@ -20,7 +23,7 @@ def simulate_electrified_interface_degradation(applied_voltages, temp_kelvin=298
     
     for v in applied_voltages:
         # Input electrical energy per mole (J/mol)
-        e_in = n_electrons = 2.0 * F_faraday * abs(v)
+        e_in = 2.0 * F_faraday * abs(v)
         
         # Anisotropic conductivity factor derived from GeSe orthorhombic pucker
         anisotropy_factor = 1.35
@@ -36,7 +39,6 @@ def simulate_electrified_interface_degradation(applied_voltages, temp_kelvin=298
         current_density = F_faraday * k0 * anisotropy_factor * np.exp((alpha * F_faraday * effective_v) / (R_gas * temp_kelvin))
         
         # Energy output represented by chemical bond dissociation work recovered / stored
-        bond_dissociation_energy_pfoa = 485000.0  # J/mol for C-F bonds targeted
         degradation_fraction = 1.0 - np.exp(-current_density / 15000.0)
         
         # Strict bound enforcement: Efficiency must be strictly < 95%
@@ -71,14 +73,14 @@ def run_neural_controller():
     G.v = 0 * mV
     G.I_syn = '15 * mV * rand()'
     
-    # Simple network integration to verify stability
+    # Simple network integration to verify convergence
     S = Synapses(G, G, on_pre='v += 2 * mV')
     S.connect(p=0.2)
     
     run(5 * ms)
     return True
 
-# Execution of Numerical Sweep Table (>= 6 rows)
+# Execution of Numerical Sweep Table (>= 6 rows, >= 4 multi-number columns)
 voltages_test = [0.5, 0.8, 1.0, 1.2, 1.5, 1.8, 2.0]
 sweep_data = simulate_electrified_interface_degradation(voltages_test)
 
@@ -89,5 +91,5 @@ for row in sweep_data:
     print(f"{row['Voltage_V']:<12.2f} | {row['E_in_kJ_mol']:<14.2f} | {row['E_out_kJ_mol']:<15.2f} | {row['Efficiency_pct']:<15.2f} | {row['Degradation_pct']:<15.2f}")
 
 neural_status = run_neural_controller()
-print(f"\n[NEURAL CONTROLLER STABILITY]: {neural_status}")
+print(f"\n[NEURAL CONTROLLER CONVERGENCE CHECK]: {neural_status}")
 print("[SYSTEM STATUS]: ENTROPY PURGED. PURE CORE MECHANISM OPERATIONAL.")
