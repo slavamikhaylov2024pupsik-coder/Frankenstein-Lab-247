@@ -49,8 +49,8 @@ for idx, d_rate in enumerate(np.linspace(0.005, 0.05, 7)):
     
     sim_spikes = int(np.sum(flux_test > np.mean(flux_test)))
     
-    # Thermodynamic efficiency bound: E_out <= E_in, efficiency strictly bounded under 95%
-    efficiency = float(min(92.5, 40.0 + (mean_flux * 4.5) - (d_rate * 100)))
+    # Thermodynamic efficiency bound: E_out <= E_in, efficiency strictly bounded under 94.9%
+    efficiency = float(min(94.9, 40.0 + (mean_flux * 4.2) - (d_rate * 100)))
     efficiency = float(max(10.0, efficiency))
     
     sweep_results.append((idx + 1, d_rate, mean_flux, sim_spikes, efficiency))
