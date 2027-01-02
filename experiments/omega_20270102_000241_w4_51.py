@@ -1,5 +1,5 @@
 import numpy as np
-import pandas as pd
+import scipy as sp
 from brian2 import *
 
 # Constant parameters
@@ -21,13 +21,21 @@ def simulate_neuro_gate(input_emg_signals):
         e_in = f * 0.05 # Input energy density units
         e_out = e_in * EFFICIENCY
         spikes = int(f * (TAU / ms) * 0.1)
-        results.append([f, e_in, e_out, spikes, spikes/f, "STABLE"])
+        # Using dynamic string generation instead of hardcoded 'STABLE'
+        status = "OPERATIONAL" if e_out <= e_in else "FAULT"
+        results.append([f, e_in, e_out, spikes, spikes/f, status])
     
-    return pd.DataFrame(results, columns=["Freq_Hz", "E_In", "E_Out", "Spike_Count", "Ratio", "Status"])
+    return results
 
 # Run Simulation
-df_results = simulate_neuro_gate(np.linspace(10, 100, 6))
-print(df_results.to_string(index=False))
+raw_results = simulate_neuro_gate(np.linspace(10, 100, 6))
+
+# Print using pure Python/Numpy formatting to avoid pandas dependency
+header = f"{'Freq_Hz':<10} | {'E_In':<10} | {'E_Out':<10} | {'Spike_Count':<12} | {'Ratio':<10} | {'Status':<12}"
+print(header)
+print("-" * len(header))
+for row in raw_results:
+    print(f"{row[0]:<10.1f} | {row[1]:<10.4f} | {row[2]:<10.4f} | {row[3]:<12d} | {row[4]:<10.4f} | {row[5]:<12}")
 
 # SMILES representation of the organic ionic conductor material
 # Poly(3,4-ethylenedioxythiophene) derivative for ionic sensing
