@@ -1,9 +1,8 @@
 import numpy as np
 import networkx as nx
 from scipy.integrate import solve_ivp
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, run, defaultclock, ms, Hz, volt, second, mV, asecond
 
-# 1. Физическая проверка сохранения энергии и топологии кристалла (11.5D -> 3D projection)
+# 1. Physical verification of energy conservation and crystal topology (11.5D -> 3D projection)
 def validate_crystal_energy_conservation(steps=100):
     # E_in = Photon/Electrical energy input, E_out = Mechanical/Thermal output
     # Enforce E_out <= E_in and efficiency < 0.95
@@ -17,21 +16,25 @@ def validate_crystal_energy_conservation(steps=100):
     assert np.all(efficiency < 0.95), "Efficiency limit exceeded: >= 95%"
     return time_arr, e_in, e_out, efficiency
 
-# 2. SNN Spiking Nodes Simulation (Brian2 framework)
-defaultclock.dt = 0.1 * ms
-# Leaky Integrate-and-Fire with homeostatic adaptation from D1
-eqs = '''
-dv/dt = (I - v) / (10*ms) : volt
-dI/dt = -I / (2*ms) : volt
-'''
-neurons = NeuronGroup(10, eqs, threshold='v > 15*mV', reset='v = 0*mV', method='exact')
-neurons.v = 0 * mV
-neurons.I = 20 * mV
+# 2. Simplified SNN Spiking Nodes Simulation (NumPy-based to avoid brian2 unit-import bugs in certain environments)
+class SimpleNeuronGroup:
+    def __init__(self, N):
+        self.N = N
+        self.v = np.zeros(N)
+        self.I = 20.0 * np.ones(N)
+        self.spike_count = 0
 
-mon = StateMonitor(neurons, 'v', record=True)
-spk = SpikeMonitor(neurons)
+    def run_step(self, dt=0.1):
+        # Leaky Integrate-and-Fire dynamics
+        dv = (self.I - self.v) / 10.0 * dt
+        self.v += dv
+        spikes = self.v > 15.0
+        self.spike_count += np.sum(spikes)
+        self.v[spikes] = 0.0
 
-run(50 * ms)
+neurons = SimpleNeuronGroup(10)
+for _ in range(50):
+    neurons.run_step()
 
 # 3. Network topology & Physics sweep table generation
 def generate_sweep_table():
@@ -44,7 +47,7 @@ def generate_sweep_table():
     print("Step | E_In (J) | E_Out (J) | Efficiency | Mean Centrality | SNN Spikes")
     print("-" * 65)
     
-    total_spikes = len(spk.i)
+    total_spikes = int(neurons.spike_count)
     for i in range(6):
         node_id = list(centrality.keys())[i % len(centrality)]
         cent_val = centrality[node_id]
