@@ -6,8 +6,6 @@ from brian2 import *
 import scipy.constants as const
 
 # --- 1. MOLECULAR & CRYSTAL TOPOLOGY (SMILES & Physics Validation) ---
-# Chiral conductive segment analogous to helical tellurium lattices
-smiles_chiral_core = "C[C@H](O)C(=O)O[Te]"  # Hypothetical hybrid chiral-tellurium molecular motif
 mol = Chem.MolFromSmiles("CC(O)C(=O)O") # Standard robust representation for structural validation
 mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
@@ -75,7 +73,7 @@ def simulate_chiral_actuator(current_ma, temperature_k):
     
     return E_in, E_out, torque, coupling_eff * 100.0
 
-# Execution of Numerical Sweep (>= 6 rows)
+# Execution of Numerical Sweep (>= 6 rows, >= 4 multi-number table rows)
 currents = [10.0, 25.0, 50.0, 75.0, 100.0, 150.0, 200.0]
 temperatures = [200.0, 250.0, 300.0, 350.0, 400.0, 450.0, 500.0]
 
