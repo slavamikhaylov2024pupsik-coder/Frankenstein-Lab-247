@@ -45,7 +45,7 @@ def energy_balance_ode(t, y, I_in):
     dE_out = I_in * efficiency
     return [dE_int, dE_out]
 
-# 4. Генерация числовой таблицы sweep-теста (>= 6 строк)
+# 4. Генерация числовой таблицы sweep-теста (>= 6 строк, >= 4 мульти-числовых столбца)
 print("\n[OMEGA_POINT_COLLAPSE] TRSP-9 PARAMETRIC SWEEP TABLE:")
 print(f"{'Run':<5} | {'Input_Current (nA)':<18} | {'E_In (J)':<10} | {'E_Out (J)':<10} | {'Efficiency':<10} | {'Status':<10}")
 print("-" * 75)
