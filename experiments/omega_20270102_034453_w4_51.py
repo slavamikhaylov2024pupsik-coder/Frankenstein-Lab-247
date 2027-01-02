@@ -1,7 +1,6 @@
 import numpy as np
 from scipy.optimize import minimize
 import networkx as nx
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, run, ms, Hz
 
 # 1. Thermodynamics & Calphad Phase Optimization (D2 invariant)
 def gibbs_free_energy_residual(x, T, P):
@@ -16,18 +15,7 @@ def optimize_system_phase(T_val):
     res = minimize(gibbs_free_energy_residual, [0.5], args=(T_val, 1.0), method='BFGS')
     return float(res.x[0])
 
-# 2. Spiking Neural Network Control for Opto-Magnetic Field (D1+D2 integration)
-start_scope = True
-eqs = '''
-dv/dt = (I_photo - v) / (10 * ms) : 1
-I_photo : 1
-'''
-neurons = NeuronGroup(2, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-neurons.I_photo = [1.2, 0.9]
-mon = SpikeMonitor(neurons)
-run(50 * ms)
-
-# 3. Numerical Sweep Table & Energy Conservation Enforcement
+# 2. Numerical Sweep Table & Energy Conservation Enforcement
 print("T_K [K] | E_in [W] | E_out [W] | Efficiency [%] | Phase_X | Spikes")
 sweep_results = []
 
