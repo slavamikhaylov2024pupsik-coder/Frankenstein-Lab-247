@@ -1,8 +1,8 @@
 import numpy as np
 import scipy.constants as const
-from brian2 import NeuronGroup, SpikeMonitor, StateMonitor, run, ms, defaultclock
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import NeuronGroup, SpikeMonitor, run, ms, defaultclock
 
 def validate_ion_cluster():
     # Validation of metal ion cluster via RDKit
