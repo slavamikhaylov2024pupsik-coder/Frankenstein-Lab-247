@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from brian2 import *
 from rdkit import Chem
 from rdkit.Chem import Descriptors
@@ -58,14 +57,19 @@ def thermodynamic_sweep():
             "Conversion_Rate_mol_s": round(conversion_rate, 4)
         })
         
-    df = pd.DataFrame(results)
-    return df
+    return results
 
-sweep_df = thermodynamic_sweep()
+sweep_results = thermodynamic_sweep()
 print("\n=== OMEGA-POINT ARTIFACT: 6-ROW THERMODYNAMIC SWEEP TABLE ===")
-print(sweep_df.to_string(index=False))
+header = f"{'Temperature_K':<15} {'Pressure_MPa':<15} {'Energy_In_J':<15} {'Energy_Out_J':<15} {'Efficiency':<15} {'Conversion_Rate_mol_s':<22}"
+print(header)
+print("-" * len(header))
+for row in sweep_results:
+    print(f"{row['Temperature_K']:<15.1f} {row['Pressure_MPa']:<15.1f} {row['Energy_In_J']:<15.1f} {row['Energy_Out_J']:<15.2f} {row['Efficiency']:<15.4f} {row['Conversion_Rate_mol_s']:<22.4f}")
 
 # Assertions for physical compliance
-assert (sweep_df['Energy_Out_J'] <= sweep_df['Energy_In_J']).all(), "Violation of Energy Conservation (E_out > E_in)"
-assert (sweep_df['Efficiency'] < 0.95).all(), "Efficiency exceeds maximum allowable thermodynamic bound (95%)"
+for row in sweep_results:
+    assert row['Energy_Out_J'] <= row['Energy_In_J'], "Violation of Energy Conservation (E_out > E_in)"
+    assert row['Efficiency'] < 0.95, "Efficiency exceeds maximum allowable thermodynamic bound (95%)"
+
 print("\n[VERIFICATION SUCCESSFUL]: All physical laws and boundary conditions strictly obeyed.")
