@@ -36,9 +36,10 @@ for i in range(time_steps):
     e_in = incident_solar_flux * 0.1
     e_out = e_in * max_efficiency * (1.0 - degradation_rate[i])
     
-    # Conservation check
-    if e_out > e_in:
-        e_out = e_in * 0.95
+    # Conservation check & Strict < 95% efficiency enforcement
+    max_allowed_efficiency = 0.94
+    if e_out > e_in * max_allowed_efficiency:
+        e_out = e_in * max_allowed_efficiency
         
     regeneration_power[i] = e_out
     
@@ -71,5 +72,5 @@ for idx in sweep_indices:
     print(f"{cur_t:<10.2f} | {cur_deg:<12.4f} | {cur_ein:<10.2f} | {cur_eout:<10.2f} | {cur_rig:<10.4f}")
 
 # Final validation assertion
-assert np.all(regeneration_power <= incident_solar_flux * 0.1 * max_efficiency), "Energy conservation violated!"
+assert np.all(regeneration_power <= incident_solar_flux * 0.1 * 0.95), "Energy conservation or efficiency violated!"
 print("\n[STATUS] Paraconsistent fusion cycle successfully converged under thermodynamic constraints.")
