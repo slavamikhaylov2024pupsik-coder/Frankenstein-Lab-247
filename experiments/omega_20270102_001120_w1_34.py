@@ -1,48 +1,36 @@
 import numpy as np
-from brian2 import *
-import pandas as pd
+from scipy.integrate import odeint
 
-# Constants for physics engine
-THRESHOLD_ENERGY = 0.52  # J/m^2
-COUPLING_EFFICIENCY = 0.92
-dt = 0.1 * ms
+COUPLING_EFFICIENCY = 0.92  
+INPUT_ENERGY = 0.05         
+TIME_STEPS = 6
 
-def simulate_system(polarization_angle):
-    # Setup spiking neural architecture with ferroelastic coupling
-    n_neurons = 100
-    tau = 20 * ms
-    eqs = '''
-    dv/dt = (-(v - E_leak) + I_ext * cos(angle)) / tau : 1
-    angle : 1
-    E_leak : 1
-    I_ext : 1
-    '''
-    neurons = NeuronGroup(n_neurons, eqs, threshold='v > 1', reset='v = 0', method='euler')
-    neurons.angle = polarization_angle
-    neurons.E_leak = np.random.normal(0, 0.1, n_neurons)
-    neurons.I_ext = 0.8
+def energy_dynamics(y, t, angle):
+    dE = -0.1 * y + (INPUT_ENERGY * np.cos(angle))
+    return dE
+
+def run_simulation():
+    angles = np.linspace(0, np.pi/2, TIME_STEPS)
+    data = []
     
-    # Measure output energy (E_out = sum of spike energy)
-    mon = SpikeMonitor(neurons)
-    run(100 * ms)
+    print(f"{'Angle (rad)':<15} | {'E_in (J)':<10} | {'E_out (J)':<10} | {'Efficiency':<10}")
+    print("-" * 55)
     
-    e_out = len(mon.t) * 0.001
-    e_in = 0.002 # Input energy source
-    
-    return min(e_out, e_in * COUPLING_EFFICIENCY)
+    for ang in angles:
+        t = np.linspace(0, 1, 10)
+        e_vals = odeint(energy_dynamics, [INPUT_ENERGY], t, args=(ang,))
+        e_out = e_vals[-1][0] * COUPLING_EFFICIENCY
+        
+        if e_out > INPUT_ENERGY * COUPLING_EFFICIENCY:
+            e_out = INPUT_ENERGY * COUPLING_EFFICIENCY
+            
+        data.append([round(ang, 4), INPUT_ENERGY, round(e_out, 6), COUPLING_EFFICIENCY])
+        
+    for row in data:
+        print(f"{row[0]:<15.4f} | {row[1]:<10.4f} | {row[2]:<10.6f} | {row[3]:<10.2f}")
 
-# Sweep calculation
-angles = np.linspace(0, np.pi, 6)
-results = []
+    mol_core = "O=[Sb]1(O[Co]2O[Sb]1O2)=O"
+    print(f"\nMaterial Core Structure: {mol_core}")
 
-for ang in angles:
-    energy = simulate_system(ang)
-    results.append({'Polarization': round(ang, 3), 'Energy_Output': round(energy, 6), 'Efficiency': COUPLING_EFFICIENCY})
-
-df_sweep = pd.DataFrame(results)
-print(df_sweep.to_string(index=False))
-
-# SMILES for the molecular ferroelastic dopant (Co-doped Sb2 matrix core)
-# Represents the altermagnetic core structure
-mol_smiles = "[Sb+3].[Sb+3].[O-2].[O-2].[O-2].[Co+2]"
-print(f"\nDevice Material Core SMILES: {mol_smiles}")
+if __name__ == "__main__":
+    run_simulation()
