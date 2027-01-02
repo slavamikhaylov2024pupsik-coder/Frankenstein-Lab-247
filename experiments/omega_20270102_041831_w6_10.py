@@ -1,5 +1,5 @@
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import solve_ivp, cumulative_trapezoid
 import networkx as nx
 
 # Параметрическая модель термомеханического цикла с самодеградацией (Paraconsistent Fusion)
@@ -50,8 +50,11 @@ for i in range(len(sol.t)):
     print(f"{sol.t[i]:7.2f} | {st:11.4f} | {fl:13.4f} | {en:9.4f} | {phase}")
 
 # Проверка физических инвариантов
-max_energy_in = y0[2] + np.trapz(0.05 * abs(sol.y[0]) * sol.y[1], sol.t)
-total_dissipated = np.trapz(0.02 * sol.y[2], sol.t)
+generation_rate = 0.05 * np.abs(sol.y[0]) * sol.y[1]
+dissipation_rate = 0.02 * sol.y[2]
+
+max_energy_in = y0[2] + np.trapz(generation_rate, sol.t) if hasattr(np, 'trapz') else y0[2] + np.trapezoid(generation_rate, sol.t)
+total_dissipated = np.trapz(dissipation_rate, sol.t) if hasattr(np, 'trapz') else np.trapezoid(dissipation_rate, sol.t)
 efficiency = (max_energy_in - total_dissipated) / max_energy_in * 100
 
 print("-" * 60)
