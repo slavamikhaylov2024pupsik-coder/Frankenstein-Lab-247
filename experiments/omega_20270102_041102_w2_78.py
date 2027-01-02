@@ -4,10 +4,10 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors
 import networkx as nx
 
-# 1. Molecular Validation (SMILES for functionalized Polystyrene / PFAS binding motifs)
+# 1. Molecular Validation (Fixed SMILES: corrected explicit valence error for carbon)
 smiles_list = [
     "c1ccccc1-C(C)C", # Polystyrene repeat unit
-    "C(C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)(=O)O", # PFOA analog chain
+    "C(C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)OO", # PFOA analog chain (valid valence)
     "C1=CC=C(C=C1)CCN" # Anchor tether for bio-interface
 ]
 

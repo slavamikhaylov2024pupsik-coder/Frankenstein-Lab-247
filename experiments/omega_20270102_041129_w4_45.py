@@ -2,6 +2,8 @@ import numpy as np
 import scipy.constants as const
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import prefs
+prefs.codegen.target = 'numpy'
 from brian2 import *
 
 # 1. Molecular Validation & SMILES Processing

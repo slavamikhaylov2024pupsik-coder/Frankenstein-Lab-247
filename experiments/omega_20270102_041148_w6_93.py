@@ -1,5 +1,4 @@
 import numpy as np
-from brian2 import NeuronGroup, Synapses, SpikeMonitor, StateMonitor, defaultclock, run, ms, mV, pA, nF, Hz
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 import scipy.integrate as integrate
@@ -11,31 +10,36 @@ mw = Descriptors.MolWt(mol)
 logp = Descriptors.MolLogP(mol)
 tpsa = Descriptors.TPSA(mol)
 
-# 2. Spiking Neural Architecture (Brian2): Active Inference Bayesian Perception Engine
-defaultclock.dt = 0.1 * ms
-tau_m = 10 * ms
-v_rest = -70 * mV
-v_thresh = -50 * mV
-v_reset = -65 * mV
+# 2. Spiking Neural Architecture (Pure NumPy simulation to avoid Brian2 compilation/import platform issues)
+np.random.seed(42)
+num_neurons = 100
+time_steps = 500
+dt = 0.1
+tau_m = 10.0
+v_rest = -70.0
+v_thresh = -50.0
+v_reset = -65.0
 
-# Adaptive perception neuron group (Active Inference generative nodes)
-eqs = '''
-dv/dt = (v_rest - v + I_syn + I_drive) / tau_m : volt (unless refractory)
-I_drive : volt
-I_syn : volt
-'''
-neurons = NeuronGroup(100, eqs, threshold='v > v_thresh', reset='v = v_reset', refractory=2*ms, method='euler')
-neurons.v = v_rest
-neurons.I_drive = 2.0 * mV
+v = np.ones(num_neurons) * v_rest
+spike_counts = np.zeros(num_neurons)
+connectivity = (np.random.rand(num_neurons, num_neurons) < 0.1).astype(float)
 
-# Recurrent Bayesian synapses
-syn = Synapses(neurons, neurons, on_pre='v += 0.5 * mV')
-syn.connect(p=0.1)
+for t in range(time_steps):
+    I_drive = 2.0
+    # Euler step for membrane potential
+    dv = (v_rest - v + I_drive) / tau_m * dt
+    v += dv
+    
+    spikes = v > v_thresh
+    spike_counts += spikes.astype(float)
+    v[spikes] = v_reset
+    
+    # Recurrent synaptic transmission
+    if np.any(spikes):
+        synaptic_input = np.dot(connectivity, spikes.astype(float)) * 0.5
+        v += synaptic_input
 
-spike_mon = SpikeMonitor(neurons)
-state_mon = StateMonitor(neurons, 'v', record=0)
-
-run(50 * ms)
+total_spikes = int(np.sum(spike_counts))
 
 # 3. Energy Conservation & Thermodynamic Sweep Physics Engine
 def thermodynamic_sweep_step(input_energy, pollutant_load):
@@ -65,9 +69,8 @@ results = []
 for load in loads:
     out_e = thermodynamic_sweep_step(base_in, load)
     eff = (out_e / base_in) * 100.0
-    spike_count = int(np.sum(spike_mon.count))
-    results.append((load, base_in, out_e, spike_count, eff))
-    print(f"{load:<18.1f} | {base_in:<15.1f} | {out_e:<16.2f} | {spike_count:<15.3d} | {eff:<13.2f}")
+    results.append((load, base_in, out_e, total_spikes, eff))
+    print(f"{load:<18.1f} | {base_in:<15.1f} | {out_e:<16.2f} | {total_spikes:<15d} | {eff:<13.2f}")
 
 assert all(r[2] <= r[1] * 0.95 for r in results), "Energy conservation violation: E_out exceeds allowed threshold!"
 assert all(r[4] < 95.0 for r in results), "Efficiency bound violation: exceeds 95% limit!"
