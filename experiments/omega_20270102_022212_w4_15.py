@@ -1,10 +1,6 @@
 import numpy as np
-from brian2 import NeuronGroup, SpikeMonitor, StateMonitor, DefaultClock, prefs, run, ms, mV, amp, ohm
 from scipy.constants import k_B
-
-# Disable Brian2 code generation warnings/locks for pure script execution
-prefs.codegen.target = 'numpy'
-DefaultClock.dt = 0.1 * ms
+import networkx as nx
 
 # Physical and Material Parameters for Lithium Niobate Domain Walls (LiNbO3)
 T_ambient_C = 25.0
@@ -18,37 +14,34 @@ def calculate_domain_wall_conductivity(temp_celsius):
     # Arrhenius relation for charged domain walls
     return sigma_0 * np.exp(-E_a_J / (k_B * T_K))
 
-# 1. Spiking Neural Network (SNN) Core Architecture (LIF model)
+# 1. Spiking Neural Network (SNN) Core Architecture using NetworkX and NumPy
 n_neurons = 100
-V_rest = -65 * mV
-V_reset = -70 * mV
-V_thresh = -50 * mV
+G = nx.erdos_renyi_graph(n_neurons, 0.05, seed=42)
 
-neuron_eqs = '''
-dv/dt = (-(v - V_rest) + R_m * I_in) / tau_m : volt (unless refractory)
-R_m : ohm
-I_in : amp
-tau_m : second
-'''
+V_rest = -65.0
+V_reset = -70.0
+V_thresh = -50.0
 
-neurongroup = NeuronGroup(n_neurons, neuron_eqs, threshold='v > V_thresh', reset='v = V_reset', refractory=2*ms, method='exact')
-neurongroup.v = V_rest
-neurongroup.R_m = 1.0e9 * ohm
-neurongroup.tau_m = 10 * ms
-neurongroup.I_in = np.linspace(0.5, 2.5, n_neurons) * 1e-9 * amp
+v = np.full(n_neurons, V_rest)
+R_m = 1.0e9
+I_in = np.linspace(0.5, 2.5, n_neurons) * 1e-9
+tau_m = 10e-3
+dt = 0.1e-3
 
-spike_monitor = SpikeMonitor(neurongroup)
-state_monitor = StateMonitor(neurongroup, 'v', record=0)
+total_spikes = 0
+steps = 1000
 
-# Run simulation to generate neural firing patterns
-run(100 * ms)
+for step in range(steps):
+    dv = (-(v - V_rest) + R_m * I_in) / tau_m * (dt * 1000)
+    v += dv
+    spiked = v > V_thresh
+    total_spikes += np.sum(spiked)
+    v[spiked] = V_reset
 
-# Extract total spikes to compute input electrical power
-total_spikes = spike_monitor.num_spikes
-firing_rate = total_spikes / (n_neurons * 0.1) # Hz
+firing_rate = total_spikes / (n_neurons * (steps * dt))
 
 # 2. Thermodynamic & Energy Balance Verification
-mean_current = np.mean(neurongroup.I_in / amp)
+mean_current = np.mean(I_in)
 E_in_approx = mean_current**2 * 1e9 * 0.1 # Joules proxy
 
 # Sweep operational temperature and evaluate conductance, power output, and efficiency

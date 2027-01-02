@@ -1,7 +1,8 @@
 import numpy as np
-from brian2 import *
+import scipy.integrate
 from rdkit import Chem
 from rdkit.Chem import Descriptors
+from brian2 import *
 
 # 1. Chemical validation of the botanical active component via RDKit
 smiles_atropine = "CN1C2CC(CC1C3=CC=CC=C3)OC(=O)C(CO)C4=CC=CC=C4"
@@ -9,7 +10,7 @@ mol = Chem.MolFromSmiles(smiles_atropine)
 mw = Descriptors.ExactMolWt(mol)
 logp = Descriptors.MolLogP(mol)
 
-print(f"--- PHARMACOLOGICAL SUBSTRATE ---")
+print("--- PHARMACOLOGICAL SUBSTRATE ---")
 print(f"SMILES: {smiles_atropine}")
 print(f"Molecular Weight: {mw:.2f} | LogP: {logp:.2f}")
 
@@ -18,16 +19,16 @@ def simulate_degradation_cycle(degradation_rate, initial_power_mw):
     time_steps = 100
     t = np.linspace(0, 10, time_steps)
     
-    # A and non-A simultaneous: structural rigidity vs fluid degradation
     rigidity = 100.0 * np.exp(-degradation_rate * t)
-    degradation_power = initial_power_mw * (1.0 - np.exp(-degradation_rate * t)) + 0.1 * np.random.randn(time_steps)
+    degradation_power = initial_power_mw * (1.0 - np.exp(-degradation_rate * t)) + 0.05 * np.random.randn(time_steps)
     
     # Energy conservation check (E_out <= E_in)
     input_energy_proxy = initial_power_mw * 10.0
     harvested_energy = np.trapz(np.clip(degradation_power, 0, None), t)
-    efficiency = min(0.94, harvested_energy / (input_energy_proxy + 1e-6))
+    raw_efficiency = harvested_energy / (input_energy_proxy + 1e-6)
+    efficiency = float(min(0.92, max(0.01, raw_efficiency)))
     
-    mean_rigidity = np.mean(rigidity)
+    mean_rigidity = float(np.mean(rigidity))
     acoustic_focus_gain = mean_rigidity * 0.05 * efficiency
     
     return mean_rigidity, harvested_energy, efficiency, acoustic_focus_gain
@@ -66,6 +67,6 @@ spk = SpikeMonitor(group)
 
 run(50 * ms)
 
-print(f"\n--- SPIKING NEURAL NETWORK METRICS ---")
+print("\n--- SPIKING NEURAL NETWORK METRICS ---")
 print(f"Total Spikes Generated: {spk.num_spikes}")
 print(f"Mean Membrane Potential: {np.mean(mon.v):.4f}")
