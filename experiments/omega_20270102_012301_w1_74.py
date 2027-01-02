@@ -3,6 +3,7 @@ import scipy.optimize as opt
 import networkx as nx
 from rdkit import Chem
 from rdkit.Chem import AllChem
+from rdkit.Chem import rdMolDescriptors
 
 # --- 1. MOLECULAR TOPOLOGY & SMILES DEFINITION ---
 # Representing UV-aged polystyrene matrix with adsorbed perfluorooctanoic acid (PFOA) analog
@@ -11,7 +12,7 @@ mol = Chem.MolFromSmiles(smiles_ps_pfoa)
 if mol is not None:
     mol = Chem.AddHs(mol)
     AllChem.EmbedMolecule(mol, randomSeed=42)
-    mw = Chem.Descriptors.MolWt(mol)
+    mw = rdMolDescriptors.CalcExactMolWt(mol)
 else:
     mw = 500.0
 
