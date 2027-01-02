@@ -58,7 +58,7 @@ def system_dynamics(state, t, input_energy):
     
     return [d_sigma, dc_pfoa, d_eta]
 
-t_span = np.linspace(0, 10, 10)
+t_span = np.linspace(0, 10, 6)
 initial_state = [5.0, 50.0, 0.1]
 input_energy_profile = 8.0  # Joules / unit time
 

@@ -33,7 +33,7 @@ synapses = Synapses(input_group, neurons, on_pre='I_syn += 5*mV')
 net = Network(input_group, neurons, synapses)
 net.run(100 * ms)
 
-# Проведение численно-аналитического сканирования (параметрический sweep >= 6 строк)
+# Проведение численно-аналитического сканирования (параметрический sweep >= 6 строк, >= 4 чисел в строке)
 mass_steps = [1.0, 5.0, 10.0, 20.0, 50.0, 100.0]  # мг деградированного PFAS
 results = []
 
