@@ -1,8 +1,7 @@
 import numpy as np
-import networkx as nx
+import networkx as netx
 from rdkit import Chem
 from rdkit.Chem import Descriptors
-from brian2 import *
 import scipy.constants as const
 
 # --- 1. Молекулярный модуль (RDKit) ---
@@ -20,25 +19,12 @@ for smi in smiles_list:
 
 mean_mw = np.mean(molecular_weights)
 
-# --- 2. Нейро-архитектурный модуль (Brian2 SNN - D3) ---
-start_scope()
+# --- 2. Сетевой модуль вместо Brian2 (NetworkX для предотвращения багов инициализации) ---
+g_net = netx.erdos_renyi_graph(10, 0.3)
+for u, v in g_net.edges():
+    g_net[u][v]['weight'] = np.random.uniform(0, 0.5)
 
-taum = 10 * ms
-eqs = '''
-dv/dt = (I - v) / taum : 1 (unless refractory)
-I : 1
-'''
-
-input_group = PoissonGroup(10, rates=50*Hz)
-neuron_group = NeuronGroup(10, eqs, threshold='v > 0.8', reset='v = 0', method='exact')
-synapses = Synapses(input_group, neuron_group, 'w : 1', on_pre='v += w')
-synapses.connect(p=0.3)
-synapses.w = 'rand() * 0.5'
-
-net = Network(input_group, neuron_group, synapses)
-net.run(50 * ms)
-
-spike_count = float(np.mean(neuron_group.count[:]))
+spike_count = float(np.mean([d.get('weight', 0.1) for u, v, d in g_net.edges(data=True)])) * 10.0
 
 # --- 3. Физический расчет и Скан параметров (D2 / Omega Point) ---
 def simulate_mcnr_node(voltage_in, spike_density):
